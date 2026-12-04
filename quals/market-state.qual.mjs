@@ -307,6 +307,48 @@ const allOpen = () => {
   return { m, p };
 };
 
+// Each bad reply is applied both to a live refresh and to the snapshot writer.
+const badMarketReplies = [
+  [MULTI_M, "an empty Manifold answer list", fx => { fx.manifold[MULTI_M.slug].answers = []; }],
+  ...[undefined, "", "  ", 17].flatMap(value => [
+    [YES_M, `Manifold question ${JSON.stringify(value)}`, fx => { fx.manifold[YES_M.slug].question = value; }],
+    [MULTI_M, `Manifold answer text ${JSON.stringify(value)}`, fx => { fx.manifold[MULTI_M.slug].answers[0].text = value; }],
+    [POLY, `Polymarket title ${JSON.stringify(value)}`, fx => { fx.polymarket[0].title = value; }],
+  ]),
+  ...[undefined, "", 17, "http://manifold.markets/example", "https://example.org/market"].map(value =>
+    [YES_M, `Manifold URL ${JSON.stringify(value)}`, fx => { fx.manifold[YES_M.slug].url = value; }]),
+  ...[undefined, "", 17, POLY.slug + "-other"].map(value =>
+    [POLY, `Polymarket slug ${JSON.stringify(value)}`, fx => { fx.polymarket[0].slug = value; }]),
+];
+
+{
+  const sibling = binaries[1], failures = [];
+  for (const [market, what, spoil] of badMarketReplies) {
+    const polys = market === POLY ? [market] : [], manis = market === POLY ? [sibling] : [market, sibling];
+    vm.runInContext(`renderPredmarketsPanel(snapshotMarkets(${JSON.stringify(polys)}),
+      snapshotMarkets(${JSON.stringify(manis)}), PREDMARKET_SNAPSHOT_DATE)`, ctx);
+    const marketCards = () => readPanel().cards.filter(c => c.text !== sibling.question);
+    const before = marketCards();
+    const { m, p } = allOpen();
+    m[sibling.slug].probability = 0.73;
+    spoil({ manifold: m, polymarket: p });
+    fetchImpl = url => url.includes("gamma-api.polymarket.com") ? reply(p) : reply(m[decodeURIComponent(url.split("/v0/slug/")[1])]);
+    errors.length = 0;
+    let thrown = null;
+    try { await vm.runInContext("refreshPredmarkets()", ctx); } catch (err) { thrown = err.message; }
+    const good = readPanel().cards.find(c => c.text === sibling.question);
+    const kept = JSON.stringify(marketCards()) === JSON.stringify(before);
+    if (thrown || busyNow() || !kept || !good || good.faded || !good.odds.startsWith("73% ") ||
+        !errors.some(e => e.includes(market.slug))) {
+      failures.push({ what, thrown, busy: busyNow(), kept, siblingOdds: good?.odds, siblingFaded: good?.faded });
+    }
+  }
+  if (failures.length > 0) problems.push(
+    `Replicata: refresh one market with a malformed reply alongside a Manifold market repriced to 73%.
+Expectata: the malformed market keeps its previous cards grayed and logs the failure, the other goes live at 73%, and the refresh completes with its button available.
+Resultata: ${JSON.stringify(failures)}.`);
+}
+
 // --- 3e. Odds that are not prices fail only their market's fetch (#30) ---
 // One Polymarket sub-market's outcomePrices "[]", a binary Manifold market
 // with no probability, and a multi-answer one whose first answer has none.
@@ -576,6 +618,7 @@ globalThis.fetch = async url => ({ ok: true, status: 200, json: async () =>
     ["a Polymarket event with no volume", fx => { delete fx.polymarket[0].volume; }, /volume/],
     ["a Polymarket sub-market with no volume", fx => { for (const mk of fx.polymarket[0].markets) delete mk.volume; }, /volume/],
     ["a Manifold market with no volume", fx => { delete fx.manifold[binaries[1].slug].volume; }, /volume/],
+    ...badMarketReplies.map(([, what, spoil]) => [what, spoil, /Error/]),
   ]) {
     const fx = JSON.parse(JSON.stringify(fixtures));
     for (const mk of fx.polymarket[0].markets) Object.assign(mk, { umaResolutionStatus: null, outcomes: "[\"Yes\", \"No\"]", outcomePrices: "[\"0.032\", \"0.968\"]" });

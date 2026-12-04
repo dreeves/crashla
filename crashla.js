@@ -4944,7 +4944,7 @@ function windowPendingIncidents(months) {
 // A company's own VMT chart: its one line, on its own linear axis.
 function renderHelmerMonthlyChart(globalSeries, helmer) {
   // One company's chart (its figure says whose), so a mark's name is its tip.
-  return renderVmtChart(globalSeries, [helmer], yLabel => `${helmerLabel(helmer)} ${yLabel}`, (h, tip) => tip);
+  return renderVmtChart(globalSeries, [helmer], yLabel => `${helmerLabel(helmer)} ${yLabel}`, (h, tip) => tip).svg;
 }
 
 // The combined VMT chart, last in its section (2026-10-24): every checked
@@ -4954,10 +4954,10 @@ function renderHelmerMonthlyChart(globalSeries, helmer) {
 // each mark is named for its line (seriesMarkName).
 function renderCombinedVmtChart(globalSeries) {
   const lines = ADS_SERIES.filter(helmer => monthHelmerEnabled[helmer]);
+  const {svg, emptyHelmers} = renderVmtChart(globalSeries, lines, yLabel => yLabel, seriesMarkName);
   return `
-    ${helmerChipLegend(lines,
-      new Set(lines.filter(helmer => globalSeries.points.every(point => point.helmers[helmer] === null))))}
-    ${renderVmtChart(globalSeries, lines, yLabel => yLabel, seriesMarkName)}`;
+    ${helmerChipLegend(lines, emptyHelmers)}
+    ${svg}`;
 }
 
 // A VMT chart: each of <helmers> (ADS_SERIES keys) as a line with its months'
@@ -5082,7 +5082,7 @@ function renderVmtChart(globalSeries, helmers, figureName, markName) {
   });
   const vmtMarks = dots.join("") + hitCircles(targets);
 
-  return `
+  const svg = `
     <svg class="month-svg" viewBox="0 0 ${svgW} ${svgH}" role="figure" aria-label="${escAttr(figureName(yLabel))}">
       ${errs.join("")}
       ${vmtPaths.join("")}
@@ -5093,6 +5093,8 @@ function renderVmtChart(globalSeries, helmers, figureName, markName) {
       )}
     </svg>
   `;
+  const emptyHelmers = new Set(helmers.filter((_, i) => byMonth[i].size === 0));
+  return {svg, emptyHelmers};
 }
 
 // A summary card's multiplier against the human benchmark
@@ -7865,6 +7867,8 @@ function polymarketUrl(slug) {
   return "https://polymarket.com/event/" + slug;
 }
 
+const hasMarketLabel = text => typeof text === "string" && text.trim() !== "";
+
 function oddsClass(p) {
   return p >= 0.6 ? "high" : p >= 0.3 ? "mid" : "low";
 }
@@ -8206,6 +8210,9 @@ async function fetchPolymarketEvent(slug, templateEntry) {
   const events = await resp.json();
   assert(events.length > 0, "No events returned for slug", {slug});
   const ev = events[0];
+  // TODO: The reply must identify the requested event and give it a title.
+  assert(ev.slug === slug && hasMarketLabel(ev.title),
+    "Polymarket: indicium eventus aut titulus invalidus est", {slug, receivedSlug: ev.slug, title: ev.title});
   // Only keep sub-markets that are in the curated snapshot.
   const kept = new Set(templateEntry.markets.map(m => m.question));
   const freshMarkets = (ev.markets || [])
@@ -8270,6 +8277,12 @@ async function fetchManifoldMarket(templateEntry) {
   assert(binary || Array.isArray(m.answers),
     "Manifold market must be binary or carry answers",
     {slug: templateEntry.slug, outcomeType: m.outcomeType});
+  // TODO: The market needs question text and an HTTPS link on manifold.markets.
+  assert(hasMarketLabel(m.question) && typeof m.url === "string" && m.url.startsWith("https://manifold.markets/"),
+    "Manifold: quaestio aut inscriptio mercatus invalida est", {slug: templateEntry.slug, question: m.question, url: m.url});
+  // TODO: A market with multiple choices must supply at least one choice and label every choice.
+  assert(binary || (m.answers.length > 0 && m.answers.every(a => hasMarketLabel(a.text))),
+    "Manifold: responsa requiruntur et singula textum habere debent", {slug: templateEntry.slug});
   assert(Number.isFinite(m.closeTime), "a Manifold market needs a closeTime",
     {slug: templateEntry.slug, closeTime: m.closeTime});
   marketVolume(m.volume, {slug: templateEntry.slug});

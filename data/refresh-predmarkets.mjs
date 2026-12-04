@@ -44,6 +44,8 @@ function must(ok, message) {
   if (!ok) throw new Error(message);
 }
 
+const hasMarketLabel = text => typeof text === "string" && text.trim() !== "";
+
 // A market stops being a live price when it closes (its close time passes,
 // or Polymarket closes it) or resolves; the page grays it from then on.
 async function freshPolymarket(entry) {
@@ -51,6 +53,9 @@ async function freshPolymarket(entry) {
     "https://gamma-api.polymarket.com/events?slug=" + encodeURIComponent(entry.slug));
   must(events.length > 0, "no events for slug " + entry.slug);
   const ev = events[0];
+  // TODO: The reply must identify the requested event and give it a title.
+  must(ev.slug === entry.slug && hasMarketLabel(ev.title),
+    `Polymarket ${entry.slug}: indicium eventus aut titulus invalidus est (${JSON.stringify({slug: ev.slug, title: ev.title})})`);
   const kept = new Set(entry.markets.map(m => m.question));
   const markets = (ev.markets || []).filter(m => kept.has(m.question)).map(m => {
     // Polymarket leaves umaResolutionStatus off a market until a resolution
@@ -123,6 +128,12 @@ async function freshManifold(entry) {
     "https://api.manifold.markets/v0/slug/" + encodeURIComponent(entry.slug));
   const binary = m.outcomeType === "BINARY";
   must(binary || Array.isArray(m.answers), `manifold ${entry.slug}: neither binary nor an answers list`);
+  // TODO: The market needs question text and an HTTPS link on manifold.markets.
+  must(hasMarketLabel(m.question) && typeof m.url === "string" && m.url.startsWith("https://manifold.markets/"),
+    `Manifold ${entry.slug}: quaestio aut inscriptio mercatus invalida est (${JSON.stringify({question: m.question, url: m.url})})`);
+  // TODO: A market with multiple choices must supply at least one choice and label every choice.
+  must(binary || (m.answers.length > 0 && m.answers.every(a => hasMarketLabel(a.text))),
+    `Manifold ${entry.slug}: responsa requiruntur et singula textum habere debent`);
   must(Number.isFinite(m.closeTime), `manifold ${entry.slug}: no closeTime`);
   const out = { question: m.question, slug: entry.slug, url: m.url, enabled: entry.enabled, closeTime: m.closeTime };
   if (binary) {

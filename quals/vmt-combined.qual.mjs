@@ -56,6 +56,7 @@ vm.runInContext(appScript, ctx, { filename: "crashla.js" });
 vm.runInContext(`
   incidents = INCIDENT_DATA;
   vmtRows = parseVmtCsv(VMT_CSV_TEXT);
+  ghostVmtRows = parseGhostVmtCsv(GHOST_VMT_CSV_TEXT);
   faultData = buildFaultDataFromIncidents(INCIDENT_DATA);
   fullMonthSeries = monthSeriesData();`, ctx);
 const app = JSON.parse(vm.runInContext(`JSON.stringify({
@@ -155,6 +156,27 @@ for (const [what, checked, cumulative, window] of STATES) {
     if (JSON.stringify(sorted(byLine[h])) !== JSON.stringify(want))
       problems.push(`${what}: ${h} has ${byLine[h].length} marks on the combined chart, its own chart ${want.length}, or their tips differ (first combined ${JSON.stringify(sorted(byLine[h])[0])}, first own ${JSON.stringify(want[0])})`);
   }
+}
+// Keep a pending-only window in the qual after the next release completes it.
+// The window's one analysis month has no counted Waymo or Zoox row. Waymo has
+// estimated miles in the second segment and Zoox has no miles at all.
+const pendingOnly = vm.runInContext(`(() => {
+  const month = fullMonthSeries.months.at(-1);
+  const window = {months: [month], points: [{month, helmers: {Waymo: null, Zoox: null}}]};
+  ghostVmtRows = [{helmer: "Waymo", month, vmtMin: 80, vmtBest: 100, vmtMax: 120,
+    kyoomMin: 800, vmtCume: 1000, kyoomMax: 1200, note: VMT_PENDING_NOTE}];
+  for (const h of ADS_SERIES) monthHelmerEnabled[h] = h === "Waymo" || h === "Zoox";
+  return [false, true].map(cumulative => {
+    vmtCumulative = cumulative;
+    return renderCombinedVmtChart(window);
+  });
+})()`, ctx);
+for (const [i, markup] of pendingOnly.entries()) {
+  const chips = legend(markup).map(({label, empty}) => [label, empty]);
+  assert.deepEqual(chips, [[app.labels.Waymo, false], [app.labels.Zoox, true]],
+    `Replicata: draw the combined VMT chart in ${i === 0 ? "monthly" : "cumulative"} mode with a pending Waymo row and no Zoox row in the window.
+Expectata: the Waymo chip is active and the Zoox chip is grayed.
+Resultata: ${JSON.stringify(chips)}.`);
 }
 // One axis title per view, the two views' different.
 if (titles.false.size !== 1 || titles.true.size !== 1 || [...titles.false][0] === [...titles.true][0])
