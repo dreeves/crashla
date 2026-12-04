@@ -7744,16 +7744,14 @@ function initTooltips() {
   }
 
   // Desktop hover
+  // Each element gets its own enter and leave. Crossing a child such as a
+  // fault swatch stays inside the cell that owns the tooltip.
   document.addEventListener("pointerenter", (evt) => {
-    if (pinned) return;
-    const target = findTipTarget(evt.target);
-    if (target) show(target, evt);
+    if (!pinned && evt.target.dataset?.tip) show(evt.target, evt);
   }, true);
 
   document.addEventListener("pointerleave", (evt) => {
-    if (pinned) return;
-    const target = findTipTarget(evt.target);
-    if (target) hide();
+    if (evt.target.dataset?.tip) hide();
   }, true);
 
   document.addEventListener("pointermove", (evt) => {

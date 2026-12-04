@@ -253,6 +253,37 @@ Resultata: ${JSON.stringify(open)}.`);
 Expectata: it collapses again (aria-expanded "false").
 Resultata: aria-expanded ${JSON.stringify(shut)}.`);
 
+  // [HOV] The swatch and the number share the fault cell's tooltip.
+  const swatch = page.locator("#incidents-body .fault-cell .fault-bar:visible").first();
+  await swatch.hover();
+  const number = await swatch.evaluate(bar => {
+    const cell = bar.parentElement, range = document.createRange();
+    range.selectNodeContents(cell.lastChild);
+    const rect = range.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, tip: cell.dataset.tip };
+  });
+  const visibleText = async () => {
+    const { shown, text } = await tip(page);
+    return shown ? text : null;
+  };
+  const onSwatch = await visibleText();
+  await page.mouse.move(number.x, number.y);
+  const onNumber = await visibleText();
+  await page.keyboard.press("Escape");
+  const dismissed = await visibleText();
+  await swatch.hover();
+  const backOnSwatch = await visibleText();
+  await page.mouse.move(0, 0);
+  await swatch.hover();
+  const reentered = await visibleText();
+  await page.mouse.move(0, 0);
+  const left = await visibleText();
+  const seen = [onSwatch, onNumber, dismissed, backOnSwatch, reentered, left];
+  assert.deepEqual(seen, [number.tip, number.tip, null, null, number.tip, null],
+    `[${engine}] Replicata: hover a fault swatch, move onto its number, press Escape, move back onto the swatch, leave the cell, re-enter it and leave again.
+Expectata: the cell's tip stays visible over the number, stays dismissed until re-entry, and hides on exit.
+Resultata: ${JSON.stringify(seen)}.`);
+
   // --- #34: Escape dismisses the tooltip ----------------------------------
 
   // A dot that no neighbouring helmer's hit circle covers, so the pointer
