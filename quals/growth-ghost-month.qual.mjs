@@ -168,14 +168,14 @@ for (const p of fleetHistory.Tesla.filter(q => q.month >= PER_DAY_FROM)) {
   // teslanomonitor row's rationale gives them: from the 1st of the month
   // through day `through`. For October 2026 that was Tesla's page (1,179,333
   // through Oct 18, tesla.com/robotaxi/safety); the page has not moved since,
-  // so for November it is the camera estimate's 1,519,000 through Nov 15, the
+  // so for November it is the camera estimate's 2,289,000 through Nov 22, the
   // days after it running at the last camera week's rate (data/README.md,
   // Ghost months). A newer month, or a re-derived one, needs its own entry
   // here. The page's figures are read from the one place that holds them
   // (quals/tesla-page-part.mjs; until 2026-11-21 October's was a literal
   // here); a month the page measured no part of has its camera estimate
   // here.
-  const cameraEstimated = {"2026-11": {through: 15, miles: 1519000}};
+  const cameraEstimated = {"2026-11": {through: 22, miles: 2289000}};
   const twice = Object.keys(cameraEstimated).filter(m => m in TESLA_PAGE_PART);
   assert.deepEqual(twice, [],
     `Replicata: read the months of this qual's camera-estimated first stretches against quals/tesla-page-part.mjs (TESLA_PAGE_PART).
