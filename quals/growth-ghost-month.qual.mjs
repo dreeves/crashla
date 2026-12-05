@@ -168,18 +168,21 @@ for (const p of fleetHistory.Tesla.filter(q => q.month >= PER_DAY_FROM)) {
   // teslanomonitor row's rationale gives them: from the 1st of the month
   // through day `through`. For October 2026 that was Tesla's page (1,179,333
   // through Oct 18, tesla.com/robotaxi/safety); the page has not moved since,
-  // so for November it is the camera estimate's 2,289,000 through Nov 22, the
-  // days after it running at the last camera week's rate (data/README.md,
-  // Ghost months). A newer month, or a re-derived one, needs its own entry
-  // here. The page's figures are read from the one place that holds them
-  // (quals/tesla-page-part.mjs; until 2026-11-21 October's was a literal
-  // here); a month the page measured no part of has its camera estimate
-  // here.
-  const cameraEstimated = {"2026-11": {through: 22, miles: 2289000}};
+  // so for November it is the 5,190,000 through Nov 29 of the split of
+  // Tesla's counter miles (quals/tesla-camera-miles.qual.mjs: the month's
+  // 5,425,939 less Nov 30's 236,300, to the thousand), which leaves the
+  // month's last day as the last stretch (data/README.md, Ghost months). Until
+  // 2026-12-04 it was the camera estimate's 2,289,000 through Nov 22, the
+  // days after it running at the last camera week's rate. A newer month, or a
+  // re-derived one, needs its own entry here. The page's figures are read
+  // from the one place that holds them (quals/tesla-page-part.mjs; until
+  // 2026-11-21 October's was a literal here); a month the page measured no
+  // part of has its estimate here (the name dates from the camera rule).
+  const cameraEstimated = {"2026-11": {through: 29, miles: 5190000}};
   const twice = Object.keys(cameraEstimated).filter(m => m in TESLA_PAGE_PART);
   assert.deepEqual(twice, [],
-    `Replicata: read the months of this qual's camera-estimated first stretches against quals/tesla-page-part.mjs (TESLA_PAGE_PART).
-Expectata: no month in both: once Tesla's page has measured part of a month, its first stretch is the page's figure, and the camera estimate's entry here goes.
+    `Replicata: read the months of this qual's estimated first stretches (cameraEstimated) against quals/tesla-page-part.mjs (TESLA_PAGE_PART).
+Expectata: no month in both: once Tesla's page has measured part of a month, its first stretch is the page's figure, and the estimate's entry here goes.
 Resultata: ${JSON.stringify(twice)}.`);
   const PAGE_MEASURED = {
     ...Object.fromEntries(Object.entries(TESLA_PAGE_PART).map(([m, part]) => [m, {through: Number(part.through.slice(8)), miles: part.miles}])),
@@ -195,7 +198,7 @@ Resultata: ${JSON.stringify(twice)}.`);
   const firstDay = new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 10); // the day after the month
   assert.ok(nm !== undefined && page !== undefined,
     `Replicata: read Tesla's newest month in data/vmt.csv (${month}), its teslanomonitor row and this qual's PAGE_MEASURED entry for it.
-Expectata: both, the inputs of TESLA_PATH_START's rate (re-derive the path's start from that month's rows and record here the no-monitor miles of the month's first stretch: Tesla's page figure, or the camera estimate through its last whole week where the page measured none of the month).
+Expectata: both, the inputs of TESLA_PATH_START's rate (re-derive the path's start from that month's rows and record here the no-monitor miles of the month's first stretch: Tesla's page figure, or, where the page measured none of the month, the estimate of its days through the camera's last whole week, from the split of Tesla's counter miles).
 Resultata: [teslanomonitor row, PAGE_MEASURED entry] = ${JSON.stringify([nm, page])}.`);
   {
     const exitRate = (Number(nm[2]) - page.miles) / (daysIn(month) - page.through) + (t.vmt - Number(nm[2])) / daysIn(month);

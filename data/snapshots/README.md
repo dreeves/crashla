@@ -35,7 +35,8 @@ Snapshot sources:
   scraping: at the end of a run in a terminal, once the person presses Enter,
   `data/slurp.py`'s camera step opens the page in their own browser and saves
   the copy when it changed, never over a saved table; the quals read the newest
-  (Tesla's camera-estimated miles: `data/README.md`, Ghost months). Credit
+  (Austin's days in the split of Tesla's counter miles, and until 2026-12-04
+  Tesla's whole camera estimate: `data/README.md`, Ghost months). Credit
   Robotaxi Tracker by name, with a link and the visible address, wherever its
   figures are used.
 - `vmt-sheet-*.csv`: historical snapshots of the retired VMT Google Sheet CSV

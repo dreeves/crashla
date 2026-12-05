@@ -13,14 +13,18 @@
 //   quals/preprints.qual.mjs             PREPRINT_LIST's through and miles must
 //                                        be the entry of the list's month
 //   quals/tesla-camera-miles.qual.mjs    the measured part of a month whose
-//                                        other days the camera estimates
+//                                        other days come from the split of
+//                                        Tesla's counter miles (until
+//                                        2026-12-04, from the cameras alone)
 //   quals/tesla-unsupervised-floor.qual.mjs  both Tesla lines' rows for the
 //                                        month sit at or above the figure
 //   quals/growth-ghost-month.qual.mjs    the first stretch of the month that
 //                                        TESLA_PATH_START's rate leaves out
 //   quals/tesla-forecast-floor.qual.mjs  the cumulative through Oct 18, 2026
-//   quals/assumptions-list.qual.mjs      the tesla-camera-ratio entry's
-//                                        pageThrough
+//   quals/assumptions-list.qual.mjs      the tesla-counter entry's
+//                                        pageThrough, and the measured part
+//                                        of a month in its own split of the
+//                                        counter's miles
 //
 // A new list of Tesla's (data/README.md, Each NHTSA release, step 7) takes an
 // entry here for its month, and data/slurp.py's PREPRINT_LIST the same date

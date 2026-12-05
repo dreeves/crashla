@@ -15,8 +15,9 @@ import { everyMode } from "./tesla-every-mode.mjs";
 // widened 3% each way for interpolation; data/vmt.csv's teslanomonitor
 // 2026-01 row), and its central at least the higher reading. The months after
 // the deck's chart ended (DECK_LAST) are built from the no-monitor line by
-// quals/tesla-every-mode.mjs, both edges in quadrature, as the camera months
-// of quals/tesla-camera-miles.qual.mjs are; their rows equal that rule, the
+// quals/tesla-every-mode.mjs, both edges in quadrature, as the months from
+// October 2026, which quals/tesla-camera-miles.qual.mjs recomputes from
+// Tesla's counter, are; their rows equal that rule, the
 // cumulatives chained on DECK_LAST's row. Until 2026-11-23 each floor had to
 // be at least the lower reading itself, and July-September's floors were that
 // reading, 3% above the no-monitor line's floors (2026-11-20 spec finding (c);

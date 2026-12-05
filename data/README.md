@@ -27,7 +27,9 @@ person saves each new list ("Each NHTSA release", step 7). At the end of a run
 in a terminal it also saves, in `data/snapshots`, Robotaxi Tracker's camera
 table, which a person copies from the page in a browser once they answer the
 step's first question (the camera step, after `main()`). Slurp writes nothing
-from it: Tesla's camera-estimated rows in `data/vmt.csv` are redone from it
+from it: the Tesla rows of `data/vmt.csv` whose Austin days rest on it
+(October and November 2026, where it splits the miles of Tesla's counter by
+day; until 2026-12-04 it set those rows' whole estimate) are redone from it
 ("Ghost months" below, the Tesla bullet), and the quals read the newest saved
 table.
 
@@ -682,13 +684,26 @@ Then what the release brings:
    `main()` has written its files, so its stops leave only the table
    unsaved). A live `python3 data/slurp.py` run in a terminal ends with the
    camera step: press Enter to open the page (or type skip, which opens and
-   saves nothing), copy its table, press Enter again. When it names a week
-   new, changed or gone, redo Tesla's camera-estimated rows and what rests
-   on them ("Ghost months", the Tesla bullet). The new ghost month's Tesla
-   rows (step 4) rest on the camera too: `quals/tesla-camera-miles.qual.mjs`
-   fails until its `MONTHS` names the month, and then until the rows are its
-   recomputation. A run whose stdin or stdout is not a terminal (an agent's)
-   only prints how a person saves the table: no agent opens the site.
+   saves nothing), copy its table, press Enter again. Since 2026-12-04 the
+   table sets Austin's days in the split of Tesla's counter miles ("Ghost
+   months", the Tesla bullet), so a week the step names as new, changed or
+   gone matters when it is a calibration week (Sep 21-Oct 18, 2026) or holds
+   a day of the counter's span (Oct 19-Dec 2, 2026): then redo Tesla's rows
+   from October 2026 on and what rests on them
+   (`quals/tesla-camera-miles.qual.mjs` fails until the rows are its
+   recomputation). The first table to hold the whole week of Nov 30-Dec 6
+   is such a table: its mean takes the place of the rate held for Nov
+   30-Dec 2, and the page's entry `tesla-camera-held` is then left with no
+   held day, which stops `quals/assumptions-list.qual.mjs` until the entry
+   is removed or restated. A week wholly after the span moves no row. (Until
+   2026-12-04 the cameras set the whole estimate of those rows, and every
+   week from Oct 19 on moved them.) The new ghost month's Tesla rows (step
+   4) need more than the table: that qual fails until its `MONTHS` names
+   the month, and on a month with a day after the counter's date, as
+   December 2026 has, until it has a rule for such days, which is not
+   settled (AGENTS.md, open question 44). A run whose stdin or stdout is not
+   a terminal (an agent's) only prints how a person saves the table: no
+   agent opens the site.
 
 Then the quals: `quals/growth-ghost-month.qual.mjs` needs the growth chart's
 rows for the new ghost month (`crashla.js` `FLEET_HISTORY` and
@@ -697,9 +712,11 @@ path at that month's exit rate (`TESLA_PATH_START`; the qual's
 `PAGE_MEASURED` records the no-monitor miles of the month's first stretch,
 which the rate leaves out: Tesla's page figure where the page has measured
 part of the month, as through Oct 18, 2026 (read from
-`quals/tesla-page-part.mjs`, step 7), and otherwise the camera
-estimate through its last whole week, as November 2026's 1,519,000 through
-Nov 15), and
+`quals/tesla-page-part.mjs`, step 7), and otherwise the estimate of the
+month's days before its last stretch, as November 2026's 5,190,000 through
+Nov 29, from the split of Tesla's counter miles; until 2026-12-04 the camera
+estimate through its last whole week, 2,289,000 through Nov 22 with the table
+saved that day), and
 `quals/fleet-forecast.qual.mjs` then checks each Jan-1 fleet forecast against
 them, and Waymo's and Zoox's miles low edges (`MILES_FORECAST`) against
 their newest `data/vmt.csv` month held flat through the day before the
@@ -744,7 +761,15 @@ line-month of `data/vmt.csv`: at each release extend the `covers` span of
 the entry whose method the new ghost month follows (or add an entry for a
 new method), and update the entries whose months or rules the release
 changed (the list's month and counts, the arrival counts, a moved
-knot). Two entries, `reporting-tesla-list` and `reporting-tesla-list-complete`,
+knot). Tesla's months after Oct 18, 2026 are covered by `tesla-counter`,
+the first of the entries on Tesla's live counter and its split by day
+(`tesla-counter-scope`, the one entry on what the counter counts,
+`tesla-counter-split`, the four `tesla-camera-` entries and
+`tesla-oct-nov-ranges`; since 2026-12-04): the qual recomputes their figures
+from `quals/tesla-camera-miles.qual.mjs`'s constants, the newest saved camera
+table and `data/vmt.csv`, so a new counter base, a new week of Tesla's page,
+a camera table that moves the split, or a new Tesla month turns it red until
+they follow ("Ghost months", the Tesla bullet). Two entries, `reporting-tesla-list` and `reporting-tesla-list-complete`,
 stop the list's render at load unless the rows on a list's coverage are
 Tesla's two lines in one month, through the date their values hold (no such
 row is left once a release completes that month and no newer list covers
@@ -918,14 +943,21 @@ no-monitor row's miles over the month's last stretch, the days after the
 last one Tesla's page measured or, in a month the page measured none of,
 after the camera's last whole week, plus the monitor-aboard remainder (the
 all-modes row less the no-monitor row) at its average for the month. For
-November 2026 the page had nothing, so the stretch is Nov 30, held at the
-rate of the camera's last whole week, Nov 23-29, the rate of those seven
-days too: the row's 3,330,000 less the 2,289,000 estimated for Nov 1-22,
-over Nov 23-30's 8 days, 130,125 a day, plus 1,100, 131,225 a day in all
-(with the camera table saved on 2026-12-04; until then the week of Nov 16's
-rate held from Nov 23, 111,100 a day on 3,169,000, and before 2026-11-23
-the week of Nov 9's rate held from Nov 16, 117,033 a day on 3,258,000).
-Re-derive it with the rows.
+November 2026 the page had nothing, so the stretch is Nov 30, the one day of
+the month after the camera's last whole week (Nov 23-29): the row's
+5,426,000 less the 5,190,000 of Nov 1-29 under the split of Tesla's counter
+miles ("Ghost months" below, the Tesla bullet), 236,000 for the day (Austin
+held at that week's rate, 99,711, and the other cities on their straight
+line, 136,577), plus 1,100, 237,100 a day in all, against the 232,122
+no-monitor miles a day Tesla's counter runs at from Dec 2. (Until
+2026-12-04, when Tesla's counter replaced the camera estimate of every
+city's miles, the stretch was Nov 23-30 at the week of Nov 23's camera
+rate: the row's 3,330,000 less the 2,289,000 estimated for Nov 1-22, over 8
+days, 130,125 a day, plus 1,100, 131,225 a day in all, with the camera
+table saved that day; before that table the week of Nov 16's rate held from
+Nov 23, 111,100 a day on 3,169,000, and before 2026-11-23 the week of Nov
+9's rate held from Nov 16, 117,033 a day on 3,258,000.) Re-derive it with
+the rows.
 `quals/growth-ghost-month.qual.mjs` pins all of it. Waymo's and Zoox's
 miles forecasts rest on their newest month too: each one's low edge in
 `MILES_FORECAST` is its newest `data/vmt.csv` month's cumulative plus that
@@ -962,45 +994,160 @@ ledger, 2026-10-27 (later)):
   week). Days the page has not measured are estimated from the data in
   hand, with no growth assumed (the human, 2026-11-16: "assume as little as
   possible ... whatever the uncertainty is, the confidence bands should
-  reflect that"). The data is Robotaxi Tracker's Camera watch
-  ([Robotaxi Tracker](https://robotaxitracker.com),
-  https://robotaxitracker.com/cameras), which counts Cybercabs per 1,000
-  vehicles on Austin's public traffic cameras each UTC day. K, the miles
-  per unit of camera rate, is the geometric mean, over the weeks both
-  series cover, of Tesla's all-city weekly miles over the week's mean
-  camera rate: 258,938 over the four weeks of Sep 21-Oct 18, 2026, each
-  week within 10% of it. An unmeasured day gets K times its week's mean
-  rate, over 7; a day past the camera's last week gets the last week's
-  rate (no growth, no fall). Range: each camera-covered day times
-  e^(±w), w = √((t s √(1 + 1/n))² + (1.96 × 0.07)² h). In the first term
-  n is the weeks both series cover, s the sample standard deviation of
-  ln(weekly miles / camera rate) over them and t Student's 97.5% point at
-  n − 1 degrees of freedom (×0.78-1.29 at four weeks: the 95% prediction
-  interval for one new week). The second is drift since those weeks, in
-  the site's Cybercab detector or its cameras or in the ratio itself,
-  which nothing measures (the human, 2026-11-20: "yes please to accounting
-  for the detector uncertainty/drift"; the site's table notes that "A line
-  starts the day its detector did"): 0.07 is the drift prior of Zoox's
-  formula below (ln per square root of a month), an assumed number with no
-  data behind it, and h the day's distance in months (days / 30.44) from
-  the middle of the weeks both series cover (Oct 5, 00:00 UTC, between
-  Oct 4 and Oct 5, for Sep 21-Oct 18, 2026), measured to the day's own
-  middle: ×0.76-1.31 on Oct 19, 2026, ×0.74-1.35 on Nov 15 (until
-  2026-11-20 every such day took the first term alone). The days' edges
-  are summed (their errors taken as moving together); the days past the
-  camera's last whole week ×0.5-2; the parts' edges summed with the
-  measured part; then a log term for the gap between Tesla's page and its
-  deck added in quadrature: 0.066, 1.96 times the root mean square of the
-  monthly ln(deck / page) over April-September 2026 (about 6.8%). The one
-  assumption is that the ratio holds, up to the drift the band allows. It
-  would fail if Cybercabs' share of Tesla's miles, or Austin's share, moved
-  far from the calibration weeks': cars in cities the Austin cameras cannot
-  see are counted only through the ratio (Tesla opened Fort Worth on Nov 2
-  and San Antonio about Nov 9, 2026). `quals/tesla-camera-miles.qual.mjs`
-  recomputes the rows from Tesla's weeks, which it holds as entered by hand
-  (add Tesla's own weeks to the calibration as its page publishes them),
-  the page's figure for a month's measured part (`quals/tesla-page-part.mjs`,
-  the one place the quals hold it: "Each NHTSA release", step 7),
+  reflect that"). Since 2026-12-04 that data is Tesla's own live counter,
+  whose miles are split by day with Robotaxi Tracker's Austin camera counts
+  (the human: "ok, let's trust tesla's counter"; of how its miles fall by
+  month, "but 2 sounds more principled, incorporating all available
+  evidence to get the best possible estimates", of a split shaped by the
+  cameras over one that used Tesla's two paces alone; then "ok" to this
+  form). `quals/tesla-camera-miles.qual.mjs` recomputes both Tesla lines'
+  rows from October 2026 on, its `MONTHS` naming each, by this rule, whose
+  parts are numbered as in the qual's header:
+  1. Tesla's counter. tesla.com/robotaxi and the safety page show a live
+     count of "Miles Driven Autonomously", the label the safety page gives
+     its total of miles with no safety monitor in the vehicle. The count's
+     base, the base's date and its pace are constants of the site's footer
+     script ("DWP-22979: Robotaxi FSD miles (N mi as of DATE)"), read from
+     the Wayback Machine's captures of the script (tesla.com answers 403 to
+     a script) and entered by hand in the qual's `COUNTER`. The base moved
+     from 3,112,541 miles at the end of Oct 18, 2026, the safety page's
+     no-monitor total, to 10,159,095 at 11:00 Pacific on Dec 2, 2026, from
+     when the counter adds 232,122 miles a day (79,669 until then, the last
+     measured week's average). The no-monitor miles between the bases are
+     their difference, 7,046,554, over 44 days and 13/24 of Dec 2 on
+     Austin's clock (the hour gained on Nov 1 is not counted). The counter
+     does not say how those miles fall within the days, and Tesla does not
+     say whether the new base is a count or an estimate: of the counter the
+     safety page says only that it "estimates miles driven at the fleet's
+     current pace".
+  2. Austin's days come from Robotaxi Tracker's Camera watch
+     ([Robotaxi Tracker](https://robotaxitracker.com),
+     https://robotaxitracker.com/cameras), which counts Cybercabs per 1,000
+     vehicles on Austin's public traffic cameras each UTC day. K, the miles
+     per unit of camera rate, is the geometric mean, over the weeks both
+     series cover, of Tesla's weekly Austin miles (the safety page's, the
+     qual's `AUSTIN_WEEKS`) over the week's mean camera rate: 198,367 over
+     the four weeks of Sep 21-Oct 18, 2026, each week within 12% of it. A
+     day gets K times its week's mean rate, over 7; a day past the camera's
+     last whole week gets the last week's rate (no growth, no fall): with
+     the table saved on 2026-12-04, Nov 30-Dec 2 at the week of Nov 23's
+     3.519. That gives Austin 3,495,624 of the counter's miles.
+  3. The other cities take the rest, 3,550,930, as a daily pace that rises
+     in a straight line from their last measured week's average (Tesla's
+     weekly miles in every city less Austin's, over 7: 17,128 a day) on Oct
+     19 to the one end value that makes the days sum to the counter's
+     miles, 142,315 a day on Dec 2. The straight line is an assumed shape,
+     and its one check is the pace the counter itself runs at: the split's
+     pace on Dec 2 is 242,026 a day (Austin 99,711, the other cities
+     142,315), 1.04 times the counter's 232,122. The qual stops when that
+     ratio leaves 0.75-1.25 (its `PACE_RANGE`): the line then no longer
+     fits what Tesla states, and the rule goes to the human.
+  4. A month's miles are the part Tesla's page measured
+     (`quals/tesla-page-part.mjs`, the one place the quals hold it: "Each
+     NHTSA release", step 7), as is, plus its days' Austin and other-city
+     miles: for October 2026 1,179,333 + 790,677 + 460,154 = 2,430,164, for
+     November 2,551,226 + 2,874,713 = 5,425,939, and for Dec 1-2, which no
+     row holds yet, 369,783.
+  5. Range, the split's part. Each camera-covered Austin day times
+     e^(±w), w = √((t s √(1 + 1/n))² + (1.96 × 0.07)² h). In the first term
+     n is the weeks both series cover, s the sample standard deviation of
+     ln(weekly Austin miles / camera rate) over them (0.0800) and t
+     Student's 97.5% point at n − 1 degrees of freedom (×0.752-1.329 at
+     four weeks: the 95% prediction interval for one new week). The second
+     is drift since those weeks, in the site's Cybercab detector or its
+     cameras or in the ratio itself, which nothing measures (the human,
+     2026-11-20: "yes please to accounting for the detector
+     uncertainty/drift"; the site's table notes that "A line starts the day
+     its detector did"): 0.07 is the drift prior of Zoox's formula below
+     (ln per square root of a month), an assumed number with no data behind
+     it, and h the day's distance in months (days / 30.44) from the middle
+     of the weeks both series cover (Oct 5, 00:00 UTC, between Oct 4 and
+     Oct 5, for Sep 21-Oct 18, 2026), measured to the day's own middle:
+     ×0.741-1.350 on Oct 19, 2026, ×0.712-1.404 on Nov 29. A day past the
+     camera's last whole week has ×0.5-2. Austin's days are taken at their
+     low edges together and at their high edges together (their errors
+     taken as moving together), the other cities taking the rest of the
+     counter's miles each time (3), so what Austin loses the other cities
+     gain and a month moves less than Austin does: October 2,308,542 to
+     2,586,701, November 5,216,785 to 5,555,064 (its high from Austin's
+     low). A month's low and high are the lowest and the highest of its
+     three splits, each widened on a log scale, in quadrature, by the gap
+     between Tesla's page and its deck: 0.066, 1.96 times the root mean
+     square of the monthly ln(deck / page) over April-September 2026 (about
+     6.8%). That gives 2,235,221 to 2,661,271 for October and 5,024,728 to
+     5,819,744 for November.
+  6. Range, the counter's scope: the rule's main uncertainty, and the one
+     the page's assumptions list gives an entry of its own
+     (`tesla-counter-scope`; the human, 2026-12-04: "can you add internal
+     notes about this uncertainty and add an assumption to the public list
+     of assumptions, and make sure the error bars are wide enough to cover
+     both possibilities?"). The Dec 2 base, 10,159,095, is read as miles
+     with no safety monitor aboard, which makes the no-monitor miles of Oct
+     19-Dec 2 the whole rise between the bases, 7,046,554. It could instead
+     count every mode since the June 2025 launch: then they are that rise
+     less every monitor-aboard mile of the rows through Dec 2 (the
+     every-mode line's cumulative less the no-monitor line's at the end of
+     September 2026, 2,307,791, plus 33,000 a month from then: 2,375,432),
+     which leaves 4,671,122. Split as in 3 with Austin as in the central
+     split, that reading gives 2,227,817 for October (against 2,430,164)
+     and 3,414,444 for November (against 5,425,939). Why the central keeps
+     the no-monitor reading: Tesla's safety page shows the counter under
+     the label it gives its no-monitor total, and says its report "excludes
+     those events, along with the miles driven with a safety monitor in the
+     vehicle". Why the other is not ruled out: Tesla's posts say "Over 10
+     million autonomous miles" (@robotaxi, Dec 2, 2026) and "our entire
+     fleet has driven over 10 million autonomous miles" (@Tesla, Dec 3),
+     and the every-mode rows, under the camera rule this replaced, came to
+     about 10.05M on Dec 2, within 1.1% of the base. How the ranges carry
+     it: a month's floor is the lower of 5's low and its miles under the
+     other reading widened, like every edge, by the page/deck 0.066 on a
+     log scale: that reading's 2,227,817 and 3,414,444 give floors of
+     2,086,000 and 3,196,000, the lower in both months, and the every-mode
+     rows' floors (7: 2,113,000 and 3,216,000) lie under that reading's
+     every-mode miles (its no-monitor miles plus 33,000: 2,260,817 and
+     3,447,444). Under that reading the Dec 2 base is the every-mode line's
+     own total on that date. So the ranges carry the question and the
+     centrals do not. The allowance is there because that reading's own
+     split is unsure too: its straight line ends the other cities' pace at
+     35,654 a day and the split at 135,365, 0.58 of the pace the counter
+     runs at, so under that reading the other cities' miles must have come
+     late. With their pace flat for 37.4 days and then rising in a straight
+     line to the counter's pace less Austin's (132,411 a day; the rise
+     starts on Nov 25, the day Tesla's Dallas post said "More cars"),
+     October is 2,192,671 and November 3,319,069; with Austin's days at
+     their low edges on the straight line, October is about 2,106,000. Each
+     lies above its month's floor. `quals/tesla-camera-miles.qual.mjs`
+     holds the no-monitor reading, the other reading and its late-rise form
+     inside each row's monthly and cumulative range, on both lines (the
+     human, 2026-12-04: "make sure the error bars are wide enough to cover
+     both possibilities"); until that check the floors sat at the other
+     reading's own miles, 2,228,000 and 3,414,000, with no allowance (the
+     qual's pace check is on the central split alone). The question settles
+     when Tesla's safety page adds weeks or its next deck charts
+     these months' miles; redo the rows then.
+  7. The every-mode line takes the no-monitor line's figures by the next
+     bullet's rule.
+  8. Figures are rounded to 1,000, and cumulatives and their bands chain on
+     the month before: 2,430,000 [2,086,000, 2,661,000] for October and
+     5,426,000 [3,196,000, 5,820,000] for November on the no-monitor line.
+
+  What the rule assumes: that the counter's base is right (no range
+  carries an error in the base itself, and Tesla does not say whether it is
+  a count or an estimate) and counts what its label says (the scope
+  question of 6, which the floors carry: each range reaches down to the
+  every-mode reading, and the central stays on the no-monitor one); that
+  the camera ratio held in Austin after the calibration weeks, up to the
+  drift 5 allows (it would not if Cybercabs' share of Tesla's Austin miles,
+  or the other traffic those cameras see, moved far from the calibration
+  weeks'); and the straight line of 3, which no range varies. An error in
+  Austin's days moves miles between Austin and the other cities, and so
+  between months, never the counter's total. Until NHTSA's file completes
+  October, that month counts only the miles Tesla's page measured
+  ("Preprints" below), so the counter reaches its rates only through its
+  range.
+
+  The qual holds Tesla's weeks and its counter as entered by hand, the
+  page's figure for a month's measured part (`quals/tesla-page-part.mjs`),
   and the camera rates, which it reads from the newest table saved in
   `data/snapshots` (`robotaxitracker-cameras-YYYYMMDD.tsv`, through
   `quals/camera-table.mjs` and `data/slurp.py`'s `camera_table_days()` and
@@ -1020,32 +1167,58 @@ ledger, 2026-10-27 (later)):
   saved table (a different copy the same day stops with nothing saved; a run
   whose stdin or stdout is not a terminal, an agent's, only prints how a
   person saves it). It then lists the days the site changed (it can
-  reprocess them) and the whole weeks whose mean is new, changed or gone. A
-  week moves the rows of the months holding its days and, when it is the
-  table's last whole week, of the days after it, which take its rate; a
-  calibration week (Sep 21-Oct 18, 2026) moves them all. After any such week
-  the rows it moves are redone from the newest table
-  (`quals/tesla-camera-miles.qual.mjs`, which recomputes every Tesla row
-  from October 2026 on, its `MONTHS` naming each, fails until they are, its
-  message giving the figures), and with them what rests on them: their
-  rationales' figures, `data/vmt.js` (slurp), the growth chart's Tesla
-  points and `TESLA_PATH_START` (`quals/growth-ghost-month.qual.mjs`), and
-  the assumptions list's camera entries (`quals/assumptions-list.qual.mjs`,
-  which reads the newest table too: a table that only adds days to its last
-  week moves the `tesla-camera-held` entry's figures, and one whose last
-  whole week reaches past the last month `MONTHS` names stops it until that
-  month's rows are added). Until 2026-11-16 the unmeasured days were
-  projected at the last weeks' growth (the geometric mean of holding the
-  last week flat and continuing its growth, and of continuing the three-week
-  growth, ×e^(±0.30 √(h/7)), with a human-set central past five weeks): for
-  Oct 19-31, 2026 that gave 1,382,000 miles where the camera rate gives
-  1,032,000.
+  reprocess them) and the whole weeks whose mean is new, changed or gone.
+
+  What to redo, and when. A newer table moves the rows when one of its
+  whole weeks differs from the last table's in a calibration week (Sep
+  21-Oct 18, 2026: K moves) or in a week holding a day of the counter's
+  span (Oct 19-Dec 2, 2026), a week it completes included: Austin's days
+  change, the other cities' line with them, and so both months' rows. The
+  first table to hold the whole week of Nov 30-Dec 6 does that, its mean
+  taking the place of the rate held for Nov 30-Dec 2. A week wholly after
+  the span moves no row. After a week that does, the rows are redone from
+  the newest table (the qual fails until they are, its message giving the
+  figures), and with them what rests on them: their rationales' figures,
+  `data/vmt.js` (slurp), the growth chart's Tesla points and
+  `TESLA_PATH_START` (`quals/growth-ghost-month.qual.mjs`), and the
+  assumptions list's counter and camera entries
+  (`quals/assumptions-list.qual.mjs`, which recomputes the split from the
+  newest table too: a table that only adds days to its last week moves the
+  `tesla-camera-held` entry's last-week figures, and one whose whole weeks
+  reach Dec 2 leaves that entry no held day, which stops the qual until the
+  entry is removed or restated). When Tesla's page adds weeks or its
+  counter takes a new base, the rule itself is re-derived with the human
+  (the page's weeks join `TESLA_WEEKS` and `AUSTIN_WEEKS`, its part of the
+  month `quals/tesla-page-part.mjs`, the base `COUNTER`): the qual asserts
+  that the last calibration week ends on the day of the counter's first
+  base, and that every day of a month in `MONTHS` lies in the part the page
+  measured or in the counter's span, so a month with a day after the
+  counter's date, as December 2026 has, fails there until it has a rule
+  (AGENTS.md, open question 44).
+
+  Until 2026-12-04 the cameras set the whole estimate: K was calibrated on
+  Tesla's weekly miles in every city (258,938 over the same four weeks,
+  each within 10% of it; ×0.78-1.29, widened by the same drift term), and
+  every unmeasured day in any city got K times its week's mean rate, over
+  7, the days past the camera's last whole week at its rate with ×0.5-2;
+  the one assumption was that the ratio held, which it did not once most of
+  the growth came in cities the Austin cameras cannot see (Tesla opened
+  Fort Worth on Nov 2 and San Antonio about Nov 9, 2026, and began Cybercab
+  rides in Dallas on Nov 19). That rule gave 4,562,000 miles for Oct 19-Dec
+  2, 2026, where the counter gives 7,046,554, and rows of 2,211,000
+  [1,930,000, 2,577,000] for October and 3,330,000 [2,421,000, 4,608,000]
+  for November. Until 2026-11-16 the unmeasured days were projected at the
+  last weeks' growth (the geometric mean of holding the last week flat and
+  continuing its growth, and of continuing the three-week growth,
+  ×e^(±0.30 √(h/7)), with a human-set central past five weeks): for Oct
+  19-31, 2026 that gave 1,382,000 miles where the camera rule gave
+  1,032,000 and the split of the counter's miles gives 1,250,831.
 - Tesla, every operator mode (from July 2026, the months after Tesla's chart
   of miles from every mode ended; `quals/tesla-every-mode.mjs`, which the
   July-September rows, `quals/tesla-unsupervised-floor.qual.mjs`, and the
-  camera months, `quals/tesla-camera-miles.qual.mjs`, share): the no-monitor
-  line's miles plus the monitor-aboard miles, whose ranges combine as
-  independent errors, in quadrature, at both edges (the human, 2026-11-23,
+  months from October 2026, `quals/tesla-camera-miles.qual.mjs`, share): the
+  no-monitor line's miles plus the monitor-aboard miles, whose ranges combine
+  as independent errors, in quadrature, at both edges (the human, 2026-11-23,
   "ok fine": the main unknown in the monitor-aboard miles, how much
   monitor-aboard driving continued after June, has nothing to do with Tesla's
   page). Central = the no-monitor central plus June 2026's measured
@@ -1058,7 +1231,13 @@ ledger, 2026-10-27 (later)):
   took this rule: the floor was the no-monitor line's floor for October and
   November 2026 and the lower of Tesla's two no-monitor readings for
   July-September, about 3% above that line's floors (2026-11-20 spec finding
-  (c)).
+  (c)). For October and November 2026, on the no-monitor line's figures from
+  the split of Tesla's counter (the bullet above), the rule gives 2,463,000
+  [2,113,000, 3,141,000] and 5,459,000 [3,216,000, 6,962,000]; both floors
+  lie under what the counter's every-mode reading makes of the month (that
+  bullet's 6), and under that reading the counter's Dec 2 base, 10,159,095,
+  is this line's own total on that date, where the rows' central comes to
+  about 12.5M.
 - Waymo: each term of the latest row at its per-day rate for the month's
   days, plus documented openings and pauses (for October 2026, among them
   Waymo's Oct 27 expansion, https://waymo.com/blog/shorts/more-places/);
@@ -1601,8 +1780,14 @@ that subset as a line of its own, `TeslaNoMonitor` in the app.
   of the months Tesla's page has measured whole, January to September 2026.
   October and November 2026, which the page measures through Oct 18 and not
   at all, follow "Ghost months" above (the Tesla bullet): the page's miles
-  where it has them, then the estimate from Robotaxi Tracker's camera counts
-  ([Robotaxi Tracker](https://robotaxitracker.com), https://robotaxitracker.com).
+  where it has them, then the miles Tesla's own live counter added between
+  Oct 18 and Dec 2, 2026 (since 2026-12-04), split by day with Robotaxi
+  Tracker's Austin camera counts
+  ([Robotaxi Tracker](https://robotaxitracker.com), https://robotaxitracker.com),
+  which until then set the whole estimate. Whether the counter's Dec 2 base
+  counts no-monitor miles, as the rows' centrals take it, or every mode's is
+  not settled, and the rows' floors reach down to the second reading (that
+  bullet's 6).
 - Crashes: the in-scope Tesla reports on Tesla's own list of SGO reports
   "while Robotaxi is driving autonomously with no safety monitor in the
   vehicle" (the page's spreadsheet download; `TESLA_NO_MONITOR_REPORTS` in
@@ -1619,8 +1804,9 @@ that subset as a line of its own, `TeslaNoMonitor` in the app.
   of Tesla's filings: complete where NHTSA's file is complete for Tesla's
   month; in a month Tesla's own list covers,
   the list's share of the line's own miles (Preprints, below: in October 2026
-  53.3% on this line against 52.6% on the all-modes line, whose
-  monitor-aboard miles the list does not cover); pending otherwise.
+  48.5% on this line against 47.9% on the all-modes line, whose
+  monitor-aboard miles the list does not cover; 53.3% and 52.6% until
+  2026-12-04, on the rows of the camera estimate); pending otherwise.
 
 Driver's-seat trips (disclosed since 2026-10-31, the human's answer to open
 question 13). The every-mode line's miles for September 2025-June 2026 may
@@ -1711,9 +1897,10 @@ had not published them.
   `miles`: 1,179,333 for Oct 1-18, 2026, Tesla's page's figure, which
   `quals/preprints.qual.mjs` holds to the quals' one copy of it,
   `quals/tesla-page-part.mjs`) over the row's miles, best, low and
-  high alike (0.5334 on the no-monitor line; 0.5255 on the all-modes line,
+  high alike (0.4853 on the no-monitor line; 0.4788 on the all-modes line,
   whose monitor-aboard miles the list does not cover and which therefore
-  count for nothing that month); and Monthly-track incident coverage = the
+  count for nothing that month; 0.5334 and 0.5255 until 2026-12-04, when
+  Tesla's counter raised both rows' miles); and Monthly-track incident coverage = the
   share of Tesla's Monthly reports that reached NHTSA on time, over
   `MONTHLY_ARRIVAL_OBSERVATIONS`' months with both counts measured (17 of
   19 = 0.8947), from that share's Wilson 95% lower bound (0.6861) to 1: a
@@ -1727,9 +1914,11 @@ had not published them.
   `data/vmt.js`'s `incidents_through` column gives each row's date.
 - **Known limits.** The coverage columns scale the row's whole-month band,
   whose width comes from the days after the list's date, so the covered
-  miles get a band of -13%/+17% (no-monitor) and -14%/+31% (all modes;
-  -12%/+15% and -13%/+30% until 2026-11-20, when the camera-estimated days
-  took a drift term) where the measured miles warrant about -8%/+3%; exact would take columns
+  miles get a band of -14%/+10% (no-monitor) and -14%/+28% (all modes, since
+  2026-12-04, on the rows from Tesla's counter; -13%/+17% and -14%/+31%
+  from 2026-11-20, when the camera-estimated days took a drift term, until
+  then, and -12%/+15% and -13%/+30% before it) where the measured miles
+  warrant about -8%/+3%; exact would take columns
   for the covered miles' own band. A preprint dated after NHTSA's
   data-through month stops the run, and so does a list dated in a later
   month (a month only a list covers has no rule

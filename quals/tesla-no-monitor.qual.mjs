@@ -169,7 +169,7 @@ Resultata: ${JSON.stringify(badMiles.map(p => p.slice(0, 8)))}.`);
 // required it, whatever rule a month's rows follow; the rules themselves
 // imply it month by month, quals/tesla-unsupervised-floor.qual.mjs for the
 // months Tesla's page measured whole and quals/tesla-camera-miles.qual.mjs
-// for the camera-estimated ones).
+// for the ones after them, which rest on Tesla's counter).
 {
   const everyMode = Object.fromEntries(vmtCsv.slice(1).filter(p => p[0] === "tesla").map(p => [p[1], p]));
   const figures = p => [p[2], p[6], p[7]].map(Number); // miles, band floor, band top

@@ -139,9 +139,11 @@ PREPRINT_OPERATOR_TYPE = "None"
 # Robotaxi Tracker, https://robotaxitracker.com, by name with a link and the
 # visible address, as its llms.txt asks): Cybercabs, and other companies'
 # cars, per 1,000 vehicles on Austin's public traffic cameras each UTC day.
-# Tesla's miles for the days its own safety page has not measured rest on the
-# daily Cybercab rate (quals/tesla-camera-miles.qual.mjs; data/README.md,
-# Ghost months). The site's terms forbid scraping and its robots.txt
+# Austin's days in the split of the miles Tesla's own counter added after the
+# last day its safety page measured rest on the daily Cybercab rate
+# (quals/tesla-camera-miles.qual.mjs; data/README.md, Ghost months; until
+# 2026-12-04 the rate set Tesla's whole estimate for the days its page had
+# not measured). The site's terms forbid scraping and its robots.txt
 # automated harvesting, so no script fetches it (AGENTS.md's standing rule):
 # a person copies the page's "Show data" table from a browser, and at the end
 # of a run in a terminal camera_table_step() asks that person, opens the page
@@ -3547,8 +3549,8 @@ def camera_table_step(terminal, run, ask, which, today):
     data/snapshots/<prefix>-YYYYMMDD.tsv only when they differ from the newest
     saved table, and never over a saved table (a different copy the same day
     stops). It then prints the days whose values changed or that are gone,
-    and the whole weeks whose mean is new, changed or gone: Tesla's
-    camera-estimated rows in data/vmt.csv rest on those means."""
+    and the whole weeks whose mean is new, changed or gone: Austin's days in
+    Tesla's rows of data/vmt.csv from October 2026 on rest on those means."""
     t = CAMERA_TABLE
     target = SNAPSHOT_DIR / f"{t['prefix']}-{today:%Y%m%d}.tsv"
     print(f"\nRobotaxi Tracker's camera table ({t['url']}; data/README.md, Ghost months):")
@@ -3624,12 +3626,14 @@ def camera_table_step(terminal, run, ask, which, today):
     print("  Days whose values changed: " + ("".join("\n    " + line for line in changed) or "none"))
     print(f"  Whole Monday-Sunday weeks whose {t['rate']} mean is new, changed or gone: "
           + ("; ".join(weeks) or "none"))
-    print("  Tesla's camera-estimated rows in data/vmt.csv rest on these weekly means: "
-          "redo the rows they move (data/README.md, Ghost months, the Tesla bullet). "
-          "quals/tesla-camera-miles.qual.mjs recomputes every camera-estimated Tesla "
-          "row (the months in its MONTHS, which must name each) and fails until they "
-          "match; quals/assumptions-list.qual.mjs reads the newest table too "
-          "(crashla.js ASSUMPTIONS' camera entries).")
+    print("  Austin's days in Tesla's rows of data/vmt.csv from October 2026 on rest "
+          "on these weekly means, by the split of Tesla's counter miles (data/README.md, "
+          "Ghost months, the Tesla bullet): redo those rows when a calibration week or a "
+          "week holding a day of the counter's span is new, changed or gone. "
+          "quals/tesla-camera-miles.qual.mjs recomputes them (the months in its MONTHS, "
+          "which must name each) and fails until they match; "
+          "quals/assumptions-list.qual.mjs reads the newest table too (crashla.js "
+          "ASSUMPTIONS' counter and camera entries).")
 
 
 def main():

@@ -1,9 +1,11 @@
 // Robotaxi Tracker's Camera watch tables, saved by data/slurp.py (the human,
 // 2026-11-20: "can you remember to prompt me with that command line? actually
 // can we make it part of slurp.py?"; asked where slurp should save the tables,
-// the human chose data/snapshots, published with the repo). Tesla's miles for
-// the days its safety page has not measured rest on the table's daily
-// Cybercab rate (quals/tesla-camera-miles.qual.mjs). The site's terms forbid
+// the human chose data/snapshots, published with the repo). Austin's days in
+// the split of the miles Tesla's counter added after the last day its safety
+// page measured rest on the table's daily Cybercab rate
+// (quals/tesla-camera-miles.qual.mjs; until 2026-12-04 Tesla's whole estimate
+// for the days its page had not measured did). The site's terms forbid
 // scraping and its robots.txt automated harvesting, so no script fetches it:
 // a person copies the table from the page in their own browser, and
 // slurp.camera_table_step() saves the copy (data/README.md, Ghost months).

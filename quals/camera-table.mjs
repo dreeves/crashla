@@ -2,7 +2,9 @@
 // (robotaxitracker-cameras-YYYYMMDD.tsv; credit Robotaxi Tracker,
 // https://robotaxitracker.com, the page https://robotaxitracker.com/cameras),
 // for the quals that read it: quals/tesla-camera-miles.qual.mjs (its weekly
-// rates) and quals/assumptions-list.qual.mjs (the camera entries' figures). A
+// rates, which set Austin's days in the split of Tesla's counter miles) and
+// quals/assumptions-list.qual.mjs (its own recomputation of that split, and
+// the camera entries' figures). A
 // person copies each table from the page in a browser and data/slurp.py's
 // camera step saves it; no script fetches the site. The table is read through
 // data/slurp.py's own reader, newest_camera_table() and camera_table_days(),
