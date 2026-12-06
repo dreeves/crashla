@@ -1296,6 +1296,25 @@ SECOND_AV_REVIEWED = {
 }
 
 
+# Waymo's Safety Impact hub, whose data files Waymo's rows rest on
+# (data/README.md, Waymo anchors). The page links four CSVs named for the
+# months they cover ("... 202009-YYYYMM-..."):
+#   url      the hub's page
+#   through  the YYYYMM of the files the rows' newest anchor rests on
+#            (quals/waymo-vmt-provenance.qual.mjs holds it to that anchor)
+#   link     a pattern for a linked data file's address, capturing its YYYYMM
+# hub_watch_step() reads the page at the end of every run by hand and stops
+# when it links data files of any other month: a new release then cannot
+# pass unnoticed, and nobody has to remember to look (the human, 2026-12-04,
+# of waiting for Waymo to link its September 2026 file: "do we have a
+# plan-to-forget for this?").
+WAYMO_HUB = {
+    "url": "https://waymo.com/safety/impact/",
+    "through": "202606",
+    "link": r"""safety-impact-data/CSV\d[^"'<>\s]*?202009-(\d{6})""",
+}
+
+
 def must(cond, msg, **ctx):
     if not cond:
         err = AssertionError(f"{msg}: {ctx}")
@@ -3636,6 +3655,52 @@ def camera_table_step(terminal, run, ask, which, today):
           "ASSUMPTIONS' counter and camera entries).")
 
 
+def fetch_text(url):
+    """The text of a web page, for hub_watch_step()."""
+    with urllib.request.urlopen(url, timeout=60) as resp:
+        return resp.read().decode("utf-8")
+
+
+def hub_linked_months(text):
+    """The data-through months (YYYYMM) of the data files a copy of Waymo's hub
+    page links (WAYMO_HUB's link), sorted, each once."""
+    return sorted(set(re.findall(WAYMO_HUB["link"], text)))
+
+
+def hub_watch_step(read):
+    """Hold Waymo's hub to the data files Waymo's rows rest on (WAYMO_HUB).
+    It runs last in a run by hand (the __main__ block), after main() has
+    written its files and after the camera step, never inside main(), which
+    the quals run offline; a stop here changes no file and returns at every
+    run until it is acted on. <read>: a function from an address to that
+    page's text (fetch_text). It reads the hub's page once and stops unless
+    the page links data files through WAYMO_HUB's month and no other: a newer
+    month is a new release to re-anchor Waymo's rows on; any other answer
+    (no data file found, a mix of months, an older month) is a page this step
+    no longer reads, to look at by hand. A page that cannot be read stops the
+    same way."""
+    h = WAYMO_HUB
+    print(f"\nWaymo's hub ({h['url']}; data/README.md, Waymo anchors):")
+    try:
+        text = read(h["url"])
+    except OSError as err:   # urllib's failures: no network, a refusal, a timeout
+        must(False, "Waymo's hub page could not be read, so this run did not check whether it links "
+             "newer data files than Waymo's rows rest on: run slurp again, or open the page and "
+             "compare its data files' months with WAYMO_HUB's through (data/README.md, Each NHTSA "
+             "release, step 9)", url=h["url"], error=str(err), rows_rest_on=h["through"])
+    months = hub_linked_months(text)
+    must(months == [h["through"]],
+         "Waymo's hub does not link data files through the month Waymo's rows rest on and no "
+         "other. If it links a newer month, Waymo has published a release: re-anchor Waymo's "
+         "rows on it, add its knot to quals/waymo-vmt-provenance.qual.mjs, then set WAYMO_HUB's "
+         "through (data/README.md, Each NHTSA release, step 9, and Waymo anchors; AGENTS.md, "
+         "open question 45, on what to check in it first). If it links none this step can "
+         "read, or a mix of months, open the page and see what changed",
+         url=h["url"], hub_links=months or "no data file found", rows_rest_on=h["through"])
+    print(f"  It links data files through {h['through']}, the files Waymo's rows rest on. "
+          "Nothing to do.")
+
+
 def main():
     run_stamp = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
     # The run's one write before its checks: each fetched NHTSA CSV that
@@ -4117,3 +4182,6 @@ if __name__ == "__main__":
     camera_table_step(terminal=sys.stdin.isatty() and sys.stdout.isatty(),
                       run=subprocess.run, ask=input, which=shutil.which,
                       today=datetime.date.today())
+    # Last, after every file is written and the camera table is saved: its
+    # stop is a standing reminder, not a failure of the run (WAYMO_HUB).
+    hub_watch_step(read=fetch_text)

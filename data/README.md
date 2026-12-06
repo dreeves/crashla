@@ -368,6 +368,12 @@ The slurp pipeline is:
     run) it opens, reads and writes nothing and prints how a person saves
     the table. Its stops come after step 12's writes and leave only the
     camera table unsaved
+14. Last, also after `main()` and never inside it: the hub watch,
+    `hub_watch_step()`. It reads Waymo's Safety Impact hub page once and
+    stops unless the page links data files through the month Waymo's rows
+    rest on and no other (`WAYMO_HUB`'s `through`; "Each NHTSA release",
+    step 9). Its stop changes no file and returns at every run until the
+    rows are re-anchored
 
 ## Each NHTSA release
 
@@ -704,6 +710,22 @@ Then what the release brings:
    settled (AGENTS.md, open question 44). A run whose stdin or stdout is not
    a terminal (an agent's) only prints how a person saves the table: no
    agent opens the site.
+9. Waymo's hub (pipeline step 14; since 2026-12-04, the human's "do we have a
+   plan-to-forget for this?", of waiting for Waymo to link its September
+   2026 file). Nobody has to remember to look for a new release of Waymo's
+   data: every run by hand ends by reading https://waymo.com/safety/impact/
+   and stops, with its files already written, when the page links data
+   files of another month than `WAYMO_HUB`'s `through` in `slurp.py` (now
+   202606, the files the newest anchor rests on; a page it cannot read, or
+   one whose links it cannot find, stops too). On a newer month: before
+   using its county totals, read its crash list (CSV2) for Waymo's Zeekr
+   vans, whose driverless miles CPUC counts and the hub may not (AGENTS.md,
+   open question 45); then re-anchor Waymo's rows on it ("Waymo anchors"
+   below), add its knot to `quals/waymo-vmt-provenance.qual.mjs` and set
+   `through`, which that qual holds to the newest knot. Until all three are
+   done the stop returns at each run, which is the point. Files can sit on
+   Waymo's server before the page links them (the September 2026 CSV1 did,
+   from Nov 18): the watch is for the link, the release itself.
 
 Then the quals: `quals/growth-ghost-month.qual.mjs` needs the growth chart's
 rows for the new ghost month (`crashla.js` `FLEET_HISTORY` and

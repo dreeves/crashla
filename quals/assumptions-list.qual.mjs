@@ -1346,6 +1346,10 @@ const NOT_ASSUMPTIONS = {
     LIST_NO_CONTACT_AREA: "format", XLSX_NS: "format", XLSX_EPOCH: "format", FAULT_GRID: "guard",
     MONTH_ABBR_TO_NUM: "format", EXPECTED_REPORT_TYPES: "guard", NEGATIVE_FILING_TYPES: "format", EXPECTED_DRIVER_TYPES: "guard",
     EXPECTED_SEVERITIES: "guard", EXPECTED_HELMERS: "guard", TELEOP_PATTERN: "tripwire",
+    // the hub watch at the end of a run by hand (quals/hub-watch.qual.mjs): the
+    // page and the month of the files Waymo's rows rest on, which
+    // quals/waymo-vmt-provenance.qual.mjs holds to the newest anchor
+    WAYMO_HUB: "guard",
     SECOND_INVOLVEMENT_COLUMNS: "format", SECOND_INVOLVEMENT_CONTACTS: "format", SERIES_COMPANY: "format", DERIVED_SERIES_REPORTS: "format",
     SAFETY_DRIVER_PATTERN: "tripwire", INCIDENT_DATE_RE: "regex", SUBMISSION_DATE_RE: "regex",
   },

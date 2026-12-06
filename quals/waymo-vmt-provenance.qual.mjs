@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 
 // Waymo's cumulative VMT series must track Waymo's own published cumulative
 // mileage figures. The series counts SGO-era months only (2021-07 onward),
@@ -187,4 +188,21 @@ assert.ok(midJul >= midJulTarget * 0.97 && midJul <= midJulTarget * 1.03,
 Expectata: within 3% of the 100M-crossing milestone (${midJulTarget} series).
 Resultata: ${Math.round(midJul)}.`);
 
-console.log("qual pass: waymo cumulative VMT tracks all published mileage milestones");
+// The newest knot is the hub file the rows rest on, and data/slurp.py's hub
+// watch (hub_watch_step; quals/hub-watch.qual.mjs) stops a run by hand when
+// Waymo's hub links files of any other month: the month it holds the hub to,
+// WAYMO_HUB's through, is that knot's. So re-anchoring on a newer file takes
+// a knot here and the constant there, and neither moves alone.
+{
+  const through = execFileSync("python3", ["-B", "-c", `
+import importlib.util
+spec = importlib.util.spec_from_file_location("slurp_hub_month", "data/slurp.py")
+slurp = importlib.util.module_from_spec(spec); spec.loader.exec_module(slurp)
+print(slurp.WAYMO_HUB["through"])`], { cwd: new URL("..", import.meta.url), encoding: "utf8" }).trim();
+  const newest = KNOTS.map(k => k[0]).sort().at(-1);
+  assert.equal(through, newest.replace("-", ""),
+    `Replicata: read data/slurp.py's WAYMO_HUB.through, the month of the hub files its hub watch expects Waymo's page to link, and this qual's newest knot.
+Expectata: the same month: the rows rest on the hub file of the newest knot (${newest}), so the watch stops on any other (re-anchor on a newer file: a knot here, the rows, then the constant).
+Resultata: WAYMO_HUB.through ${JSON.stringify(through)}; the newest knot ${newest}.`);
+}
+console.log("qual pass: waymo cumulative VMT tracks all published mileage milestones, and the hub watch holds Waymo's page to the newest knot's file");

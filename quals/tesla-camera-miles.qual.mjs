@@ -119,7 +119,13 @@
 //      less Austin's (a late rise, as when Dallas's Cybercabs arrived in the
 //      last days of November). Until this check the floor was that reading's
 //      month with no allowance, which left the late-rise form's November
-//      2.8% under it.
+//      2.8% under it. A range this lopsided has a cost once a rate reads it
+//      (the page's mileage prior, one-humped, then sits between the two
+//      readings: about 8% under the central for the no-monitor line through
+//      November), so a month that rests wholly on the split may enter the
+//      rates only by a decision: asserted below, this qual stops at the
+//      release that makes such a month a counted row of data/vmt.js while
+//      this rule stands (the human, 2026-12-04, of plans to forget: "sure").
 //   7. The every-mode line: the no-monitor line's figures plus the
 //      monitor-aboard miles, the two ranges combined in quadrature on both
 //      edges (quals/tesla-every-mode.mjs, which quals/tesla-unsupervised-floor
@@ -261,6 +267,19 @@ for (const line of ["teslanomonitor", "tesla"]) {
     `Replicata: list data/vmt.csv's ${line} months from ${MONTHS[0]} on, and this qual's MONTHS.
 Expectata: the same months: each rests on Tesla's counter and the split of its miles (data/README.md, Ghost months), so MONTHS names each, and this qual recomputes its row (add a new month to MONTHS with its rows).
 Resultata: data/vmt.csv ${JSON.stringify(months)}; MONTHS ${JSON.stringify(MONTHS)}.`);
+}
+// Rule 6's watch: no month that rests wholly on the split (one with no part
+// Tesla's page measured) is among data/vmt.js's analysis rows, the rows the
+// rates count.
+{
+  const js = fs.readFileSync(new URL("../data/vmt.js", import.meta.url), "utf8");
+  const analysis = js.slice(js.indexOf("/* VMT_CSV_START */"), js.indexOf("/* GHOST_VMT_CSV_START */"));
+  assert.ok(analysis.includes("\nteslanomonitor,") && analysis.includes("\ntesla,"), "data/vmt.js's analysis segment holds no Tesla rows: its markers moved");
+  const counted = MONTHS.filter(month => !(month in MEASURED)).flatMap(month => ["teslanomonitor", "tesla"].filter(line => analysis.includes(`\n${line},${month},`)).map(line => `${line} ${month}`));
+  assert.deepEqual(counted, [],
+    `Replicata: list the rows of data/vmt.js's analysis segment (the rows the rates count) for Tesla's two lines in the months this qual recomputes that Tesla's page measured no part of (${MONTHS.filter(month => !(month in MEASURED)).join(", ")}).
+Expectata: none while rule 6 stands: such a month's floor reaches the other reading of Tesla's counter, which pulls the page's mileage prior under the central once a rate reads it (AGENTS.md, open question 44(e)). If Tesla's safety page or a deck has shown which reading holds, redo the rows on it and drop rule 6; if not, put the choice to the human (this floor, a narrower one, or a prior with two readings) and restate this check with the answer.
+Resultata: counted now: ${JSON.stringify(counted)}.`);
 }
 // The counter's other reading (rule 6): the monitor-aboard miles of the rows
 // through the counter's date, and the split of the counter's miles less them.
