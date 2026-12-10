@@ -106,6 +106,10 @@ const rows = parseCsv(fs.readFileSync("data/vmt.csv", "utf8")).slice(1)
   .filter(p => p[0] === "zoox")
   .map(p => ({ month: p[1], vmt: +p[2], cume: +p[3], kmin: +p[4], kmax: +p[5], vmin: +p[6], vmax: +p[7] }));
 const byMonth = Object.fromEntries(rows.map(r => [r.month, r]));
+assert.ok(byMonth["2026-12"],
+  `Replicata: read Zoox's December 2026 row after its Dec 1 San Francisco service expansion.
+Expectata: a full-month projection checked against the California and Las Vegas components below.
+Resultata: the master runs through ${rows.at(-1)?.month}.`);
 const nextMonth = m => { const n = +m.slice(0, 4) * 12 + +m.slice(5, 7); return `${Math.floor(n / 12)}-${String(n % 12 + 1).padStart(2, "0")}`; };
 assert.ok(rows.length > 0 && rows[0].month === "2024-05" && rows.every((r, i) => i === 0 || r.month === nextMonth(rows[i - 1].month)),
   `Replicata: list data/vmt.csv's zoox months.

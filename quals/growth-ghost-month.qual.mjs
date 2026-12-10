@@ -118,6 +118,13 @@ const MILES_PER_CAR_DAY = 180;
 const PER_DAY_FROM = "2025-09"; // Tesla's first fleet point on this basis
 const daysIn = month => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 const fleetHistory = plain(vm.runInContext("FLEET_HISTORY", ctx));
+// Early December deployment estimates, including Zoox's correction to Axios.
+// https://www.axios.com/2026/12/04/zoox-robotaxi-growing-pains-waymo
+for (const [helmer, count] of [["Waymo", 4500], ["Zoox", 150]]) {
+  const point = fleetHistory[helmer].find(p => p.month === "2026-12");
+  if (point?.best !== count || !(point.lo < count && count < point.hi))
+    problems.push(`fleet · ${helmer} 2026-12: ${JSON.stringify(point)}; want the early-December estimate of about ${count}, with a range`);
+}
 const master = parseCsv(fs.readFileSync("data/vmt.csv", "utf8")).slice(1)
   .filter(r => r[0] === "tesla")
   .map(r => ({ month: r[1], vmt: Number(r[2]), cume: Number(r[3]), kyoomMin: Number(r[4]), kyoomMax: Number(r[5]),
@@ -178,7 +185,12 @@ for (const p of fleetHistory.Tesla.filter(q => q.month >= PER_DAY_FROM)) {
   // from the one place that holds them (quals/tesla-page-part.mjs; until
   // 2026-11-21 October's was a literal here); a month the page measured no
   // part of has its estimate here (the name dates from the camera rule).
-  const cameraEstimated = {"2026-11": {through: 29, miles: 5190000}};
+  // The Dec 2 reset was at 13:00 Central. Its explicitly published pace is
+  // more precise than subtracting a partial month from a row rounded to 1k.
+  const cameraEstimated = {
+    "2026-11": {through: 29, miles: 5190000},
+    "2026-12": {through: 1 + 13 / 24, miles: 369504, pace: 232122},
+  };
   const twice = Object.keys(cameraEstimated).filter(m => m in TESLA_PAGE_PART);
   assert.deepEqual(twice, [],
     `Replicata: read the months of this qual's estimated first stretches (cameraEstimated) against quals/tesla-page-part.mjs (TESLA_PAGE_PART).
@@ -201,7 +213,13 @@ Resultata: ${JSON.stringify(twice)}.`);
 Expectata: both, the inputs of TESLA_PATH_START's rate (re-derive the path's start from that month's rows and record here the no-monitor miles of the month's first stretch: Tesla's page figure, or, where the page measured none of the month, the estimate of its days through the camera's last whole week, from the split of Tesla's counter miles).
 Resultata: [teslanomonitor row, PAGE_MEASURED entry] = ${JSON.stringify([nm, page])}.`);
   {
-    const exitRate = (Number(nm[2]) - page.miles) / (daysIn(month) - page.through) + (t.vmt - Number(nm[2])) / daysIn(month);
+    const heldDays = daysIn(month) - page.through;
+    const milesPerDay = page.pace ?? (Number(nm[2]) - page.miles) / heldDays;
+    assert.ok(Math.abs(page.miles + heldDays * milesPerDay - Number(nm[2])) <= 501,
+      `Replicata: compare ${month}'s no-monitor row with its first stretch and exit pace.
+Expectata: ${page.miles} plus ${heldDays} days at ${milesPerDay} a day, to the nearest thousand.
+Resultata: ${nm[2]}.`);
+    const exitRate = milesPerDay + (t.vmt - Number(nm[2])) / daysIn(month);
     if (start.day !== firstDay || start.cumulative !== t.cume || !(Math.abs(start.milesPerDay - exitRate) <= 1))
       problems.push(`TESLA_PATH_START ${JSON.stringify(start)}; want day ${firstDay}, cumulative ${t.cume} (the tesla ${month} row) and ${exitRate.toFixed(1)} miles a day: the teslanomonitor row's ${nm[2]} less the ${page.miles} of its first stretch, through day ${page.through} (PAGE_MEASURED), over the month's other ${daysIn(month) - page.through} days, plus the tesla row's ${t.vmt} less the teslanomonitor row's over ${daysIn(month)} days`);
     // The path, summed day by day (midpoint of each day; the closed form is
@@ -276,7 +294,32 @@ Resultata: none on <circle${a}>.`);
     ghost: / class="month-ghost"/.test(a), x: attrOf(a, /cx="([\d.]+)"/, "cx"),
     y: attrOf(a, /cy="([\d.]+)"/, "cy"),
     color: attrOf(a, /fill:(#[0-9a-f]{6})/, "fill colour") }));
-  const tips = circles.filter(a => /data-tip="/.test(a)).map(a => decode(/data-tip="([^"]*)"/.exec(a)[1]));
+  const targets = circles.filter(a => /data-tip="/.test(a));
+  const tips = targets.map(a => decode(/data-tip="([^"]*)"/.exec(a)[1]));
+  // These are dated counts alongside the monthly fleet estimate. Keep their
+  // wording free for the human, and check the rendered tooltip's numbers.
+  const withCounts = tips.filter(t => ["1,958", "589", "232,122", "1,290", "929", "1,934"].every(v => t.includes(v)));
+  if (key === "fleet" ? withCounts.length !== 1 || !["Tesla", "2026-12"].every(s => withCounts[0].includes(s)) : withCounts.length !== 0)
+    problems.push(`${key}: December's Texas AV authorizations, reported Florida titles and Tesla counter pace belong together only on its December fleet point; got ${JSON.stringify(withCounts)}`);
+  const paceBars = [...html.matchAll(/<path class="month-err fleet-pace" d="([^"]*)" style="stroke:(#[0-9a-f]{6});fill:none"><\/path>/g)];
+  if (paceBars.length !== Number(key === "fleet"))
+    problems.push(`${key}: ${paceBars.length} fixed-pace whiskers; want one on the fleet chart only`);
+  if (key === "fleet" && paceBars.length === 1) {
+    const target = targets[tips.findIndex(t => ["Tesla", "2026-12"].every(v => t.split("\n")[0].includes(v)))];
+    const x = Number(attrOf(target ?? "", /cx="([\d.]+)"/, "December Tesla x position"));
+    const ticks = new Map([...html.matchAll(/<text class="month-tick" x="[^"]+" y="([\d.]+)" text-anchor="end">([^<]+)<\/text>/g)]
+      .map(m => [m[2], Number(m[1]) - 4]));
+    const y = v => ticks.get("1,000") + Math.log10(v / 1000) * (ticks.get("10,000") - ticks.get("1,000"));
+    const [lo, hi] = [929, 1934].map(y);
+    const coords = [...paceBars[0][1].matchAll(/[\d.]+/g)].map(m => Number(m[0]));
+    const [left, , right] = coords;
+    const expected = [left, lo, right, x, lo, hi, left, hi, right];
+    const color = lanesOf(key).find(l => l.helmer === "Tesla" && !l.branchOnly).color;
+    if (!/^M [\d.]+ [\d.]+ H [\d.]+ M [\d.]+ [\d.]+ V [\d.]+ M [\d.]+ [\d.]+ H [\d.]+$/.test(paceBars[0][1]) ||
+        !(left < x && x < right && Math.abs((left + right) / 2 - x) < 0.02) ||
+        !expected.every((v, i) => Math.abs(v - coords[i]) < 0.02) || paceBars[0][2] !== color)
+      problems.push(`fleet: the dated pace range should be capped in Tesla's colour at x=${x}, y=${lo} to ${hi} (929 to 1,934 cars). Saw ${paceBars[0][0]}`);
+  }
   const paths = [...html.matchAll(/<path d="([^"]*)" style="stroke:(#[0-9a-f]{6});stroke-width:2;fill:none(;stroke-dasharray:6 4)?"><\/path>/g)]
     .map(m => ({ d: m[1], color: m[2], dashed: m[3] !== undefined }));
   const lanes = lanesOf(key);

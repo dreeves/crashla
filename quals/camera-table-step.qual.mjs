@@ -470,11 +470,13 @@ Resultata:\n  ${problems.join("\n  ")}`);
 // over the screen?"; until then it held main() and the step alone). Since
 // 2026-12-04 a fourth statement follows the step, the watch on Waymo's hub
 // (quals/hub-watch.qual.mjs holds that one).
-assert.ok(S.mainBlocks === 1 && same(S.mainBody.slice(0, 2), ["sys.excepthook = print_stop", "main()"]) && S.mainBody.length === 4 && /^camera_table_step\(/.test(S.mainBody[2]) &&
+// Since 2026-12-10 the projection check reads the saved table before the hub watch.
+assert.ok(S.mainBlocks === 1 && same(S.mainBody.slice(0, 2), ["sys.excepthook = print_stop", "main()"]) && /^camera_table_step\(/.test(S.mainBody[2]) &&
+  same(S.mainBody.slice(3), ["check_projection_month()", "hub_watch_step(read=fetch_text)"]) &&
   same(S.stepKeywords, { terminal: "sys.stdin.isatty() and sys.stdout.isatty()", run: "subprocess.run", ask: "input", which: "shutil.which", today: "datetime.date.today()" }) &&
   S.otherNames.length === 0,
   `Replicata: read data/slurp.py's syntax tree: its if __name__ == "__main__": block, and every name camera_table_step outside it.
-Expectata: one such block of four statements, holding sys.excepthook = print_stop, main() and then camera_table_step(terminal=sys.stdin.isatty() and sys.stdout.isatty(), run=subprocess.run, ask=input, which=shutil.which, today=datetime.date.today()), with the hub watch after it, and the step named nowhere else but its own def.
+Expectata: one block that sets the exception hook, runs main(), saves the camera table, checks the projection month, then checks the hub. The camera step is named nowhere else but its own def.
 Resultata: ${S.mainBlocks} blocks, body ${JSON.stringify(S.mainBody)}, keywords ${JSON.stringify(S.stepKeywords)}, other uses at ${JSON.stringify(S.otherNames)}.`);
 
 // --- 6b. A stop in a run by hand prints plainly --------------------------------

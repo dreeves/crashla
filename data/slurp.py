@@ -2271,6 +2271,21 @@ def parse_vmt_months(raw_text):
     return {row[1].strip() for row in _vmt_data_rows(raw_text)}
 
 
+def check_projection_month():
+    """A new month of observed driving calls for a full-month VMT estimate."""
+    _path, _saved, _text, days = newest_camera_table()
+    camera_month = days[0][0].isoformat()[:7]
+    with (DATA_DIR / "waymo-ca.csv").open() as f:
+        cpuc_month = max(row["month"] for row in csv.DictReader(f))
+    latest = max(parse_vmt_months(read_vmt_master()))
+    # TODO: Explain which observed month needs full-month VMT rows with ranges.
+    must(latest >= max(camera_month, cpuc_month),
+         "Iam adsunt observationes mensis recentioris. Adde aestimationes "
+         "miliariorum totius mensis cum finibus incertitudinis, deinde "
+         "data/slurp.py iterum exsequere (data/README.md, Each NHTSA release, step 4)",
+         vmt=latest, camera=camera_month, cpuc=cpuc_month)
+
+
 def preprint_coverage(vmt):
     """The coverage the company list (PREPRINT_LIST) gives each line of its
     company for the month the list runs through: {(line, iso_month): (receipt
@@ -4182,6 +4197,7 @@ if __name__ == "__main__":
     camera_table_step(terminal=sys.stdin.isatty() and sys.stdout.isatty(),
                       run=subprocess.run, ask=input, which=shutil.which,
                       today=datetime.date.today())
+    check_projection_month()
     # Last, after every file is written and the camera table is saved: its
     # stop is a standing reminder, not a failure of the run (WAYMO_HUB).
     hub_watch_step(read=fetch_text)

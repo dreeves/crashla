@@ -132,6 +132,16 @@ assert.ok(zooxJun !== undefined && zooxJun.lo <= 333000 && 333000 <= zooxJun.hi
 Expectata: band contains ~333k (500k / 1.5 riders per ride) and best in [250k, 417k] (occupancy 1.2-2.0).
 Resultata: ${JSON.stringify(zooxJun)}.`);
 
+// Zoox reported over a million riders on November 23, 2026:
+// https://x.com/zoox/status/2124911719915135411
+for (const month of ["2026-11", "2026-12"]) {
+  const point = zooxByMonth[month];
+  assert.ok(point && point.lo >= 1000000 / 2 && point.best >= 1000000 / 1.5,
+    `Replicata: read Zoox's cumulative rides for ${month} after its November 23 million-rider milestone.
+Expectata: at least 500,000 rides at two riders a ride, and at least 666,667 centrally to the nearest ride at 1.5.
+Resultata: ${JSON.stringify(point)}.`);
+}
+
 // Cumulative rides can't decrease: every rendered rides lane (history +
 // forecast endpoint, incl. the Tesla scope lanes) must be non-decreasing in
 // best/lo/hi. Checked on the lanes the chart actually draws.

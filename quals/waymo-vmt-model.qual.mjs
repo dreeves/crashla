@@ -89,9 +89,10 @@ const q2Ratio = 30625484 / 28957564; // Q2 California hub miles / CPUC miles
 // PAUSES and OPENINGS are also the rule entries of the months after
 // September: each such month of data/vmt.csv needs an entry in both (an
 // empty one where nothing is taken off or put on), or this qual stops on it
-// (below). November's PAUSES entry is empty: its weather pauses are not
-// researched, and nothing is taken off for the freeway restriction of Nov 11
-// (the row's rationale says why).
+// (below). For November the two Bay Area ride-hailing pauses use the
+// published Q2 regional rider-only miles per hour. For December LA's
+// 12 hours are assumed between two app observations. The freeway
+// restriction of Nov 11 has no separate deduction (the row explains why).
 const CA_BAND = [0.97, 1.03];
 const MATURE_BAND = [0.75, 1.25];
 const E_RATE = { best: 6.6, lo: 4.5, hi: 9.5 };
@@ -99,11 +100,14 @@ const SAN_DIEGO = { reports: 3, of: 25 };
 const PAUSES = {
   "2026-09": { phoenix: 100000 },
   "2026-10": { phoenix: 50000, storms: 50000, rain: 70000 },
-  "2026-11": {},
+  "2026-11": { bayArea: 1000 * Math.round((82421 - 67078) / 91 / 24 * (22 + 61)) },
+  "2026-12": { denver: 15000, losAngeles: 1000 * Math.round((67098 - 51816) / 91 / 24 * 12) },
 };
 const OPENINGS = {
   "2026-10": { opened: 150000, area: 20000 },
   "2026-11": { opened: 250000, area: 130000 },
+  // Prior openings at November's daily pace; the Dec 8 expansion for 24 days.
+  "2026-12": { opened: 260000, area: 230000 },
 };
 const GHOST_BAND = { lo: [0.17, 0.028], hi: [0.15, 0.02] };
 const total = parts => Object.values(parts).reduce((a, b) => a + b, 0);
@@ -198,6 +202,11 @@ const septemberBeforePhoenixPause = q3.get("2026-09")[0] + total(PAUSES["2026-09
 const monthNumber = month => 12 * Number(month.slice(0, 4)) + Number(month.slice(5, 7));
 const daysIn = month => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 const carried = master.map(r => r.month).filter(month => month > "2026-09");
+const missingMonths = Object.keys(OPENINGS).filter(month => !carried.includes(month));
+assert.deepEqual(missingMonths, [],
+  `Replicata: look up each month with documented Waymo openings in the master VMT table.
+Expectata: a full-month estimate for each, including the month in progress.
+Resultata: missing ${JSON.stringify(missingMonths)}.`);
 const unruled = carried.filter(month => !(month in OPENINGS && month in PAUSES));
 assert.deepEqual(unruled, [],
   `Replicata: list data/vmt.csv's waymo months after 2026-09 and look each up in this qual's OPENINGS and PAUSES.

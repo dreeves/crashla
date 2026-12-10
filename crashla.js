@@ -3674,21 +3674,22 @@ function logUniformGrid(lo, hi, n) {
 // from late October's ~107k, the rate then in hand), through a pause or
 // demand saturation, so ~120k on Jan 1, 2027 and x1.35 through 2027 on the
 // path below; 1.44M, about 1.8 times Waymo's daily miles in October and
-// November 2026 (805k and 817k on data/vmt.csv's rows)]. B: ~20,000 cars at
+// November 2026 (805k and 798k on data/vmt.csv's rows)]. B: ~20,000 cars at
 // ~135 miles a car-day on Cybercab deployment of 300-1,000 a week: 2.7M a day
 // [0.9M with deployment capped by regulators (NHTSA AQ26002, state
 // approvals); 7.2M, ~50,000 Cybercabs, the line's ~1,000 a week through
 // 2027]. (On the path below A's central reaches ~131k a day on Jan 1, 2027
 // and grows x3.8 through 2027.) Those path figures, and A's low edge of
-// 162k, are of the path that started at ~117k a day. Since 2026-12-04 the
-// path starts at 237,100 a day, from Tesla's counter (TESLA_PATH_START
-// below): A's low edge now lies under the start, so along it the miles a day
-// fall, x0.68 by the forecast date; A's central is 2.1 times the start
-// (~252k a day on Jan 1, 2027, x2.0 through 2027); B's edges are all above
+// 162k, are of the path that started at ~117k a day. The Dec 1, 2026 start
+// was 237,100 a day. The Jan 1, 2027 start is about 233,187 a day, from
+// Tesla's counter (TESLA_PATH_START below). A's low edge lies under the start
+// (about 0.69 of it), so along it the miles a day fall. A's central is
+// about 2.16 times the start; B's edges are all above
 // it. The bands have not been re-authored on the new rate: for the human
 // (the page's growth-tesla-path entry says so of A's low edge, and
 // quals/assumptions-list.qual.mjs holds that sentence to these constants).
 const TESLA_MILES_PER_CAR_DAY = 180;
+const TESLA_MILES_PER_CAR_DAY_RANGE = [120, 250];
 const TESLA_ROBOTAXI_SCENARIOS = [
   { weight: 0.78, best: 504000,  lo: 162000, hi: 1440000 }, // A: slow ramp
   { weight: 0.15, best: 2700000, lo: 900000, hi: 7200000 }, // B: aggressive Cybercab scale-up
@@ -3770,7 +3771,10 @@ function teslaComponents(robotaxiBand, eyesOff) {
 // The path's start (the human's choice, 2026-10-30: "start at Oct's exit
 // rate"): the day after data/vmt.csv's newest Tesla month, at that month's
 // late-month rate, so the cumulative takes no step at the month boundary.
-// Now Dec 1, 2026, at late November's rate. Tesla's page ends at Oct 18, so
+// On Jan 1, 2027, the start is December's projected cumulative and the
+// rate held through Dec 31: the counter's Dec 2 estimate (autonomous miles
+// per day) and December's 33,000 monitor-aboard miles over 31 days.
+// Previously Dec 1, 2026, at late November's rate. Tesla's page ends at Oct 18, so
 // November's no-monitor miles are its part of the miles Tesla's counter
 // added from Oct 18 to Dec 2, split by day (data/README.md, Ghost months;
 // quals/tesla-camera-miles.qual.mjs): 5,190,000 for Nov 1-29, so Nov 30, the
@@ -3794,8 +3798,15 @@ function teslaComponents(robotaxiBand, eyesOff) {
 // grew 21.4% a week. From 2026-10-29 to 2026-10-31 the path started at
 // October's typical day (2,594,000 / 31, mid-October), so on Nov 1 every
 // scenario edge ran 8-20% under the late-October rate.
-const TESLA_PATH_START = {day: "2026-12-01", cumulative: 12163000,
-  milesPerDay: (5426000 - 5190000) / 1 + (5459000 - 5426000) / 30};
+const TESLA_COUNTER_PACE = 232122; // miles per day in Tesla's counter from Dec 2, 2026
+// Whole car-equivalents at that fixed pace, allowing only utilization to vary.
+const TESLA_COUNTER_CARS = {
+  lo: Math.ceil(TESLA_COUNTER_PACE / TESLA_MILES_PER_CAR_DAY_RANGE[1]),
+  best: Math.round(TESLA_COUNTER_PACE / TESLA_MILES_PER_CAR_DAY),
+  hi: Math.floor(TESLA_COUNTER_PACE / TESLA_MILES_PER_CAR_DAY_RANGE[0]),
+};
+const TESLA_PATH_START = {day: "2027-01-01", cumulative: 19403000,
+  milesPerDay: TESLA_COUNTER_PACE + 33000 / 31};
 // Tesla's cumulative robotaxi miles through the day before the forecast date
 // for a band of daily miles on the forecast date, edge by edge: each edge's
 // path grows its daily miles at a constant rate from the start's, on its day,
@@ -4332,8 +4343,8 @@ function renderFleetForecastChart() {
 // 23 replaced the week of Nov 16's rate held from Nov 23; October 402 [281,
 // 656] and November 623 [394, 1099] until 2026-12-04, when Tesla's counter
 // replaced the camera estimate of every city's miles: data/README.md, Ghost
-// months). Waymo and
-// Zoox have published no fleet count since September, so each runs
+// months). The original October and November estimates for Waymo and
+// Zoox used no fleet count after September, so each runs
 // September's count on at a pace. Waymo: 4,300 on Sep 1, then ~280 cars a
 // month (above 2026's average of ~180 a month, as Ojai imports ramp: ~5,100
 // on pace by end-2026, MoffettNathanson via the NY Post, Oct 19), ~4,700 in
@@ -4361,7 +4372,12 @@ const FLEET_HISTORY = {
     {month: "2026-08", best: 93, lo: 65, hi: 145},
     {month: "2026-09", best: 186, lo: 132, hi: 294},
     {month: "2026-10", best: 441, lo: 307, hi: 709},
-    {month: "2026-11", best: 1011, lo: 542, hi: 1623},
+    {month: "2026-11", best: 1011, lo: 542, hi: 1622},
+    {month: "2026-12", best: 1297, lo: 422, hi: 4156, paceRange: TESLA_COUNTER_CARS,
+      // https://txmccs.txdmv.gov/truckstop/companies/81edcff1-8a6e-4ed0-be1f-60668515e223/automated-motor-vehicles
+      // https://x.com/WorldlyReviewer/status/2131058057215926534
+      // TODO: Give the Dec 2 no-monitor pace, its conditional car-equivalents, and the Dec 10 Texas authorizations and reported Florida titles. The daily active count is unknown.
+      detail: `Virgula cursum diei 2 Decembris fixum tenet: ${fmtWhole(TESLA_COUNTER_PACE)} milia passuum in dies. Si haec sine custode acta sunt, ${fmtWhole(TESLA_COUNTER_CARS.best)} autocineta, si singula ${TESLA_MILES_PER_CAR_DAY} milia passuum in dies pergunt, aut ${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)}, si ${TESLA_MILES_PER_CAR_DAY_RANGE.join("–")}.\nDie 10 Decembris Texas 1,958 autocineta Tesla probaverat. In Florida 589 titulos esse Robotaxi Log rettulit. Quot autocineta illo die cucurrerint nescimus.`},
   ],
   Waymo: [
     {month: "2025-05", best: 1500, lo: 1300, hi: 1700},
@@ -4371,7 +4387,14 @@ const FLEET_HISTORY = {
     {month: "2026-05", best: 3750, lo: 3400, hi: 4200},
     {month: "2026-09", best: 4300, lo: 4000, hi: 4700},
     {month: "2026-10", best: 4700, lo: 4000, hi: 5300},
-    {month: "2026-11", best: 5000, lo: 4000, hi: 5700},
+    // Waymo's November recall covered 4,488 driverless-capable ADS units
+    // through Nov 11; Axios reported about 4,500 deployed in early December.
+    // The November range allows for units outside the recall and for those
+    // not deployed. December allows 5% either side of the rounded report.
+    // https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26E086-1357.pdf
+    // https://www.axios.com/2026/12/04/zoox-robotaxi-growing-pains-waymo
+    {month: "2026-11", best: 4500, lo: 4000, hi: 5000},
+    {month: "2026-12", best: 4500, lo: 4275, hi: 4725},
   ],
   Zoox: [
     {month: "2026-01", best: 50,  lo: 35, hi: 70},
@@ -4380,6 +4403,9 @@ const FLEET_HISTORY = {
     {month: "2026-09", best: 105, lo: 95, hi: 120},
     {month: "2026-10", best: 120, lo: 95, hi: 140},
     {month: "2026-11", best: 133, lo: 95, hi: 175},
+    // Zoox told Axios about 150 in six markets in early December (link
+    // above). Allow ten either side for rounding and changes during December.
+    {month: "2026-12", best: 150, lo: 140, hi: 160},
   ],
 };
 // The growth forecasts' date, the one place it is set (Jan 1, 2027 until
@@ -4454,8 +4480,9 @@ const RIDES_HISTORY = {
     {month: "2026-03", best: 277000, lo: 207000, hi: 365000},
     {month: "2026-06", best: 394000, lo: 294000, hi: 519000},
     {month: "2026-09", best: 684000, lo: 483000, hi: 1059000},
-    {month: "2026-10", best: 1081000, lo: 737000, hi: 1727000},
-    {month: "2026-11", best: 1962000, lo: 1125000, hi: 3208000},
+    {month: "2026-10", best: 1081000, lo: 737000, hi: 1728000},
+    {month: "2026-11", best: 1962000, lo: 1125000, hi: 3209000},
+    {month: "2026-12", best: 3130000, lo: 1423000, hi: 7795000},
   ],
   // Waymo pinned to published cumulative milestones (rides-provenance.qual):
   // 10M paid trips May 20 2025 (CNBC/Google I/O), ~20M lifetime end-2025
@@ -4479,6 +4506,8 @@ const RIDES_HISTORY = {
     {month: "2026-09", best: 41000000, lo: 36800000, hi: 46700000},
     {month: "2026-10", best: 43500000, lo: 39100000, hi: 49800000},
     {month: "2026-11", best: 46000000, lo: 41300000, hi: 52800000},
+    // 31 more days at the same 500k, 575k and 700k weekly paces.
+    {month: "2026-12", best: 48500000, lo: 43600000, hi: 55900000},
   ],
   // Zoox rides anchor to its published cumulative RIDER counts — >300k riders
   // by late 2025, >350k by late Mar 2026 (CleanTechnica 2026-03-24, The
@@ -4500,14 +4529,20 @@ const RIDES_HISTORY = {
   // pace range of the Jan-1-2027 forecast (350k-1.1M rides by end-2026),
   // kept when the forecast moved to Jan 1, 2028. The ghost month 2026-11
   // (added 2026-11-17) runs the same paces one more month: 750k riders at
-  // 1.5 a ride (500k), 665k at 2.0 (333k) to 1.185M at 1.2 (988k). No rider
-  // count has followed June's.
+  // 1.5 a ride (500k), 665k at 2.0 (333k) to 1.185M at 1.2 (988k).
+  // The Nov 23 milestone below superseded that November estimate.
   Zoox: [
     {month: "2025-12", best: 200000, lo: 150000, hi: 265000},
     {month: "2026-03", best: 235000, lo: 175000, hi: 300000},
     {month: "2026-06", best: 333000, lo: 250000, hi: 417000},
     {month: "2026-10", best: 467000, lo: 317000, hi: 872000},
-    {month: "2026-11", best: 500000, lo: 333000, hi: 988000},
+    // Zoox passed one million riders by Nov 23. From June 24's half a
+    // million, about 3,290 riders a day for 152 days. Carry that rate into
+    // Nov 30 and Dec 31 at 1.5 per ride, with a floor of the milestone at
+    // two per ride and the previous high scenario of 137k per month at 1.2.
+    // https://x.com/zoox/status/2124911719915135411
+    {month: "2026-11", best: 682000, lo: 500000, hi: 988000},
+    {month: "2026-12", best: 750000, lo: 500000, hi: 1102000},
   ],
 };
 // Cumulative-miles forecast through the day before GROWTH_FORECAST_DATE (Dec 31,
@@ -4525,18 +4560,19 @@ const MILES_FORECAST = [
   // alone.
   { helmer: "Tesla", components: teslaComponents(teslaCumulativeMiles, TESLA_EYES_OFF.cumulative) },
   { helmer: "Waymo", components: [
-    // US. The revised November estimate puts cumulative miles at 392.7M.
-    // Holding its 817k miles a day in December gives ~418M at end-2026.
+    // US. November's storm-adjusted estimate puts cumulative miles at 392.1M.
+    // December's estimate adds 25.333M, reaching 417.5M at end-2026.
     // The October forecast's 880M central then implies ~462M miles in 2027,
     // or ~149 miles a car-day for its assumed average fleet of ~8,500.
     // It originally assumed ~470-495M at ~155 miles a car-day. Q2 2026 ran
     // 608k a day over ~3,800-3,900 cars and September now runs 801k over ~4,300.
-    // The low edge holds November's daily rate flat for the 396 days from
+    // The previous low edge held November's daily rate flat for the 396 days from
     // Dec 1, 2026 through Dec 31, 2027 (716M). The July-August CPUC update
     // alone gave 674M, after 673M on the November row of 2026-11-17.
     // Before then the floor was 667M on October's 718k a day from Nov 1,
     // and 680M until 2026-10-31, against a flat hold then given as 676M.
     // High: an average fleet of ~13k.
+    // December's 25.333M over 31 days, held through 2027, plus its 417.475M.
     { weight: 1, parts: [{ best: 880000000, lo: 716000000, hi: 1200000000 }] },
   ] },
   { helmer: "Zoox", components: [
@@ -4545,7 +4581,8 @@ const MILES_FORECAST = [
     // ~8.55M in 2027, within the original ~8.3-8.8M for an average fleet of
     // ~270-285 at ~85 miles a vehicle-day. November's ~9,667 a day on
     // ~100-133 vehicles gives ~73-97 miles a vehicle-day.
-    // The low edge holds November's 290,000 over its 30 days flat for the 396
+    // December's low edge holds its 300,000 over 31 days through 2027.
+    // The previous low edge held November's 290,000 over its 30 days flat for the 396
     // days from Dec 1, 2026 through Dec 31, 2027 (7.98M). The November row
     // before the Q3 filing gave 8.15M. October's row gave 8.01M until
     // 2026-11-17, after 7.86M until 2026-11-03 and 7.5M until 2026-10-31.
@@ -4609,7 +4646,7 @@ const RIDES_FORECAST = [
     { weight: 1, parts: [{ best: 100000000, lo: 75000000, hi: 140000000 }] },
   ] },
   { helmer: "Zoox", components: [
-    // End-2026 ~0.53M (467k through October, RIDES_HISTORY, plus Nov-Dec at
+    // The original scenario assumed end-2026 ~0.53M (467k through October, RIDES_HISTORY, plus Nov-Dec at
     // about 7.7k rides a week); 2027 adds ~1.2M: an average fleet of ~270-285
     // at ~12 rides a vehicle-day (now ~11: about 7.7k rides a week, Q2's ~50k
     // riders a month at 1.5 riders a ride as in RIDES_HISTORY, on ~100
@@ -4659,7 +4696,9 @@ function growthMetricSpec(key) {
       // Waymo's and Zoox's lines count cars (decision 23(d), the human's
       // "Yes, in Latin", 2026-11-02).
       // DONE (open question 32): the note names only the all-HW4 scenario as car-equivalents, but Tesla's robotaxi line counts them too (miles a day / TESLA_MILES_PER_CAR_DAY at every point from Sep 2025; only June 2025's 12, the launch fleet, is a car count); and it says "per day day". fleet-timeseries.qual requires the note to state the figure (${TESLA_MILES_PER_CAR_DAY}).
-      note: `For number of vehicles, the scenario where all HW4 Teslas with "Full Self-Driving" become unsupervised is, perhaps confusingly, counting "car equivalents": ADS miles per car-day divided by ${TESLA_MILES_PER_CAR_DAY}, our assumed miles per car-day. Waymo and Zoox count actual number of vehicles. This is an attempt to be more apples-to-apples since a private Tesla that takes one short trip a month shouldn't count for as much as a full-time robotaxi.`,
+      note: `For number of vehicles, the scenario where all HW4 Teslas with "Full Self-Driving" become unsupervised is, perhaps confusingly, counting "car equivalents": ADS miles per car-day divided by ${TESLA_MILES_PER_CAR_DAY}, our assumed miles per car-day. Waymo and Zoox count actual number of vehicles. This is an attempt to be more apples-to-apples since a private Tesla that takes one short trip a month shouldn't count for as much as a full-time robotaxi.` +
+        // TODO: The December whisker holds Tesla's Dec 2 counter pace fixed and varies daily miles per car. The shaded band covers the full month.
+        ` Virgula Tesla (${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)}) cursum diei 2 Decembris 2026 fixum tenet et milia passuum cuiusque autocineti in dies variat. Umbra totum mensem complectitur.`,
       lanes: () => trajectoryLanes(fleetForecastCurves(), h => FLEET_HISTORY[h], FLEET_TS_END_MONTH)},
     rides: {label: "Rides (cumulative)", yLabel: "Cumulative rides", valueLabel: "Rides", fmt: fmtWhole,
       tipAt: wholeAtSigFigs,
@@ -4865,7 +4904,13 @@ function renderFleetTimeSeriesChart() {
         // ends with the note its VMT chart's dot ends with, as on those
         // charts.
         const [best, lo, hi] = historyTipFigures(spec, p);
-        const tip = `${lane.helmer} · ${p.month}\n${spec.valueLabel}: ${best}\nRange: ${lo} – ${hi}${p.ghost ? `\n${p.note}` : ""}`;
+        const tip = [`${lane.helmer} · ${p.month}\n${spec.valueLabel}: ${best}\nRange: ${lo} – ${hi}`, p.detail, p.note].filter(Boolean).join("\n");
+        if (p.paceRange) {
+          const x = X(p), left = (x - 4).toFixed(2), right = (x + 4).toFixed(2);
+          const low = mapY(p.paceRange.lo).toFixed(2), high = mapY(p.paceRange.hi).toFixed(2);
+          const bar = `M ${left} ${low} H ${right} M ${x.toFixed(2)} ${low} V ${high} M ${left} ${high} H ${right}`;
+          marks.push(`<path class="month-err fleet-pace" d="${bar}" style="stroke:${color};fill:none"></path>`);
+        }
         marks.push(`<circle${p.ghost ? ' class="month-ghost"' : ""} cx="${X(p).toFixed(2)}" cy="${mapY(p.best).toFixed(2)}" r="3.3" style="fill:${color}"></circle>`);
         targets.push({x: X(p), y: mapY(p.best), tip, name: tip});
       }
@@ -6724,8 +6769,8 @@ const ASSUMPTIONS = [
       const deck = vmtRowAt("Tesla", "2026-06").vmtBest, page = vmtRowAt("TeslaNoMonitor", "2026-06").vmtBest;
       return `From July 2026 Tesla's all-modes line adds the miles driven with a safety monitor aboard. These have not been measured since June 2026 and are held at June's remainder, ${fmtWhole(deck - page)} (the deck's ${fmtWhole(deck)} less the page's ${fmtWhole(page)}), rounded to ${fmtWhole(v.held)} a month. Their own range runs from none to a monitor-aboard share of June's ${Math.round(100 * (deck - page) / deck)}% (all-modes miles ${v.shareTop} times the no-monitor miles), and the line's range combines it with the no-monitor line's range as independent errors, in quadrature on a log scale, at both edges, the two errors having separate causes; every all-modes rate from July 2026 rests on it.`;
     },
-    covers: {Tesla: ["2026-07", "2026-11"]},
-    where: [["quals/tesla-every-mode.mjs", "MONITOR_ABOARD, MONITOR_ABOARD_CAP, everyMode"], ["data/vmt.csv", "tesla 2026-07 – 2026-11"]]},
+    covers: {Tesla: ["2026-07", "2026-12"]},
+    where: [["quals/tesla-every-mode.mjs", "MONITOR_ABOARD, MONITOR_ABOARD_CAP, everyMode"], ["data/vmt.csv", "tesla 2026-07 – 2026-12"]]},
   // Since 2026-12-04 the miles after the last day Tesla's safety page has
   // measured are those Tesla's own live counter added between its two bases,
   // split by day (the human: "ok, let's trust tesla's counter"; of the split,
@@ -6749,7 +6794,7 @@ const ASSUMPTIONS = [
     },
     covers: {Tesla: ["2026-10", "2026-11"], TeslaNoMonitor: ["2026-10", "2026-11"]},
     where: [["quals/tesla-camera-miles.qual.mjs", "COUNTER, MEASURED"], ["data/vmt.csv", "teslanomonitor 2026-10 – 2026-11"], ["data/README.md", "Ghost months"]]},
-  {id: "tesla-counter-scope", group: "tesla", values: {from: "2026-10-19", to: "2026-12-02", base: 10159095, counted: 7046554, aboard: 2375432, left: 4671122, oldTotal: 10050000, pct: 1.1, months: ["2026-10", "2026-11"], otherMiles: [2228000, 3414000], gap: 0.066},
+  {id: "tesla-counter-scope", group: "tesla", values: {from: "2026-10-19", to: "2026-12-02", base: 10159095, counted: 7046554, aboard: 2375432, left: 4671122, oldTotal: 10050000, pct: 1.1, months: ["2026-10", "2026-11"], otherMiles: [2228000, 3415000], gap: 0.066},
     text: v => {
       const rows = v.months.map(month => vmtRowAt("TeslaNoMonitor", month));
       const months = v.months.map((month, i) => `${fmtMonth(month)} ${fmtWhole(rows[i].vmtBest)} no-monitor miles against about ${fmtWhole(v.otherMiles[i])}`);
@@ -6757,7 +6802,7 @@ const ASSUMPTIONS = [
       return `Tesla's counter base of ${fmtDay(v.to)}, ${fmtWhole(v.base)}, is read as miles with no safety monitor aboard, which makes the no-monitor miles of ${fmtDay(v.from)} to ${fmtDay(v.to)} the whole rise between the counter's two bases, ${fmtWhole(v.counted)}. The base may instead count every mode since the June 2025 launch, which makes them that rise less every monitor-aboard mile of the all-modes line through that date (${fmtWhole(v.aboard)}, measured through June 2026 and assumed after it, above): ${fmtWhole(v.left)}. Split by day the same way (below), the two readings give ${months.join(" and ")}. The central keeps the no-monitor reading because Tesla's safety page shows the counter under the label it gives its no-monitor total and says its report leaves out 'the miles driven with a safety monitor in the vehicle'. The other reading is not ruled out: Tesla's posts say 'Over 10 million autonomous miles' and 'our entire fleet has driven over 10 million autonomous miles', and under the camera estimate this replaced the all-modes line came to about ${fmtFigure(v.oldTotal)} miles that day, within ${v.pct}% of the base. So each of those months' floors on the no-monitor line (${floors.join(" and ")}) is its miles under the other reading less the ${v.gap} on a log scale that every edge takes for the gap between Tesla's safety page and its deck (below), lower in every one of them than the low edge the split's own range gives, and both Tesla lines' ranges for those months reach down past that reading: the ranges carry the question, and the central does not. The allowance also holds that reading if the other cities' miles came late in November, as the pace the counter runs at would then imply. It settles when Tesla's safety page adds weeks or its next deck charts those months' miles.`;
     },
     where: [["quals/tesla-camera-miles.qual.mjs", "COUNTER, ABOARD, OTHER_READING, LATE_RISE, PAGE_DECK_GAP"], ["quals/tesla-every-mode.mjs", "MONITOR_ABOARD"], ["data/vmt.csv", "teslanomonitor 2026-10 – 2026-11"], ["data/README.md", "Ghost months"]]},
-  {id: "tesla-counter-split", group: "tesla", values: {austin: 3496000, others: 3551000, start: 17128, end: 142315, endPace: 242000, pace: 232122, paceLo: 0.75, paceHi: 1.25},
+  {id: "tesla-counter-split", group: "tesla", values: {austin: 3495000, others: 3551000, start: 17128, end: 142339, endPace: 242000, pace: TESLA_COUNTER_PACE, paceLo: 0.75, paceHi: 1.25},
     text: v => `The counter does not say on which days those miles were driven, so they are split by day. Austin's days come from traffic-camera counts (below), about ${fmtWhole(v.austin)} of the miles. The other cities take the rest, about ${fmtWhole(v.others)}, as a daily pace rising in a straight line from ${fmtWhole(v.start)} miles a day, their average in the last week Tesla's page measured, to the one end value that makes the days sum to the counter's miles, ${fmtWhole(v.end)}. That line is an assumed shape: no source gives the other cities' miles after that week, and Tesla opened cities and began Cybercab rides in Dallas on particular days of November. Its one check is the pace the counter itself runs at from its new base, ${fmtWhole(v.pace)} miles a day: the split ends at about ${fmtWhole(v.endPace)}, and a qual stops if that leaves ${v.paceLo} to ${v.paceHi} times the counter's pace. The split sets how the counter's miles fall among the months: ${fmtWhole(vmtRowAt("TeslaNoMonitor", "2026-10").vmtBest)} no-monitor miles for October 2026, the miles Tesla's page measured included, and ${fmtWhole(vmtRowAt("TeslaNoMonitor", "2026-11").vmtBest)} for November, the rest falling in December. The months' ranges move only Austin's part (below); no range carries another shape for the other cities' pace.`,
     where: [["quals/tesla-camera-miles.qual.mjs", "TESLA_WEEKS, OTHERS_START, PACE_RANGE"], ["data/README.md", "Ghost months"]]},
   {id: "tesla-camera-ratio", group: "tesla", values: {K: 198367, n: 4, calFrom: "2026-09-21", calTo: "2026-10-18", within: 12},
@@ -6766,13 +6811,14 @@ const ASSUMPTIONS = [
   {id: "tesla-camera-calibration", group: "tesla", values: {lo: 0.75, hi: 1.33, n: 4},
     text: v => `Each of Austin's days has a range that starts at ${v.lo.toFixed(2)} to ${v.hi.toFixed(2)} times its miles, the 95% prediction interval for one new week from those ${v.n} weeks' scatter, and Austin's days are taken at their low edges together and at their high edges together, as if every day's error ran the same way.`,
     where: [["quals/tesla-camera-miles.qual.mjs", "T975"]]},
-  {id: "tesla-camera-drift", group: "tesla", values: {z: 1.96, drift: 0.07, mid: "2026-10-05", fDay: "2026-10-19", lDay: "2026-11-29", fLo: 0.74, fHi: 1.35, lLo: 0.71, lHi: 1.4},
-    text: v => `Each such day's range then widens for drift since those weeks, in Robotaxi Tracker's Cybercab detector, its cameras or the ratio itself: ${v.z} × ${v.drift} on a log scale times the square root of the day's distance in months from the weeks' middle (the start of ${fmtDay(v.mid)}), combined with the first part as independent errors. That gives ${v.fLo.toFixed(2)} to ${v.fHi.toFixed(2)} times on ${fmtDay(v.fDay)} and ${v.lLo.toFixed(2)} to ${v.lHi.toFixed(2)} times on ${fmtDay(v.lDay)}. The ${v.drift} is the drift allowance of Zoox's ranges (below), an assumed number with no data behind it.`,
-    where: [["quals/tesla-camera-miles.qual.mjs", "DRIFT, Z975, MONTH_DAYS"]]},
-  {id: "tesla-camera-held", group: "tesla", values: {heldFrom: "2026-11-30", heldTo: "2026-12-02", noLo: 0.5, noHi: 2, heldMiles: 253000, partFrom: "2026-11-30", partTo: "2026-12-03", weekdays: 0.824, waymo: 0.857},
-    text: v => `Austin's days after the camera table's last whole week (${fmtDay(v.heldFrom)} through the counter's new base on ${fmtDay(v.heldTo)}) are held at that week's rate, with no growth or fall, and take ${v.noLo} to ${v.noHi} times their miles, the range this page gives days with no data. The drift allowance is not added to them. They hold about ${fmtWhole(v.heldMiles)} of Austin's miles, and the first of them is the day whose miles start the growth forecast's path (below). Only whole Monday-to-Sunday weeks enter. In the newest saved table's last week, whole or not (${fmtDay(v.partFrom)} to ${fmtDay(v.partTo)}), Cybercabs' rate runs ${v.weekdays} times the same weekdays' a week before, Waymo's on the same cameras ${v.waymo} times.`,
-    where: [["quals/tesla-camera-miles.qual.mjs", "NO_DATA, CAMERA_WEEKS"], ["data/slurp.py", "CAMERA_TABLE"], ["data/vmt.csv", "teslanomonitor 2026-11 – 2026-11"], ["crashla.js", "TESLA_PATH_START"]]},
-  {id: "tesla-oct-nov-ranges", group: "tesla", values: {gap: 0.066, months: {"2026-10": [2309000, 2587000], "2026-11": [5217000, 5555000]}},
+  {id: "tesla-camera-drift", group: "tesla", values: {z: 1.96, drift: 0.07, mid: "2026-10-05", fDay: "2026-10-19", lDay: "2026-12-02", fLo: 0.74, fHi: 1.35, lLo: 0.71, lHi: 1.41, noLo: 0.5, noHi: 2},
+    text: v => `Each such day's range then widens for drift since those weeks, in Robotaxi Tracker's Cybercab detector, its cameras or the ratio itself: ${v.z} × ${v.drift} on a log scale times the square root of the day's distance in months from the weeks' middle (the start of ${fmtDay(v.mid)}), combined with the first part as independent errors. That gives ${v.fLo.toFixed(2)} to ${v.fHi.toFixed(2)} times on ${fmtDay(v.fDay)} and ${v.lLo.toFixed(2)} to ${v.lHi.toFixed(2)} times on ${fmtDay(v.lDay)}. The ${v.drift} is the drift allowance of Zoox's ranges (below), an assumed number with no data behind it. Any day of the split after the last complete camera week uses that week's pace, with a range of ${v.noLo} to ${v.noHi} times its miles.`,
+    where: [["quals/tesla-camera-miles.qual.mjs", "DRIFT, Z975, MONTH_DAYS, NO_DATA"]]},
+  {id: "tesla-counter-projection", group: "tesla", values: {covered: 369504, pace: TESLA_COUNTER_PACE, factor: 3},
+    text: v => `The split of the miles between Tesla's two counter updates assigns ${fmtWhole(v.covered)} no-monitor miles to December through 1 pm Austin time on Dec 2. For the remaining 29 days and 11 hours, the central holds the pace of ${fmtWhole(v.pace)} miles a day used by [Tesla's counter](https://www.tesla.com/robotaxi/safety) after the reset. Each later tick uses that same pace. Most of the uncertainty in December comes from those remaining weeks. Their pace could range from one third to ${v.factor} times the published pace. The counter's two published paces differed by a factor of 2.91. One reset gives little evidence about how wide the range should be.`,
+    covers: {Tesla: ["2026-12", "2026-12"], TeslaNoMonitor: ["2026-12", "2026-12"]},
+    where: [["quals/tesla-camera-miles.qual.mjs", "COUNTER, PACE_FACTOR"], ["data/vmt.csv", "teslanomonitor 2026-12 – 2026-12"], ["data/README.md", "Ghost months"]]},
+  {id: "tesla-oct-nov-ranges", group: "tesla", values: {gap: 0.066, months: {"2026-10": [2304000, 2600000], "2026-11": [5285000, 5531000]}},
     text: v => {
       const months = Object.entries(v.months).map(([month, [lo, hi]]) => `for ${fmtMonth(month)}, about ${fmtWhole(lo)} to ${fmtWhole(hi)} across the three splits and a top of ${fmtWhole(vmtRowAt("TeslaNoMonitor", month).vmtMax)} with the gap`);
       return `A month's no-monitor range comes from two more splits, Austin's days at their low edges together and at their high edges together, the other cities taking the rest of the counter's miles each time: what Austin loses the other cities gain, so a month moves less than Austin does. Each edge then widens by ${v.gap} on a log scale (about ${(100 * (Math.exp(v.gap) - 1)).toFixed(1)}%), combined as an independent error, for the gap between Tesla's safety page and its deck: 1.96 times the root mean square of their monthly gap over April to September 2026. That gives, ${months.join("; ")}. The months' floors lie under these ranges' low edges: they come from the other reading of what the counter counts (above). The all-modes line's range follows from the no-monitor line's (above).`;
@@ -6809,22 +6855,22 @@ const ASSUMPTIONS = [
   {id: "waymo-san-diego", group: "waymo", values: {sdN: 3, sdOf: 25, rate: 6.6, rLo: 4.5, rHi: 9.5},
     text: v => `San Diego's miles, which CPUC's statewide filing now holds, are taken out of the uncounted metros' estimate by San Diego's share of those metros' crash reports (${v.sdN} of ${v.sdOf} in September 2026), assuming equal crashes per mile. The range allows for that share's sampling error and a San Diego rate of ${v.rLo} to ${v.rHi} reports per million miles against ${v.rate}.`,
     where: [["data/README.md", "Waymo anchors"], ["quals/waymo-vmt-model.qual.mjs", "SAN_DIEGO, E_RATE, retained"]]},
-  {id: "waymo-weather", group: "waymo", values: {sep: 100000, oct: 170000},
-    text: v => `Weather pauses come off Waymo's estimate where Robotaxi Tracker's app-availability data ([https://robotaxitracker.com/wait-times](https://robotaxitracker.com/wait-times)) shows every pickup point in a city unavailable. They are converted to miles by judgment: about ${fmtWhole(v.sep)} in September 2026 and ${fmtWhole(v.oct)} in October. November's are not yet counted, and no range carries the conversion.`,
-    where: [["data/vmt.csv", "waymo 2026-09 – 2026-10"], ["quals/waymo-vmt-model.qual.mjs", "PAUSES"]]},
-  {id: "waymo-projection", group: "waymo", values: {octAdd: 170000, novAdd: 380000, caDay: [316000, 323000, 324000]},
+  {id: "waymo-weather", group: "waymo", values: {sep: 100000, oct: 170000, nov: 583000, denver: 15000, losAngeles: 84000},
+    text: v => `Weather pauses come off Waymo's estimate where Robotaxi Tracker's app-availability data ([https://robotaxitracker.com/wait-times](https://robotaxitracker.com/wait-times)) shows every pickup point in a city unavailable. They are converted to miles by judgment: about ${fmtWhole(v.sep)} in September 2026 and ${fmtWhole(v.oct)} in October. November deducts ${fmtWhole(v.nov)} miles for two Bay Area ride-hailing pauses totaling about 83 hours, using the Q2 regional average per hour. The whole-month ranges give the weather conversions no separate allowance. For December the Denver Gazette observed a four-day snow pause. Its estimated cost of ${fmtWhole(v.denver)} miles uses Denver's share of crash reports from newer metros as a proxy for its share of their miles. The Los Angeles app showed a pause Dec 1 and service the next day. An assumed 12 hours at the city's Q2 rate takes off ${fmtWhole(v.losAngeles)} miles. The San Diego pause has no timed restart and no separate deduction.`,
+    where: [["data/vmt.csv", "waymo 2026-09 – 2026-12"], ["quals/waymo-vmt-model.qual.mjs", "PAUSES"]]},
+  {id: "waymo-projection", group: "waymo", values: {octAdd: 170000, novAdd: 380000, decAdd: 490000, caDay: [316000, 323000, 324000]},
     text: v => {
       const last = vmtLineMonths("Waymo").at(-1);
       const low = MILES_FORECAST.find(f => f.helmer === "Waymo").components[0].parts[0].lo;
-      return `October and November 2026 repeat each part of September's estimate at its daily rate, with no growth, plus judged allowances for openings and added service area (about ${fmtWhole(v.octAdd)} in October and ${fmtWhole(v.novAdd)} in November), less those pauses. Nothing is taken off November for Waymo's halt of freeway driving (California's DMV barred its driverless cars from freeways on Nov 11, 2026, and Waymo then kept its robotaxis off freeways in every market): no source gives the freeway share of its miles, and California's driverless miles a day did not fall through the freeway suspension of May 21 to late July 2026 (about ${fmtWhole(v.caDay[0])} in May, ${fmtWhole(v.caDay[1])} in June and ${fmtWhole(v.caDay[2])} in July, by CPUC's count). Waymo's rates run through ${fmtMonth(vmtCountedMonths("Waymo").at(-1))}; the months after it show only on the charts, and the last, ${fmtMonth(last)}, held flat, sets the low edge of Waymo's miles forecast (${fmtFigure(low)}, below).`;
+      return `October and November 2026 repeat each part of September's estimate at its daily rate, with no growth, plus judged allowances for openings and added service area (about ${fmtWhole(v.octAdd)} in October and ${fmtWhole(v.novAdd)} in November), less those pauses. Nothing is taken off November for Waymo's halt of freeway driving (California's DMV barred its driverless cars from freeways on Nov 11, 2026, and Waymo then kept its robotaxis off freeways in every market): no source gives the freeway share of its miles, and California's driverless miles a day did not fall through the freeway suspension of May 21 to late July 2026 (about ${fmtWhole(v.caDay[0])} in May, ${fmtWhole(v.caDay[1])} in June and ${fmtWhole(v.caDay[2])} in July, by CPUC's count). Waymo's rates run through ${fmtMonth(vmtCountedMonths("Waymo").at(-1))}; the months after it show only on the charts, and the last, ${fmtMonth(last)}, held flat, sets the low edge of Waymo's miles forecast (${fmtFigure(low)}, below). December starts from September's daily rate before its weather deduction. Openings and service-area expansions add an estimated ${fmtWhole(v.decAdd)} miles over December, including the Texas and Florida additions on Dec 8.`;
     },
-    covers: {Waymo: ["2026-10", "2026-11"]},
-    where: [["data/vmt.csv", "waymo 2026-10 – 2026-11"], ["data/README.md", "Ghost months"], ["quals/waymo-vmt-model.qual.mjs", "OPENINGS, PAUSES"], ["data/waymo-ca.csv", ""]]},
+    covers: {Waymo: ["2026-10", "2026-12"]},
+    where: [["data/vmt.csv", "waymo 2026-10 – 2026-12"], ["data/README.md", "Ghost months"], ["quals/waymo-vmt-model.qual.mjs", "OPENINGS, PAUSES"], ["data/waymo-ca.csv", ""]]},
   {id: "waymo-ghost-range", group: "waymo", values: {caTo: "2026-09"},
     text: v => {
       const [oct, nov] = ["2026-10", "2026-11"].map(month => vmtRowAt("Waymo", month));
       const edge = (row, side) => (row[side] / row.vmtBest).toFixed(3);
-      return `Their ranges, ${edge(oct, "vmtMin")} to ${edge(oct, "vmtMax")} times the estimate for October and ${edge(nov, "vmtMin")} to ${edge(nov, "vmtMax")} for November, come from a backtest of extrapolating CPUC's monthly California miles and the hub's quarterly county miles four months ahead, November's five months an extension of it. They widen with the months since the latest quarter both have measured, the second quarter of 2026, though CPUC has since measured California through ${fmtMonth(v.caTo)}, and the uncounted metros' estimate has no allowance of its own in them.`;
+      return `Their ranges, ${edge(oct, "vmtMin")} to ${edge(oct, "vmtMax")} times the estimate for October and ${edge(nov, "vmtMin")} to ${edge(nov, "vmtMax")} for November, come from a backtest of extrapolating CPUC's monthly California miles and the hub's quarterly county miles four months ahead, November's five months an extension of it. They widen with the months since the latest quarter both have measured, the second quarter of 2026, though CPUC has since measured California through ${fmtMonth(v.caTo)}, and the uncounted metros' estimate has no allowance of its own in them. December extends the same rule to six months.`;
     },
     where: [["data/README.md", "Ghost months"], ["quals/waymo-vmt-model.qual.mjs", "GHOST_BAND"]]},
 
@@ -6837,7 +6883,7 @@ const ASSUMPTIONS = [
     where: [["quals/zoox-vmt-model.qual.mjs", "BINDING, CONSTRAINTS"]]},
   {id: "zoox-flat-rate", group: "zoox", values: {rate: 6500.65, pause: 5, cap: 100, nhtsaCars: 600},
     text: v => `From December 2025 that path holds Las Vegas at ${v.rate.toLocaleString(NUMBER_LOCALE, {minimumFractionDigits: 2})} miles a driving day through ${fmtMonth(vmtLineMonths("Zoox").at(-1))}, with no growth, since no later statement requires a change; a passenger outage on January 22 to 26, 2026 counts as ${v.pause} days without driving there. The end of Las Vegas's ${v.cap}-car cap (Sep 25, 2026) and the ${v.nhtsaCars} cars NHTSA now allows at once are not modeled.`,
-    where: [["quals/zoox-vmt-model.qual.mjs", "LV_PAUSE"], ["data/vmt.csv", "zoox 2025-12 – 2026-11"]]},
+    where: [["quals/zoox-vmt-model.qual.mjs", "LV_PAUSE"], ["data/vmt.csv", "zoox 2025-12 – 2026-12"]]},
   {id: "zoox-early-las-vegas", group: "zoox", values: {},
     text: () => `For May 2024 to May 2025 Zoox's Las Vegas miles are taken as equal to its California driverless miles in the CA DMV's reports, with half to twice that in the range. For June to December 2025 a month's range is its California miles plus half to twice its Las Vegas share, cut to what the statements allow. No Las Vegas mileage exists to check either.`,
     covers: {Zoox: ["2024-05", "2025-12"]},
@@ -6856,8 +6902,8 @@ const ASSUMPTIONS = [
     covers: {Zoox: ["2026-01", "2026-08"]},
     where: [["quals/zoox-vmt-model.qual.mjs", "sigmaOf, Q1, W2"], ["data/README.md", "Ghost months"]]},
   {id: "zoox-no-data", group: "zoox", values: {lo: 1.05, hi: 1.33, noLo: 0.5, noHi: 2},
-    text: v => `September 2026's range is CPUC's filed California miles times ${v.lo} to ${v.hi} plus half to twice the rest. October and November, which nothing measures, take ${v.noLo} to ${v.noHi} times their whole estimate, the range this page gives months with no data, which may be too narrow at the top now that Las Vegas's vehicle cap has ended. Zoox's rates run through ${fmtMonth(vmtCountedMonths("Zoox").at(-1))}; the months after it show only on the charts.`,
-    covers: {Zoox: ["2026-09", "2026-11"]},
+    text: v => `September 2026's range is CPUC's filed California miles times ${v.lo} to ${v.hi} plus half to twice the rest. October and November, which nothing measures, take ${v.noLo} to ${v.noHi} times their whole estimate, the range this page gives months with no data, which may be too narrow at the top now that Las Vegas's vehicle cap has ended. December takes the same range. Zoox reported expanded San Francisco service on Dec 1 without reporting miles. Zoox's rates run through ${fmtMonth(vmtCountedMonths("Zoox").at(-1))}; the months after it show only on the charts.`,
+    covers: {Zoox: ["2026-09", "2026-12"]},
     where: [["quals/zoox-vmt-model.qual.mjs", "NO_DATA, LAST_STATEMENT_MONTH, RESTATED_THROUGH"]]},
   {id: "zoox-carry", group: "zoox", values: {lo: 0.7, hi: 1.3},
     text: v => `The March 2026 statement is carried to the end of March, its low edge from its date at ${v.lo} times the path's daily miles and its high edge from a week before it at ${v.hi} times; the August statement is carried back to the end of July as a floor only, August 1 to 5 taken off at up to ${v.hi} times. A judgment that sets how far the end-March 2026 range and the end-July floor reach.`,
@@ -7115,13 +7161,13 @@ const ASSUMPTIONS = [
       return `Scenario C adds ${fmtWhole(e.cars.best)} customer cars driving eyes-off on ${fmtDay(GROWTH_FORECAST_DATE)} (${fmtWhole(e.cars.lo)} to ${fmtWhole(e.cars.hi)}) at ${e.milesPerCarDay.best} miles a day each (about Tesla's supervised-FSD miles per active car in the third quarter of 2026; ${e.milesPerCarDay.lo} to ${e.milesPerCarDay.hi}), the two moving together. It also adds ${fmtFigure(e.cumulative.best)} eyes-off miles through 2027 (${fmtFigure(e.cumulative.lo)} to ${fmtFigure(e.cumulative.hi)}), with one Tesla-network ride per ${Math.round(1 / e.ridesPerMile)} of them. C is taken to rise and fall with A or B.`;
     },
     where: [["crashla.js", "TESLA_EYES_OFF"]]},
-  {id: "growth-car-equivalents", group: "growth", values: {uLo: 120, uHi: 250, juneCars: 30},
+  {id: "growth-car-equivalents", group: "growth", values: {uLo: TESLA_MILES_PER_CAR_DAY_RANGE[0], uHi: TESLA_MILES_PER_CAR_DAY_RANGE[1], juneCars: 30},
     text: v => `Tesla's fleet, past and forecast, counts car-equivalents: its miles a day over ${TESLA_MILES_PER_CAR_DAY} miles a car-day, about June 2026's miles over Tesla's roughly ${v.juneCars} active cars, held for every month and scenario (the past points' ranges allow ${v.uLo} to ${v.uHi}). June 2025 shows the launch fleet instead, ${FLEET_HISTORY.Tesla[0].best} cars.`,
-    where: [["crashla.js", "TESLA_MILES_PER_CAR_DAY, FLEET_HISTORY"]]},
+    where: [["crashla.js", "TESLA_MILES_PER_CAR_DAY, TESLA_MILES_PER_CAR_DAY_RANGE, FLEET_HISTORY"]]},
   {id: "growth-tesla-path", group: "growth", values: {},
     text: () => {
       const dayBefore = new Date(Date.parse(TESLA_PATH_START.day) - 86400000).toISOString().slice(0, 10);
-      return `Tesla's robotaxi miles change at one constant rate from ${fmtDay(TESLA_PATH_START.day)}, at ${fmtWhole(TESLA_PATH_START.milesPerDay)} miles a day (the no-monitor miles of ${fmtDay(dayBefore)} under the split of Tesla's counter, above, plus that month's daily average of monitor-aboard miles), to each scenario edge's daily miles on ${fmtDay(GROWTH_FORECAST_DATE)}. Scenario A's low edge, ${fmtWhole(TESLA_ROBOTAXI_SCENARIOS[0].lo)} miles a day, lies below that starting rate, so along it Tesla's miles a day fall. November's own range is carried into no forecast.`;
+      return `Tesla's robotaxi miles change at one constant rate from ${fmtDay(TESLA_PATH_START.day)}, at ${fmtWhole(TESLA_PATH_START.milesPerDay)} miles a day (the pace of Tesla's counter held through ${fmtDay(dayBefore)}, plus that month's daily average of monitor-aboard miles), to each scenario edge's daily miles on ${fmtDay(GROWTH_FORECAST_DATE)}. Scenario A's low edge, ${fmtWhole(TESLA_ROBOTAXI_SCENARIOS[0].lo)} miles a day, lies below that starting rate, so along it Tesla's miles a day fall. The starting month's own range is carried into no forecast.`;
     },
     where: [["crashla.js", "TESLA_PATH_START, teslaCumulativeMiles"]]},
   {id: "growth-tesla-rides", group: "growth", values: {},

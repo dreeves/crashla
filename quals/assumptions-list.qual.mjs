@@ -264,7 +264,9 @@ const HUMANS = "quals/human-benchmark-provenance.qual.mjs", MARKET = "quals/tesl
 const thousand = x => Math.round(x / 1000) * 1000;
 const counterRule = (() => {
   const bases = constOf(CAMERA, "COUNTER"), allCities = constOf(CAMERA, "TESLA_WEEKS"), austinWeeks = constOf(CAMERA, "AUSTIN_WEEKS");
-  const t = constOf(CAMERA, "T975"), noData = constOf(CAMERA, "NO_DATA"), months = constOf(CAMERA, "MONTHS"), gap = constOf(CAMERA, "PAGE_DECK_GAP");
+  const t = constOf(CAMERA, "T975"), noData = constOf(CAMERA, "NO_DATA"), gap = constOf(CAMERA, "PAGE_DECK_GAP");
+  const projectedMonth = bases.to.day.slice(0, 7);
+  const months = constOf(CAMERA, "MONTHS").filter(month => month < projectedMonth);
   const rates = Object.fromEntries(Object.entries(NEWEST_CAMERA_TABLE.weeks).map(([monday, w]) => [monday, w.mean]));
   const sum = xs => xs.reduce((a, b) => a + b, 0);
   // Rule 2's calibration: Tesla's weekly Austin miles over the week's mean
@@ -292,11 +294,6 @@ const counterRule = (() => {
     const share = day === bases.to.day ? bases.to.share : 1;
     span.push({ day, share, held, lo, hi, austin: K * rates[week] / 7 * share });
   }
-  const covered = span.filter(d => !d.held), heldDays = span.filter(d => d.held);
-  assert.ok(covered.length > 0 && heldDays.length > 0,
-    `Replicata: read the newest saved camera table (${NEWEST_CAMERA_TABLE.path}) against the span of Tesla's counter (${CAMERA} COUNTER: the day after ${bases.from.day} through ${bases.to.day}).
-Expectata: days of that span in the table's whole weeks, which the tesla-camera-drift entry's range covers, and days after its last whole week, which the tesla-camera-held entry holds at that week's rate.
-Resultata: its last whole week ends ${tableThrough}: ${covered.length} days of the span are in its whole weeks and ${heldDays.length} after them. Redo Tesla's rows from that table (the camera qual fails until they are: data/README.md, Ghost months), and remove or restate the entry left with no day, with the human.`);
   // Rule 3: the other cities' pace rises in a straight line from their last
   // measured week's average to the end value that makes their days, with
   // Austin's, sum to a total; a day's miles are the pace at the middle of
@@ -337,27 +334,9 @@ Resultata: its last whole week ends ${tableThrough}: ${covered.length} days of t
   for (let d = Date.parse(`${months[0]}-01`); d <= Date.parse(bases.to.day); d += DAY)
     aboard += constOf(EVERY_MODE, "MONITOR_ABOARD") / daysIn(iso(d).slice(0, 7)) * (iso(d) === bases.to.day ? bases.to.share : 1);
   const other = splitOf(counted - aboard, () => 1);
-  // The newest table's last Monday-to-Sunday week, whole or not, and its days'
-  // rates against the same weekdays a week before, Cybercabs' and Waymo's (the
-  // tesla-camera-held entry): the held days the table holds while it holds
-  // part of the held week, the days of the week whose rate is held once its
-  // last week is whole (a table that ends on a Sunday).
-  const value = new Map(NEWEST_CAMERA_TABLE.days.map(d => [d.day, d.values]));
-  const partTo = NEWEST_CAMERA_TABLE.days[0].day;
-  const partFrom = mondayOf(partTo);
-  const part = NEWEST_CAMERA_TABLE.days.map(d => d.day).filter(day => day >= partFrom);
-  const rate = (day, column) => {
-    assert.ok(value.has(day), `the newest saved camera table (${NEWEST_CAMERA_TABLE.path}) holds no day ${day}`);
-    const v = value.get(day)[column];
-    assert.ok(typeof v === "number", `the newest saved camera table (${NEWEST_CAMERA_TABLE.path}) has no ${column} rate for ${day}: ${JSON.stringify(value.get(day))}`);
-    return v;
-  };
-  const weekBefore = day => iso(Date.parse(day) - 7 * DAY);
-  const against = column => part.reduce((a, d) => a + rate(d, column), 0) / part.reduce((a, d) => a + rate(weekBefore(d), column), 0);
-  return { bases, months, cal, n, K, within: Math.max(...ratios.map(r => Math.abs(r / K - 1))), term, middle, halfWidth,
-    span, firstDay: span[0].day, lastCovered: covered.at(-1).day, heldFrom: heldDays[0].day, heldTo: heldDays.at(-1).day,
-    heldMiles: sum(heldDays.map(d => d.austin)), othersStart, counted, central, austinLow, austinHigh, monthOf, rangeOf, aboard, other,
-    partFrom, partTo, weekdays: against("Cybercab"), waymo: against("Waymo") };
+  return { bases, months, projectedMonth, cal, n, K, within: Math.max(...ratios.map(r => Math.abs(r / K - 1))), term, middle, halfWidth,
+    span, firstDay: span[0].day, lastCovered: [span.at(-1).day, tableThrough].sort()[0],
+    othersStart, counted, central, austinLow, austinHigh, monthOf, rangeOf, aboard, other };
 })();
 // Zoox's December 2025 Las Vegas rate: the path's two binding statements put
 // December's miles at the 1.25M floor less the 1M crossing at Nov 30.
@@ -626,24 +605,13 @@ const INVENTORY = {
     fHi: qual(() => round(Math.exp(counterRule.halfWidth(counterRule.firstDay)), 2)),
     lLo: qual(() => round(Math.exp(-counterRule.halfWidth(counterRule.lastCovered)), 2)),
     lHi: qual(() => round(Math.exp(counterRule.halfWidth(counterRule.lastCovered)), 2)),
-  },
-  // The days of the counter's span after the newest table's last whole week,
-  // and Austin's miles on them at that week's rate, to the thousand.
-  "tesla-camera-held": {
-    heldFrom: qual(() => counterRule.heldFrom),
-    heldTo: qual(() => counterRule.heldTo),
     noLo: qual(() => constOf(CAMERA, "NO_DATA")[0]),
     noHi: qual(() => constOf(CAMERA, "NO_DATA")[1]),
-    heldMiles: qual(() => thousand(counterRule.heldMiles)),
-    // The newest saved table's last week, whole or not, and its rates against
-    // the same weekdays a week before (CLAIMS holds it to the held week or the
-    // week before it). Until 2026-11-20, when no file held the table, partTo,
-    // weekdays and waymo were pinned in DOC as read by hand, as the part of
-    // the held week the table then held.
-    partFrom: qual(() => counterRule.partFrom),
-    partTo: qual(() => counterRule.partTo),
-    weekdays: qual(() => round(counterRule.weekdays, 3)),
-    waymo: qual(() => round(counterRule.waymo, 3)),
+  },
+  "tesla-counter-projection": {
+    covered: qual(() => Math.round(counterRule.monthOf(counterRule.central, counterRule.projectedMonth))),
+    pace: qual(() => counterRule.bases.to.pace),
+    factor: qual(() => constOf(CAMERA, "PACE_FACTOR")),
   },
   "tesla-oct-nov-ranges": {
     gap: rel(v => {
@@ -713,9 +681,14 @@ const INVENTORY = {
     rLo: rel(v => v === valuesOf("waymo-e-size").rLo ? [] : ["differs from waymo-e-size's rLo"]),
     rHi: rel(v => v === valuesOf("waymo-e-size").rHi ? [] : ["differs from waymo-e-size's rHi"]),
   },
-  "waymo-weather": { sep: qual(() => total(constOf(WAYMO, "PAUSES")["2026-09"])), oct: qual(() => total(constOf(WAYMO, "PAUSES")["2026-10"])) },
+  "waymo-weather": {
+    sep: qual(() => total(constOf(WAYMO, "PAUSES")["2026-09"])), oct: qual(() => total(constOf(WAYMO, "PAUSES")["2026-10"])),
+    nov: qual(() => constOf(WAYMO, "PAUSES")["2026-11"].bayArea), denver: qual(() => constOf(WAYMO, "PAUSES")["2026-12"].denver),
+    losAngeles: qual(() => constOf(WAYMO, "PAUSES")["2026-12"].losAngeles),
+  },
   "waymo-projection": {
     octAdd: qual(() => total(constOf(WAYMO, "OPENINGS")["2026-10"])), novAdd: qual(() => total(constOf(WAYMO, "OPENINGS")["2026-11"])),
+    decAdd: qual(() => total(constOf(WAYMO, "OPENINGS")["2026-12"])),
     // CPUC's California driverless miles a day (deployment plus pilot, the
     // basis the rows use; data/waymo-ca.csv) in May, June and July 2026, the
     // months of the freeway suspension, to the thousand; "did not fall": none
@@ -781,9 +754,9 @@ const INVENTORY = {
     lo: rel(v => v === valuesOf("zoox-dmv-factor").lo ? [] : ["differs from zoox-dmv-factor's lo"]),
     hi: rel(v => v === valuesOf("zoox-dmv-factor").hi ? [] : ["differs from zoox-dmv-factor's hi"]),
     noLo: rel(v => [...(constOf(ZOOX, "NO_DATA")[0] === v ? [] : [`${ZOOX} NO_DATA is ${constOf(ZOOX, "NO_DATA")}`]),
-      ...span("zoox", "2026-10", "2026-11").filter(r => r.vmin !== v * r.vmt).map(r => `zoox ${r.month}: vmt_min ${r.vmin}, not ${v} x ${r.vmt}`)]),
+      ...span("zoox", "2026-10", "2026-12").filter(r => r.vmin !== v * r.vmt).map(r => `zoox ${r.month}: vmt_min ${r.vmin}, not ${v} x ${r.vmt}`)]),
     noHi: rel(v => [...(constOf(ZOOX, "NO_DATA")[1] === v ? [] : [`${ZOOX} NO_DATA is ${constOf(ZOOX, "NO_DATA")}`]),
-      ...span("zoox", "2026-10", "2026-11").filter(r => r.vmax !== v * r.vmt).map(r => `zoox ${r.month}: vmt_max ${r.vmax}, not ${v} x ${r.vmt}`)]),
+      ...span("zoox", "2026-10", "2026-12").filter(r => r.vmax !== v * r.vmt).map(r => `zoox ${r.month}: vmt_max ${r.vmax}, not ${v} x ${r.vmt}`)]),
   },
   "zoox-carry": { lo: qual(() => constOf(ZOOX, "CARRY")[0]), hi: qual(() => constOf(ZOOX, "CARRY")[1]) },
   "reporting-month-rule": {},
@@ -916,7 +889,7 @@ function stoppedBands(cohort, value, share) {
 // a car-day combined as independent errors, rounded outward.
 function carEquivalentRanges(uLo, uHi) {
   const rate = app("TESLA_MILES_PER_CAR_DAY"), fleet = appJson("FLEET_HISTORY.Tesla");
-  return ["2026-10", "2026-11"].flatMap(month => {
+  return appJson('vmtLineMonths("Tesla")').filter(month => month >= "2026-10").flatMap(month => {
     const r = row("tesla", month), best = r.vmt / daysIn(month) / rate, point = fleet.find(p => p.month === month);
     const lo = best * Math.exp(-Math.hypot(Math.log(r.vmt / r.vmin), Math.log(uHi / rate)));
     const hi = best * Math.exp(Math.hypot(Math.log(r.vmax / r.vmt), Math.log(rate / uLo)));
@@ -1064,17 +1037,21 @@ const CLAIMS = {
         [`the camera qual's months are ${JSON.stringify(counterRule.months)} and the counter's second base is of ${counterRule.bases.to.day}, where the text gives October's and November's miles and puts the rest in December`]),
     ];
   },
-  // The table's last week, from its Monday, is the held week (the table holds
-  // part of it) or the week before it (the week whose rate is held); and the
-  // first held day is the day before the forecast path's start, the day
-  // whose miles the text says start it (since 2026-12-04).
-  "tesla-camera-held": () => {
-    const v = valuesOf("tesla-camera-held");
-    const monday = new Date(Date.parse(v.partFrom)).getUTCDay() === 1, span = Date.parse(v.partTo) - Date.parse(v.partFrom);
-    const week = v.partFrom === v.heldFrom || v.partFrom === iso(Date.parse(v.heldFrom) - 7 * DAY);
-    const beforePath = iso(Date.parse(app("TESLA_PATH_START.day")) - DAY);
-    return [...(monday && span >= 0 && span < 7 * DAY && week ? [] : [`the last week's days ${v.partFrom} to ${v.partTo} are not a week from its Monday that is the held week (from ${v.heldFrom}) or the week before it`]),
-      ...(beforePath === v.heldFrom ? [] : [`the day before the forecast path's start (crashla.js TESLA_PATH_START) is ${beforePath}, not the first held day, ${v.heldFrom}`])];
+  // The fractional reset day belongs partly to the fixed span and partly to
+  // the projection. Recompute the center and require both edges to cover
+  // a pace miss as large as the one between Tesla's two counter settings.
+  "tesla-counter-projection": () => {
+    const {bases, projectedMonth, central, monthOf, cal} = counterRule;
+    const day = Number(bases.to.day.slice(-2));
+    const days = daysIn(projectedMonth) - day + 1 - bases.to.share;
+    const tail = days * bases.to.pace, allocated = monthOf(central, projectedMonth);
+    const oldPace = constOf(CAMERA, "TESLA_WEEKS")[cal.at(-1)] / 7;
+    const factor = constOf(CAMERA, "PACE_FACTOR"), r = row("teslanomonitor", projectedMonth);
+    return [
+      ...(thousand(allocated + tail) === r.vmt ? [] : [`the counter split plus ${days} days at ${bases.to.pace} gives ${allocated + tail} miles; row ${r.vmt}`]),
+      ...(factor >= bases.to.pace / oldPace ? [] : [`pace uncertainty x${factor} misses the previous pace change from ${oldPace} to ${bases.to.pace}`]),
+      ...(r.vmin <= allocated + tail / factor + 500 && r.vmax >= allocated + tail * factor - 500 ? [] : [`the monthly band misses the projected portion's pace range`]),
+    ];
   },
   // Each month's top on the no-monitor line is its highest split widened by
   // the gap, to the thousand (rounded either way: within 1,000 of it; the
@@ -1116,9 +1093,9 @@ const CLAIMS = {
       ...(other.rise >= 0 ? [] : [`under the other reading the other cities' pace falls by ${-other.rise} miles a day each day`])];
   },
   "waymo-pre-series": () => app("PRE_SERIES_OFFSET.Waymo.range") === pv("offset")[2] - pv("offset")[1] ? [] : ["PRE_SERIES_OFFSET.Waymo.range is not OFFSET's range"],
-  // Nothing is taken off November 2026: the model qual's PAUSES entry for
-  // the month is empty (the freeway halt of Nov 11 deducts nothing).
-  "waymo-projection": () => total(constOf(WAYMO, "PAUSES")["2026-11"]) === 0 ? [] : [`${WAYMO} PAUSES takes ${total(constOf(WAYMO, "PAUSES")["2026-11"])} miles off November 2026`],
+  // November deducts only the Bay Area storm pauses. There is no separate
+  // mileage adjustment for the nationwide freeway restriction of Nov 11.
+  "waymo-projection": () => total(constOf(WAYMO, "PAUSES")["2026-11"]) === valuesOf("waymo-weather").nov ? [] : [`${WAYMO} November's PAUSES differ from the disclosed Bay Area weather deduction`],
   "waymo-allocation": () => pv("longWidth") === pv("ln2") && pv("calibratedMonths") === 6 ? [] : [`LONG_INTERVAL_WIDTH ${pv("longWidth")} (half to twice is ln 2), CALIBRATED_MONTHS ${pv("calibratedMonths")}`],
   "zoox-statements": () => constOf(ZOOX, "CROSS") === 1000000 ? [] : [`the crossing statement is ${constOf(ZOOX, "CROSS")}, not the millionth mile`],
   "zoox-path": () => same([...constOf(ZOOX, "BINDING")].sort(), ["1M not crossed before Dec 1, 2025", "Dec 31, 2025 at least 1.25M"]) && constOf(ZOOX, "S0")[0] === 1250000 ? [] : [`the binding statements are ${JSON.stringify(constOf(ZOOX, "BINDING"))}`],
@@ -1247,22 +1224,17 @@ const CLAIMS = {
       return {lo: componentAt(c, Math.log(b.lo)).p, hi: componentAt(c, Math.log(b.hi)).q, sides: Math.log(b.best / b.lo) / Math.log(b.hi / b.best)}; })()`);
     return within(1 - r.lo - r.hi, 0.9, 0.001 / 0.9) && within(r.lo / r.hi, r.sides, 1e-6) ? [] : [`Zoox's fleet band holds ${1 - r.lo - r.hi} between its edges, the outside split ${r.lo / r.hi} (its sides' widths ${r.sides})`];
   },
-  // The path's starting rate is the no-monitor miles of the day before its
-  // start under the central split of Tesla's counter, a whole day of its
-  // span, plus the month's monitor-aboard miles a day, within the two
-  // roundings to the thousand of the rows it is derived from (the text says
-  // where the rate comes from; quals/growth-ghost-month.qual.mjs holds it to
-  // the rows). And of the robotaxi scenarios' edges, daily miles on the
+  // The projected month's exit pace holds the counter's stated rate plus
+  // the monitor-aboard miles per day. Of the robotaxi scenarios' daily miles on the
   // forecast date, scenario A's low edge alone lies below that rate (the
   // text says the miles a day fall along it; a scenario re-authored above the
   // start, or another edge under it, turns this red until the text follows).
   "growth-tesla-path": () => {
     const start = appJson("TESLA_PATH_START"), day = iso(Date.parse(start.day) - DAY);
-    const split = counterRule.central.days.filter(d => d.day === day && counterRule.span.find(x => x.day === day).share === 1);
-    const rates = split.map(d => d.austin + d.others + constOf(EVERY_MODE, "MONITOR_ABOARD") / daysIn(day.slice(0, 7)));
+    const rate = constOf(CAMERA, "COUNTER").to.pace + constOf(EVERY_MODE, "MONITOR_ABOARD") / daysIn(day.slice(0, 7));
     const under = appJson(`TESLA_ROBOTAXI_SCENARIOS.flatMap((s, i) => ["lo", "best", "hi"].filter(edge => s[edge] < TESLA_PATH_START.milesPerDay).map(edge => i + " " + edge))`);
-    return [...(rates.length === 1 && Math.abs(start.milesPerDay - rates[0]) <= 1000 ? [] :
-        [`TESLA_PATH_START runs at ${start.milesPerDay} miles a day from ${start.day}; the central split's whole day before it, ${day}, with the monitor-aboard miles a day, gives ${JSON.stringify(rates)}`]),
+    return [...(Math.abs(start.milesPerDay - rate) <= 1 ? [] :
+        [`TESLA_PATH_START runs at ${start.milesPerDay} miles a day from ${start.day}; the counter's pace on ${day} plus the monitor-aboard miles a day gives ${rate}`]),
       ...(same(under, ["0 lo"]) ? [] : [`the scenario edges (TESLA_ROBOTAXI_SCENARIOS: scenario index and edge) below the path's starting rate of ${start.milesPerDay} miles a day are ${JSON.stringify(under)}, where the text names scenario A's low edge alone`])];
   },
   "growth-tesla-weights": () => app("TESLA_EYES_OFF.weight") === constOf(MARKET, "C_WEIGHT") ? [] : [`TESLA_EYES_OFF.weight ${app("TESLA_EYES_OFF.weight")}, the fit's C_WEIGHT ${constOf(MARKET, "C_WEIGHT")}`],

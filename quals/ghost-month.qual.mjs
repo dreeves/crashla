@@ -144,6 +144,25 @@ out = {
     'fineRows': rows_of(slurp.ghost_vmt_csv(fine, '2031-01', '2031-02', analysis(fine, '2031-01'))),
     'pendingRows': rows_of(slurp.ghost_vmt_csv(fine, '2031-01', '2031-02', analysis(fine, '2031-01', [('Zoox', '2031-01')]))),
 }
+# An observation can arrive before NHTSA's next release. The date of the
+# observation matters even if the table was copied in a later month.
+def projection_stop(observed, ca_month):
+    from unittest.mock import patch
+    import datetime, pathlib, tempfile
+    with tempfile.TemporaryDirectory() as directory:
+        root = pathlib.Path(directory)
+        (root / 'waymo-ca.csv').write_text('month,total\n' + ca_month + ',1\n')
+        table = (root / 'camera.tsv', datetime.date(2031, 3, 2), '', [(datetime.date.fromisoformat(observed), {})])
+        with patch.object(slurp, 'newest_camera_table', return_value=table), patch.object(slurp, 'DATA_DIR', root), patch.object(slurp, 'read_vmt_master', return_value=fine):
+            try:
+                slurp.check_projection_month()
+            except AssertionError as e:
+                return str(e)
+            return ''
+out['cameraAhead'] = projection_stop('2031-03-01', '2031-01')
+out['filingAhead'] = projection_stop('2031-02-28', '2031-03')
+out['lateCopy'] = projection_stop('2031-02-28', '2031-01')
+slurp.check_projection_month()
 try:
     slurp.ghost_vmt_csv(fine, '2031-01', '2031-02', analysis(fine, '2031-01') | {('Waymo', '2031-02')})
     out['aheadAnalysis'] = ''
@@ -157,6 +176,10 @@ assert.equal(run.status, 0,
 Expectata: it exists and runs.
 Resultata: exit ${run.status}; stderr ${run.stderr.slice(-1500)}.`);
 const guards = JSON.parse(run.stdout);
+assert.ok(guards.cameraAhead.includes("2031-03") && guards.filingAhead.includes("2031-03") && guards.lateCopy === "",
+  `Replicata: leave projections through February and save a March camera observation, a March CPUC mileage filing, or a February observation copied in March.
+Expectata: the first two require a March projection. The February observation leaves February current.
+Resultata: ${JSON.stringify([guards.cameraAhead, guards.filingAhead, guards.lateCopy])}.`);
 if (guards.real !== segment("/* GHOST_VMT_CSV_START */", "/* GHOST_VMT_CSV_END */"))
   problems.push("slurp.ghost_vmt_csv on the real master differs from data/vmt.js's ghost segment");
 if (!/2031-02/.test(guards.none)) problems.push(`no rows after the data-through month: slurp ${guards.none ? `stopped with ${JSON.stringify(guards.none.slice(0, 120))}` : "passed"}, want a stop naming 2031-02`);
