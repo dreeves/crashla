@@ -4377,7 +4377,8 @@ const FLEET_HISTORY = {
       // https://txmccs.txdmv.gov/truckstop/companies/81edcff1-8a6e-4ed0-be1f-60668515e223/automated-motor-vehicles
       // https://x.com/WorldlyReviewer/status/2131058057215926534
       // TODO: Give the Dec 2 no-monitor pace, its conditional car-equivalents, and the Dec 10 Texas authorizations and reported Florida titles. The daily active count is unknown.
-      detail: `Virgula cursum diei 2 Decembris fixum tenet: ${fmtWhole(TESLA_COUNTER_PACE)} milia passuum in dies. Si haec sine custode acta sunt, ${fmtWhole(TESLA_COUNTER_CARS.best)} autocineta, si singula ${TESLA_MILES_PER_CAR_DAY} milia passuum in dies pergunt, aut ${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)}, si ${TESLA_MILES_PER_CAR_DAY_RANGE.join("–")}.\nDie 10 Decembris Texas 1,958 autocineta Tesla probaverat. In Florida 589 titulos esse Robotaxi Log rettulit. Quot autocineta illo die cucurrerint nescimus.`},
+      //detail: `Virgula cursum diei 2 Decembris fixum tenet: ${fmtWhole(TESLA_COUNTER_PACE)} milia passuum in dies. Si haec sine custode acta sunt, ${fmtWhole(TESLA_COUNTER_CARS.best)} autocineta, si singula ${TESLA_MILES_PER_CAR_DAY} milia passuum in dies pergunt, aut ${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)}, si ${TESLA_MILES_PER_CAR_DAY_RANGE.join("–")}.\nDie 10 Decembris Texas 1,958 autocineta Tesla probaverat. In Florida 589 titulos esse Robotaxi Log rettulit. Quot autocineta illo die cucurrerint nescimus.`},
+      detail: ``},
   ],
   Waymo: [
     {month: "2025-05", best: 1500, lo: 1300, hi: 1700},
@@ -4698,7 +4699,8 @@ function growthMetricSpec(key) {
       // DONE (open question 32): the note names only the all-HW4 scenario as car-equivalents, but Tesla's robotaxi line counts them too (miles a day / TESLA_MILES_PER_CAR_DAY at every point from Sep 2025; only June 2025's 12, the launch fleet, is a car count); and it says "per day day". fleet-timeseries.qual requires the note to state the figure (${TESLA_MILES_PER_CAR_DAY}).
       note: `For number of vehicles, the scenario where all HW4 Teslas with "Full Self-Driving" become unsupervised is, perhaps confusingly, counting "car equivalents": ADS miles per car-day divided by ${TESLA_MILES_PER_CAR_DAY}, our assumed miles per car-day. Waymo and Zoox count actual number of vehicles. This is an attempt to be more apples-to-apples since a private Tesla that takes one short trip a month shouldn't count for as much as a full-time robotaxi.` +
         // TODO: The December whisker holds Tesla's Dec 2 counter pace fixed and varies daily miles per car. The shaded band covers the full month.
-        ` Virgula Tesla (${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)}) cursum diei 2 Decembris 2026 fixum tenet et milia passuum cuiusque autocineti in dies variat. Umbra totum mensem complectitur.`,
+        //` Virgula Tesla (${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)}) cursum diei 2 Decembris 2026 fixum tenet et milia passuum cuiusque autocineti in dies variat. Umbra totum mensem complectitur.`,
+        ``,
       lanes: () => trajectoryLanes(fleetForecastCurves(), h => FLEET_HISTORY[h], FLEET_TS_END_MONTH)},
     rides: {label: "Rides (cumulative)", yLabel: "Cumulative rides", valueLabel: "Rides", fmt: fmtWhole,
       tipAt: wholeAtSigFigs,

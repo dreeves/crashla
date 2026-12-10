@@ -2278,7 +2278,7 @@ def check_projection_month():
     with (DATA_DIR / "waymo-ca.csv").open() as f:
         cpuc_month = max(row["month"] for row in csv.DictReader(f))
     latest = max(parse_vmt_months(read_vmt_master()))
-    # TODO: Explain which observed month needs full-month VMT rows with ranges.
+    # Explain which observed month needs full-month VMT rows with ranges.
     must(latest >= max(camera_month, cpuc_month),
          "Iam adsunt observationes mensis recentioris. Adde aestimationes "
          "miliariorum totius mensis cum finibus incertitudinis, deinde "
