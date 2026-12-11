@@ -2278,8 +2278,9 @@ def check_projection_month():
     with (DATA_DIR / "waymo-ca.csv").open() as f:
         cpuc_month = max(row["month"] for row in csv.DictReader(f))
     latest = max(parse_vmt_months(read_vmt_master()))
-    # Explain which observed month needs full-month VMT rows with ranges.
     must(latest >= max(camera_month, cpuc_month),
+         # English: Observations are available for a newer month. Add full-month mileage estimates with uncertainty bounds,
+         # then rerun data/slurp.py (data/README.md, Each NHTSA release, step 4)
          "Iam adsunt observationes mensis recentioris. Adde aestimationes "
          "miliariorum totius mensis cum finibus incertitudinis, deinde "
          "data/slurp.py iterum exsequere (data/README.md, Each NHTSA release, step 4)",

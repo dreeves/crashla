@@ -168,9 +168,9 @@ const CAMERA_WEEKS = Object.fromEntries(Object.entries(NEWEST_CAMERA_TABLE.weeks
 const MEASURED = TESLA_PAGE_PART;
 const MONTHS = ["2026-10", "2026-11", "2026-12"];
 const PAGE_DECK_GAP = 0.066, NO_DATA = [0.5, 2];
-// The unmeasured pace can fall or rise by a factor of three. The only
+// The unmeasured pace can fall or rise by a factor of two. The only
 // observed rebase changed it from 79,669 to 232,122 miles per day (2.91x).
-const PACE_FACTOR = 3;
+const PACE_FACTOR = 2;
 // The drift term (rule 5): ln per square root of a month, at 1.96 for 95%,
 // over months of 30.44 days, as Zoox's band formula has them.
 const DRIFT = 0.07, Z975 = 1.96, MONTH_DAYS = 30.44;

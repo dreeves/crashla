@@ -4373,10 +4373,11 @@ const FLEET_HISTORY = {
     {month: "2026-09", best: 186, lo: 132, hi: 294},
     {month: "2026-10", best: 441, lo: 307, hi: 709},
     {month: "2026-11", best: 1011, lo: 542, hi: 1622},
-    {month: "2026-12", best: 1297, lo: 422, hi: 4156, paceRange: TESLA_COUNTER_CARS,
+    {month: "2026-12", best: 1297, lo: 601, hi: 2938, paceRange: TESLA_COUNTER_CARS,
       // https://txmccs.txdmv.gov/truckstop/companies/81edcff1-8a6e-4ed0-be1f-60668515e223/automated-motor-vehicles
       // https://x.com/WorldlyReviewer/status/2131058057215926534
-      // TODO: Give the Dec 2 no-monitor pace, its conditional car-equivalents, and the Dec 10 Texas authorizations and reported Florida titles. The daily active count is unknown.
+      // Blah blah about how to estimate Tesla's fleet size:
+      // Astra's hideous translation of the Latin below: `The whisker holds Tesla's December 2 counter rate fixed at ${fmtWhole(TESLA_COUNTER_PACE)} miles per day. If those miles were driven without a safety monitor, that pace would take about ${fmtWhole(TESLA_COUNTER_CARS.best)} cars averaging ${TESLA_MILES_PER_CAR_DAY} miles per car per day, or ${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)} cars at ${TESLA_MILES_PER_CAR_DAY_RANGE.join("–")} miles per car per day.\nBy December 10, Texas had authorized 1,958 Tesla vehicles. Robotaxi Log reported 589 vehicle titles in Florida. How many cars drove that day is unknown.`
       //detail: `Virgula cursum diei 2 Decembris fixum tenet: ${fmtWhole(TESLA_COUNTER_PACE)} milia passuum in dies. Si haec sine custode acta sunt, ${fmtWhole(TESLA_COUNTER_CARS.best)} autocineta, si singula ${TESLA_MILES_PER_CAR_DAY} milia passuum in dies pergunt, aut ${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)}, si ${TESLA_MILES_PER_CAR_DAY_RANGE.join("–")}.\nDie 10 Decembris Texas 1,958 autocineta Tesla probaverat. In Florida 589 titulos esse Robotaxi Log rettulit. Quot autocineta illo die cucurrerint nescimus.`},
       detail: ``},
   ],
@@ -4483,7 +4484,7 @@ const RIDES_HISTORY = {
     {month: "2026-09", best: 684000, lo: 483000, hi: 1059000},
     {month: "2026-10", best: 1081000, lo: 737000, hi: 1728000},
     {month: "2026-11", best: 1962000, lo: 1125000, hi: 3209000},
-    {month: "2026-12", best: 3130000, lo: 1423000, hi: 7795000},
+    {month: "2026-12", best: 3130000, lo: 1560000, hi: 6340000},
   ],
   // Waymo pinned to published cumulative milestones (rides-provenance.qual):
   // 10M paid trips May 20 2025 (CNBC/Google I/O), ~20M lifetime end-2025
@@ -4698,7 +4699,8 @@ function growthMetricSpec(key) {
       // "Yes, in Latin", 2026-11-02).
       // DONE (open question 32): the note names only the all-HW4 scenario as car-equivalents, but Tesla's robotaxi line counts them too (miles a day / TESLA_MILES_PER_CAR_DAY at every point from Sep 2025; only June 2025's 12, the launch fleet, is a car count); and it says "per day day". fleet-timeseries.qual requires the note to state the figure (${TESLA_MILES_PER_CAR_DAY}).
       note: `For number of vehicles, the scenario where all HW4 Teslas with "Full Self-Driving" become unsupervised is, perhaps confusingly, counting "car equivalents": ADS miles per car-day divided by ${TESLA_MILES_PER_CAR_DAY}, our assumed miles per car-day. Waymo and Zoox count actual number of vehicles. This is an attempt to be more apples-to-apples since a private Tesla that takes one short trip a month shouldn't count for as much as a full-time robotaxi.` +
-        // TODO: The December whisker holds Tesla's Dec 2 counter pace fixed and varies daily miles per car. The shaded band covers the full month.
+        // Blah blah about estimating Tesla's fleet size:
+        // Astra's hideous translation of the Latin below: ` Tesla's whisker (${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)} cars) holds the December 2, 2026 counter rate fixed and varies the daily miles per car. The shaded band shows the range for the full month's average fleet size.`
         //` Virgula Tesla (${fmtWhole(TESLA_COUNTER_CARS.lo)}–${fmtWhole(TESLA_COUNTER_CARS.hi)}) cursum diei 2 Decembris 2026 fixum tenet et milia passuum cuiusque autocineti in dies variat. Umbra totum mensem complectitur.`,
         ``,
       lanes: () => trajectoryLanes(fleetForecastCurves(), h => FLEET_HISTORY[h], FLEET_TS_END_MONTH)},
@@ -6816,8 +6818,8 @@ const ASSUMPTIONS = [
   {id: "tesla-camera-drift", group: "tesla", values: {z: 1.96, drift: 0.07, mid: "2026-10-05", fDay: "2026-10-19", lDay: "2026-12-02", fLo: 0.74, fHi: 1.35, lLo: 0.71, lHi: 1.41, noLo: 0.5, noHi: 2},
     text: v => `Each such day's range then widens for drift since those weeks, in Robotaxi Tracker's Cybercab detector, its cameras or the ratio itself: ${v.z} × ${v.drift} on a log scale times the square root of the day's distance in months from the weeks' middle (the start of ${fmtDay(v.mid)}), combined with the first part as independent errors. That gives ${v.fLo.toFixed(2)} to ${v.fHi.toFixed(2)} times on ${fmtDay(v.fDay)} and ${v.lLo.toFixed(2)} to ${v.lHi.toFixed(2)} times on ${fmtDay(v.lDay)}. The ${v.drift} is the drift allowance of Zoox's ranges (below), an assumed number with no data behind it. Any day of the split after the last complete camera week uses that week's pace, with a range of ${v.noLo} to ${v.noHi} times its miles.`,
     where: [["quals/tesla-camera-miles.qual.mjs", "DRIFT, Z975, MONTH_DAYS, NO_DATA"]]},
-  {id: "tesla-counter-projection", group: "tesla", values: {covered: 369504, pace: TESLA_COUNTER_PACE, factor: 3},
-    text: v => `The split of the miles between Tesla's two counter updates assigns ${fmtWhole(v.covered)} no-monitor miles to December through 1 pm Austin time on Dec 2. For the remaining 29 days and 11 hours, the central holds the pace of ${fmtWhole(v.pace)} miles a day used by [Tesla's counter](https://www.tesla.com/robotaxi/safety) after the reset. Each later tick uses that same pace. Most of the uncertainty in December comes from those remaining weeks. Their pace could range from one third to ${v.factor} times the published pace. The counter's two published paces differed by a factor of 2.91. One reset gives little evidence about how wide the range should be.`,
+  {id: "tesla-counter-projection", group: "tesla", values: {covered: 369504, pace: TESLA_COUNTER_PACE, factor: 2},
+    text: v => `The split of the miles between Tesla's two counter updates assigns ${fmtWhole(v.covered)} no-monitor miles to December through 1 pm Austin time on Dec 2. For the remaining 29 days and 11 hours, the central holds the pace of ${fmtWhole(v.pace)} miles a day used by [Tesla's counter](https://www.tesla.com/robotaxi/safety) after the reset. Each later tick uses that same pace. Most of the uncertainty in December comes from those remaining weeks. Their pace could range from ${1 / v.factor} to ${v.factor} times the published pace. The counter's two published paces differed by a factor of 2.91. One reset gives little evidence about how wide the range should be.`,
     covers: {Tesla: ["2026-12", "2026-12"], TeslaNoMonitor: ["2026-12", "2026-12"]},
     where: [["quals/tesla-camera-miles.qual.mjs", "COUNTER, PACE_FACTOR"], ["data/vmt.csv", "teslanomonitor 2026-12 – 2026-12"], ["data/README.md", "Ghost months"]]},
   {id: "tesla-oct-nov-ranges", group: "tesla", values: {gap: 0.066, months: {"2026-10": [2304000, 2600000], "2026-11": [5285000, 5531000]}},

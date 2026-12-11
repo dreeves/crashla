@@ -1007,7 +1007,7 @@ changes; `quals/fleet-forecast.qual.mjs`'s flat-hold check re-derives them
 from `data/vmt.csv` and goes red until they match (since 2026-11-03).
 
 The December 2026 Tesla fleet point is 1,297 car-equivalents on a typical
-day of the full month, with a range of 422–4,156 from both mileage and
+day of the full month, with a range of 601–2,938 from both mileage and
 utilization uncertainty. Its capped whisker uses the Dec 2 counter pace. At
 232,122 no-monitor miles a day, 180 miles per active car-day gives about
 1,290 cars. At 120–250 miles per car-day, 929–1,934 whole cars are consistent
@@ -1202,16 +1202,21 @@ ledger, 2026-10-27 (later)):
   Any days in that split beyond the table’s last whole week take the last
   complete week’s camera rate, with its half-to-double range.
 
-  The estimated pace after the reset can vary from one third to three times
-  the central. This is a judgment band. The two published paces differ by
-  2.91×, and holding the old pace for November would have given 2.39M
-  miles against the counter split's 5.43M. One reset cannot calibrate a
-  95% interval. Only the extrapolated miles take this factor. The portion
+  The average pace over the remaining days can range from half to twice
+  the Dec 2 pace. For comparison, take the latest complete week in
+  [Tesla's mileage series](https://www.tesla.com/robotaxi/safety) as of
+  1 pm on the 2nd of each month and spread each week's miles evenly over
+  its days. From May through September 2026, the rest of the month
+  averaged 1.48–1.75 times that week's pace. All five months saw growth.
+  In March and April the rest of the month averaged more than four times
+  the starting week's pace, from much lower mileage.
+  The range is a judgment about December. Its probability coverage is
+  unknown. Only the extrapolated miles take this factor. The portion
   through the reset keeps its split and scope uncertainty. Under the
   all-modes reading, the extrapolated no-monitor pace also deducts the
   assumed 33,000 monitor-aboard miles per month at their daily rate.
-  December then gives 7,207,000 [2,463,000, 20,917,000] no-monitor miles
-  and 7,240,000 [2,475,000, 21,555,000] all-mode miles. Both rows are
+  December then gives 7,207,000 [3,598,000, 14,079,000] no-monitor miles
+  and 7,240,000 [3,614,000, 14,718,000] all-mode miles. Both rows are
   full-month projections.
 
   What the rule assumes: that the counter's base is right (no range

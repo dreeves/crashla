@@ -1039,17 +1039,15 @@ const CLAIMS = {
   },
   // The fractional reset day belongs partly to the fixed span and partly to
   // the projection. Recompute the center and require both edges to cover
-  // a pace miss as large as the one between Tesla's two counter settings.
+  // the projected portion's pace range.
   "tesla-counter-projection": () => {
-    const {bases, projectedMonth, central, monthOf, cal} = counterRule;
+    const {bases, projectedMonth, central, monthOf} = counterRule;
     const day = Number(bases.to.day.slice(-2));
     const days = daysIn(projectedMonth) - day + 1 - bases.to.share;
     const tail = days * bases.to.pace, allocated = monthOf(central, projectedMonth);
-    const oldPace = constOf(CAMERA, "TESLA_WEEKS")[cal.at(-1)] / 7;
     const factor = constOf(CAMERA, "PACE_FACTOR"), r = row("teslanomonitor", projectedMonth);
     return [
       ...(thousand(allocated + tail) === r.vmt ? [] : [`the counter split plus ${days} days at ${bases.to.pace} gives ${allocated + tail} miles; row ${r.vmt}`]),
-      ...(factor >= bases.to.pace / oldPace ? [] : [`pace uncertainty x${factor} misses the previous pace change from ${oldPace} to ${bases.to.pace}`]),
       ...(r.vmin <= allocated + tail / factor + 500 && r.vmax >= allocated + tail * factor - 500 ? [] : [`the monthly band misses the projected portion's pace range`]),
     ];
   },

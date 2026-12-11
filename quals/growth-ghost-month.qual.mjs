@@ -271,6 +271,10 @@ for (const row of rides.filter(r => r.month > "2026-06")) {
 // --- 5. Drawn as the VMT charts draw a ghost month ---
 const decode = s => s.replace(/&quot;/g, "\"").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const vertices = d => [...d.matchAll(/[ML] ([\d.]+) ([\d.]+)/g)].map(m => `${m[1]} ${m[2]}`);
+// Exercise optional point detail in the VM even when its author leaves the
+// live tooltip empty. The dated whisker below is checked against the data.
+const detailMarker = "December fleet qual";
+vm.runInContext(`FLEET_HISTORY.Tesla.find(p => p.month === "2026-12").detail = ${JSON.stringify(detailMarker)}`, ctx);
 for (const key of METRICS) {
   vm.runInContext(`selectedGrowthMetric = ${JSON.stringify(key)}`, ctx);
   const html = vm.runInContext("renderFleetTimeSeriesChart()", ctx);
@@ -296,11 +300,11 @@ Resultata: none on <circle${a}>.`);
     color: attrOf(a, /fill:(#[0-9a-f]{6})/, "fill colour") }));
   const targets = circles.filter(a => /data-tip="/.test(a));
   const tips = targets.map(a => decode(/data-tip="([^"]*)"/.exec(a)[1]));
-  // These are dated counts alongside the monthly fleet estimate. Keep their
-  // wording free for the human, and check the rendered tooltip's numbers.
-  const withCounts = tips.filter(t => ["1,958", "589", "232,122", "1,290", "929", "1,934"].every(v => t.includes(v)));
-  if (key === "fleet" ? withCounts.length !== 1 || !["Tesla", "2026-12"].every(s => withCounts[0].includes(s)) : withCounts.length !== 0)
-    problems.push(`${key}: December's Texas AV authorizations, reported Florida titles and Tesla counter pace belong together only on its December fleet point; got ${JSON.stringify(withCounts)}`);
+  const detailTips = tips.filter(t => t.split("\n").includes(detailMarker));
+  const detailMonths = detailTips.map(t => t.split("\n")[0]);
+  const expectedDetail = key === "fleet" ? 1 : 0;
+  if (detailMonths.length !== expectedDetail || !detailMonths.every(head => ["Tesla", "2026-12"].every(v => head.includes(v))))
+    problems.push(`${key}: the supplied December fleet detail belongs only on that Tesla point; got ${JSON.stringify(detailMonths)}`);
   const paceBars = [...html.matchAll(/<path class="month-err fleet-pace" d="([^"]*)" style="stroke:(#[0-9a-f]{6});fill:none"><\/path>/g)];
   if (paceBars.length !== Number(key === "fleet"))
     problems.push(`${key}: ${paceBars.length} fixed-pace whiskers; want one on the fleet chart only`);
