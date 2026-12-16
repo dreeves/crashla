@@ -110,33 +110,75 @@ reportID,rater,faultfrac,reasoning,instrument,case
 13781-17191,1,1,AV drove at 2 mph into a stationary chain across the exit; easy to see and stop,4f1da2f93459,456cbe915b1c
 13781-17191,2,1,AV drove slowly into a stationary chain across the lot exit in daylight,4f1da2f93459,456cbe915b1c
 13781-17191,3,1,AV drove at low speed into a stationary chain across the lot exit,4f1da2f93459,456cbe915b1c
-13781-17193,1,0,AV parked and unoccupied; pickup reversed out of its spot into AV's front,4f1da2f93459,64867723076e
-13781-17193,2,0,AV parked and empty; pickup backed into it with no chance to react,4f1da2f93459,64867723076e
-13781-17193,3,0,AV parked and unoccupied; pickup backed into it with no chance to react,4f1da2f93459,64867723076e
-13781-17203,1,0,AV was stopped at the stop sign; an SUV hit by a third car was knocked into it,4f1da2f93459,b8ca90db779e
-13781-17203,2,0,"AV stopped at stop sign; SUV shoved into it by another crash, no time to react",4f1da2f93459,b8ca90db779e
-13781-17203,3,0,Stopped AV struck by SUV pushed into it by another vehicle's collision,4f1da2f93459,b8ca90db779e
-13781-17299,1,0,"AV stopped in traffic; truck stopped behind it, then crept forward into its rear",4f1da2f93459,b7157a31374e
-13781-17299,2,0,AV stopped in traffic; pickup behind crept forward into it; no room to react,4f1da2f93459,b7157a31374e
-13781-17299,3,0,"AV stopped in traffic; truck behind crept forward into it, no way to avoid",4f1da2f93459,b7157a31374e
-13781-17300,1,0.05,AV slowed to yield to crosswalk pedestrians mid-turn; following SUV hit its rear,4f1da2f93459,adea513f73dc
-13781-17300,2,0.1,AV properly slowed for crosswalk pedestrians mid-turn; following SUV rear-ended,4f1da2f93459,adea513f73dc
-13781-17300,3,0,AV properly slowed for crosswalk pedestrians mid-turn; following SUV rear-ended,4f1da2f93459,adea513f73dc
-13781-17301,1,1,AV drove at low speed into a stationary chain blocking the lot entrance,4f1da2f93459,19340ceb2751
-13781-17301,2,1,AV drove at low speed into a stationary chain blocking the lot entrance,4f1da2f93459,19340ceb2751
-13781-17301,3,1,AV drove at low speed into a stationary chain blocking the lot entrance,4f1da2f93459,19340ceb2751
-13781-17302,1,1,"AV turning into alley drove into a stationary, visible fence",4f1da2f93459,d879f5e97a47
-13781-17302,2,1,"AV clipped a stationary, plainly visible fence while turning into an alley",4f1da2f93459,d879f5e97a47
-13781-17302,3,1,"AV drove into a stationary, visible fence while turning into an alley",4f1da2f93459,d879f5e97a47
-13781-17303,1,0.1,"SUV left stop sign into AV's path; AV had right of way, nearly clear when hit",4f1da2f93459,35ae8a5a2bb5
-13781-17303,2,0.15,SUV ran stop sign into AV with right of way; AV braking kept its rear in path,4f1da2f93459,35ae8a5a2bb5
-13781-17303,3,0.15,SUV left stop sign into AV with right of way; AV braking instead of clearing,4f1da2f93459,35ae8a5a2bb5
-13781-17304,1,1,"AV turned into a stationary, visible metal gate in a parking lot at low speed",4f1da2f93459,6671ad6cc836
-13781-17304,2,1,"AV turned into a stationary, visible metal gate at low speed in a parking lot",4f1da2f93459,6671ad6cc836
-13781-17304,3,1,"AV clipped a stationary, visible metal gate while turning at low speed",4f1da2f93459,6671ad6cc836
-13781-17305,1,0,AV was stopped; other car reversed into its side with no sign of avoidable cue,4f1da2f93459,0ebe42808de9
-13781-17305,2,0.1,"AV stopped in lot, hit by reversing car; little chance to avoid beyond a honk",4f1da2f93459,0ebe42808de9
-13781-17305,3,0.1,"Stopped AV hit by a reversing car; maybe a honk or a move away, details unclear",4f1da2f93459,0ebe42808de9
+13781-17193,1,0,Parked AV with no riders was backed into by a pickup; no way to react,4f1da2f93459,981aacc0d31d
+13781-17193,2,0,AV was parked and empty; pickup reversed out of its spot into AV's front,4f1da2f93459,981aacc0d31d
+13781-17193,3,0,AV parked and unoccupied; pickup reversed out of its spot into AV's front,4f1da2f93459,981aacc0d31d
+13781-17203,1,0,Stopped AV hit by SUV deflected from a collision between two other vehicles,4f1da2f93459,b644ba716e8b
+13781-17203,2,0,"Stopped AV hit by SUV pushed in from a separate crash; car behind, no escape",4f1da2f93459,b644ba716e8b
+13781-17203,3,0,"AV stopped at stop sign, boxed in, hit by SUV pushed over by another crash",4f1da2f93459,b644ba716e8b
+13781-17299,1,0,AV stopped in traffic; truck behind crept forward into it; no way to avoid,4f1da2f93459,2a273209d36e
+13781-17299,2,0,"AV stopped in traffic; pickup stopped behind it, then crept forward into it",4f1da2f93459,2a273209d36e
+13781-17299,3,0,"AV stopped in traffic; pickup stopped behind it, then crept into its rear",4f1da2f93459,2a273209d36e
+13781-17300,1,0.05,AV slowed for crosswalk pedestrians mid-turn; following SUV rear-ended it,4f1da2f93459,9ad3a14592b9
+13781-17300,2,0,AV properly slowed for crosswalk pedestrians mid-turn; SUV behind rear-ended it,4f1da2f93459,9ad3a14592b9
+13781-17300,3,0.1,AV yielded to crosswalk pedestrians mid-turn; following SUV failed to stop,4f1da2f93459,9ad3a14592b9
+13781-17301,1,1,AV drove at low speed into a stationary chain across a lot entrance,4f1da2f93459,c34f0850a319
+13781-17301,2,1,AV drove slowly into a stationary chain across the lot entrance; easy to stop,4f1da2f93459,c34f0850a319
+13781-17301,3,1,AV drove slowly into a stationary chain across a lot entrance; easy to stop,4f1da2f93459,c34f0850a319
+13781-17302,1,1,AV drove into a stationary fence while slowly turning into an alley,4f1da2f93459,2db973d68105
+13781-17302,2,1,"AV drove into a stationary, visible fence while turning left into an alley",4f1da2f93459,2db973d68105
+13781-17302,3,1,"AV drove into a stationary, visible fence while turning left into an alley",4f1da2f93459,2db973d68105
+13781-17303,1,0.15,SUV left stop sign into AV with right of way; braking may have kept rear exposed,4f1da2f93459,26ab490f2aea
+13781-17303,2,0.15,"SUV ran into AV from stop sign; AV had right of way, nearly clear; braking hurt",4f1da2f93459,26ab490f2aea
+13781-17303,3,0.15,"SUV left stop sign into AV's path; AV had right of way, braked, hit at rear",4f1da2f93459,26ab490f2aea
+13781-17304,1,1,"AV turned into a stationary, visible metal gate at low speed in a parking lot",4f1da2f93459,43383972eae7
+13781-17304,2,1,AV turned into a stationary metal gate at low speed; no other party involved,4f1da2f93459,43383972eae7
+13781-17304,3,1,"AV clipped a stationary, visible metal gate while turning slowly in a lot",4f1da2f93459,43383972eae7
+13781-17305,1,0.1,Stopped AV hit by backing car; small chance a honk or moving away avoids it,4f1da2f93459,92ccc1b1a75a
+13781-17305,2,0.1,Stopped AV hit by backing car in lot; slow backer might be avoided by honking,4f1da2f93459,92ccc1b1a75a
+13781-17305,3,0.1,Stopped AV hit by backing car in lot; slight chance a honk or move avoids it,4f1da2f93459,92ccc1b1a75a
+13781-17393,1,0,"AV stopped in traffic, hit by a car shoved into it in a chain rear-end crash",4f1da2f93459,d27d4a5373be
+13781-17393,2,0,AV stopped in traffic; a chain-reaction rear-end pushed a car into it,4f1da2f93459,d27d4a5373be
+13781-17393,3,0,"AV stopped in traffic; car behind was rear-ended and pushed into it, no recourse",4f1da2f93459,d27d4a5373be
+13781-17421,1,0,"AV near-stopped in traffic; car rear-ended SUV, pushing it into AV's rear",4f1da2f93459,b2c7a4d08719
+13781-17421,2,0,AV slowing normally in traffic; SUV pushed into it by a third car rear-ending it,4f1da2f93459,b2c7a4d08719
+13781-17421,3,0,AV slowing normally in traffic; SUV was rear-ended and shoved into AV,4f1da2f93459,b2c7a4d08719
+13781-17554,1,0.25,Unlit truck ran stop sign; AV slowed mid-crossing instead of clearing it,4f1da2f93459,a2141e56ffa9
+13781-17554,2,0.3,"Unlit truck sped through stop sign; AV slowed mid-intersection, rear clipped",4f1da2f93459,a2141e56ffa9
+13781-17554,3,0.2,Unlit speeding truck ran stop; AV slowed mid-crossing instead of clearing it,4f1da2f93459,a2141e56ffa9
+13781-17641,1,1,AV drove slowly into a visible stationary chain across the lot path,4f1da2f93459,de6a005130ff
+13781-17641,2,1,AV drove into a fixed chain at walking speed in a parking lot; easily avoidable,4f1da2f93459,de6a005130ff
+13781-17641,3,1,AV drove at 3 mph into a stationary chain across lot path; easily avoidable,4f1da2f93459,de6a005130ff
+13781-17779,1,0.05,"Stopped AV rear-ended while yielding; creep-then-stop is normal, not flagrant",4f1da2f93459,218495579319
+13781-17779,2,0.1,"AV stopped to yield, rear-ended; creep-then-stop only mildly ambiguous",4f1da2f93459,218495579319
+13781-17779,3,0.05,AV stopped to yield after a normal creep; following pickup failed to stop,4f1da2f93459,218495579319
+13781-17781,1,0.05,AV properly slowed for crosswalk pedestrian mid-turn; following truck rear-ended,4f1da2f93459,3c4733bc18ff
+13781-17781,2,0.1,AV slowed to yield to pedestrian in crosswalk; truck behind rear-ended it,4f1da2f93459,3c4733bc18ff
+13781-17781,3,0.05,AV properly yielded to crosswalk pedestrian mid-turn; follower failed to stop,4f1da2f93459,3c4733bc18ff
+13781-17782,1,0.15,Chair hidden under lead SUV emerged at 45 mph at night; little time to react,4f1da2f93459,3ba1c2bc0ebc
+13781-17782,2,0.15,Chair hidden under lead SUV emerged at 45 mph at night; little time to react,4f1da2f93459,3ba1c2bc0ebc
+13781-17782,3,0.15,Chair hidden by lead SUV shot out from under it; little chance to see or evade,4f1da2f93459,3ba1c2bc0ebc
+13781-17783,1,1,"AV cut a parking-lot right turn too tight; rear wheel hit a fixed, visible curb",4f1da2f93459,192c2006fa7e
+13781-17783,2,1,"AV cut a right turn too tight and its rear wheel hit a fixed, visible curb",4f1da2f93459,192c2006fa7e
+13781-17783,3,1,AV clipped a visible fixed curb on a slow parking lot turn; nothing forced it,4f1da2f93459,192c2006fa7e
+13781-17784,1,0.1,AV nearly stopped in right-turn lane after green; follower rear-ended it,4f1da2f93459,4f4793933ab3
+13781-17784,2,0.1,AV nearly stopped in right-turn lane after green; truck behind failed to stop,4f1da2f93459,4f4793933ab3
+13781-17784,3,0.15,AV slowed to near-stop in right turn on green; follower rear-ended it,4f1da2f93459,4f4793933ab3
+13781-17785,1,0.5,AV chose to reverse on street by a driveway; backing SUV was likely visible,4f1da2f93459,41f34b02a0f4
+13781-17785,2,0.6,AV reversed on a street toward a driveway as a lit SUV backed out; avoidable,4f1da2f93459,41f34b02a0f4
+13781-17785,3,0.65,AV chose to reverse on street into a driveway exit; SUV backing was visible,4f1da2f93459,41f34b02a0f4
+13781-17786,1,0,AV stopped in traffic; bus from behind clipped it while squeezing past on left,4f1da2f93459,e8220c6d435d
+13781-17786,2,0,AV stopped in traffic; bus behind swung its left turn around AV and clipped it,4f1da2f93459,e8220c6d435d
+13781-17786,3,0,AV stopped in traffic; bus misjudged clearance passing on left during its turn,4f1da2f93459,e8220c6d435d
+13781-17787,1,0,AV stopped in traffic; truck stopped behind it moved forward into its rear,4f1da2f93459,8f167e5c96ad
+13781-17787,2,0,AV stopped in traffic; truck stopped behind it crept forward into its rear,4f1da2f93459,8f167e5c96ad
+13781-17787,3,0,AV stopped in traffic; truck stopped behind it crept forward into its rear,4f1da2f93459,8f167e5c96ad
+13781-17788,1,0.05,AV slowing normally to yield on left turn; rear-ended by following car,4f1da2f93459,dcfb51feb680
+13781-17788,2,0.05,AV slowing normally to yield on left turn; following car rear-ended it,4f1da2f93459,dcfb51feb680
+13781-17788,3,0.05,AV slowed normally to yield before left turn; following car failed to stop,4f1da2f93459,dcfb51feb680
+13781-17789,1,0.25,"Stopped AV hit by turning semi; its signal hinted at wide turn, little room",4f1da2f93459,598580db7117
+13781-17789,2,0.15,AV stopped at red; truck signaling right merged into it; little room to escape,4f1da2f93459,598580db7117
+13781-17789,3,0.1,AV stopped at red; semi swung right into it from left lane; AV tried to evade,4f1da2f93459,598580db7117
 30270-1501,1,0.1,AV stopped in aisle; car backed into it; only a honk or repositioning might help,4f1da2f93459,601a6c7f7593
 30270-1501,2,0.15,"Stopped AV hit by car backing out; waiting behind spots, could have honked/moved",4f1da2f93459,601a6c7f7593
 30270-1501,3,0.1,"Stopped AV hit by car backing out; slow move, expert might honk or pull ahead",4f1da2f93459,601a6c7f7593
@@ -6941,6 +6983,12 @@ reportID,rater,faultfrac,reasoning,instrument,case
 30270-17048,1,0.05,"AV slowing normally for queue; car cut in behind and rear-ended it, no escape",4f1da2f93459,ff379ece9fb6
 30270-17048,2,0.05,AV slowing normally for a queue; car cut in behind it and rear-ended it,4f1da2f93459,ff379ece9fb6
 30270-17048,3,0.05,AV slowing normally for a stopped queue; car cut in behind it and rear-ended it,4f1da2f93459,ff379ece9fb6
+30270-17049,1,0,Parked AV was hit by the car ahead backing up; AV had no room or time to react,4f1da2f93459,f4af24a6a224
+30270-17049,2,0.1,AV parked for pickup; car ahead backed into it slowly; only a honk might help,4f1da2f93459,f4af24a6a224
+30270-17049,3,0.1,Parked AV hit by car reversing from spot ahead; at most a horn might have helped,4f1da2f93459,f4af24a6a224
+30270-17050,1,0.1,"Stopped AV in a queue hit by bus rolling back; little room to escape, maybe honk",4f1da2f93459,63695905ef87
+30270-17050,2,0,Bus rolled back into AV stopped in a traffic queue; AV had no room to escape,4f1da2f93459,63695905ef87
+30270-17050,3,0.1,AV stopped in queue; bus rolled back into it; at most a horn warning could help,4f1da2f93459,63695905ef87
 30270-17062,1,0.1,Stopped AV at curb hit by truck's rear swinging right; little chance to react,4f1da2f93459,23514d3c082c
 30270-17062,2,0.1,"Stopped AV at curb hit by truck veering right; slow event, maybe honk/reverse",4f1da2f93459,23514d3c082c
 30270-17062,3,0.1,Stopped AV at curb hit by truck's rear swinging right; little chance to react,4f1da2f93459,23514d3c082c
@@ -6956,6 +7004,9 @@ reportID,rater,faultfrac,reasoning,instrument,case
 30270-17131,1,0,"AV lawfully stopped at red light, rear-ended by pickup; no way to avoid",4f1da2f93459,1d5851b07913
 30270-17131,2,0,"AV lawfully stopped at red light, rear-ended by pickup; no room to react",4f1da2f93459,1d5851b07913
 30270-17131,3,0,"AV lawfully stopped at red light, rear-ended by pickup; no room to react",4f1da2f93459,1d5851b07913
+30270-17132,1,0.2,Pickup passed and cut across AV's lane; late onramp merge partly foreseeable,4f1da2f93459,d181e5c5202b
+30270-17132,2,0.2,Pickup cut in close across AV lane near onramp; slight chance to anticipate,4f1da2f93459,d181e5c5202b
+30270-17132,3,0.2,Pickup cut in close after passing; near onramp gave slight warning to brake more,4f1da2f93459,d181e5c5202b
 30270-17133,1,0.15,Cat darted in from left at close range; AV braked; little time to react,4f1da2f93459,0ea7b179b40e
 30270-17133,2,0.15,"Cat darted from left into lane; AV braked, little time to stop at 19 mph",4f1da2f93459,0ea7b179b40e
 30270-17133,3,0.15,"Cat darted from left into lane at low speed; timing unforeseeable, little time",4f1da2f93459,0ea7b179b40e
@@ -6974,6 +7025,12 @@ reportID,rater,faultfrac,reasoning,instrument,case
 30270-17139,1,1,AV turned into a visible stationary parking bollard at low speed,4f1da2f93459,178e9c44109e
 30270-17139,2,1,"AV turned left at low speed into a stationary, visible parking bollard",4f1da2f93459,178e9c44109e
 30270-17139,3,1,AV turned left slowly and swung its right side into a visible fixed bollard,4f1da2f93459,178e9c44109e
+30270-17140,1,0.15,Car stopped in right-turn lane pulled into AV's lane late; AV had green,4f1da2f93459,273d3104940c
+30270-17140,2,0.1,"Car stopped on red pulled into AV's lane late; AV had green, braked and swerved",4f1da2f93459,273d3104940c
+30270-17140,3,0.15,Right-turner pulled out into AV's green-light lane; AV braked and swerved,4f1da2f93459,273d3104940c
+30270-17141,1,0,AV legally parked at curb; telehandler reversed across street into it,4f1da2f93459,e2385d593e66
+30270-17141,2,0,Legally parked AV struck by telehandler reversing across street; no way to avoid,4f1da2f93459,e2385d593e66
+30270-17141,3,0,AV legally parked at curb; telehandler reversed across street into it.,4f1da2f93459,e2385d593e66
 30270-17153,1,0.35,"Dog walked in, stopped in lane at night; AV at 60 mph had little time to stop",4f1da2f93459,c85605e70755
 30270-17153,2,0.4,Dog stopped in lane at night; AV saw it but hit at ~60 mph; swerve was possible,4f1da2f93459,c85605e70755
 30270-17153,3,0.4,Dog stood in lane at night; AV hit it near 60 mph; expert might brake or swerve,4f1da2f93459,c85605e70755
@@ -6983,15 +7040,450 @@ reportID,rater,faultfrac,reasoning,instrument,case
 30270-17162,1,0.1,Stopped AV hit by passing truck; in-lane pickup on narrow street invited squeeze,4f1da2f93459,f780569971ef
 30270-17162,2,0.1,AV stopped in-lane for pickup on narrow street; passing truck's trailer hit it,4f1da2f93459,f780569971ef
 30270-17162,3,0.1,Stopped AV clipped by passing truck; only fault is pickup stop on narrow street,4f1da2f93459,f780569971ef
+30270-17165,1,0.05,AV stopped yielding to pedestrians; bus passing on left swung into it,4f1da2f93459,711182359111
+30270-17165,2,0.05,AV stopped legitimately for pedestrians; bus misjudged clearance passing it,4f1da2f93459,711182359111
+30270-17165,3,0.05,Stopped AV with hazards was sideswiped by a bus passing on its left,4f1da2f93459,711182359111
+30270-17166,1,0.25,"SUV reversed into AV; AV saw it coming but just stopped, no honk or back-off",4f1da2f93459,a4c1e8c417f3
+30270-17166,2,0.2,"SUV backed into stopped AV; it was visible, so AV could have honked or reversed",4f1da2f93459,a4c1e8c417f3
+30270-17166,3,0.25,SUV reversed a distance into stopped AV; expert might honk or back away in time,4f1da2f93459,a4c1e8c417f3
 30270-17167,1,0.1,AV stopped in queue at red light; passenger opened door into passing scooter.,4f1da2f93459,f92fbc0db584
 30270-17167,2,0.1,"AV stopped in queue, not a drop-off; passenger opened door into scooter",4f1da2f93459,f92fbc0db584
 30270-17167,3,0.1,AV stopped in traffic queue; a passenger opened the door into a passing scooter,4f1da2f93459,f92fbc0db584
 30270-17169,1,0.1,SUV pulled out of a parking space into the side of an AV that had mostly passed,4f1da2f93459,b987d8791644
 30270-17169,2,0.1,SUV pulled out of parking into AV's rear side after AV had mostly passed,4f1da2f93459,b987d8791644
 30270-17169,3,0.1,"SUV pulled from curb into AV's rear side; AV mostly past, little chance to react",4f1da2f93459,b987d8791644
+30270-17171,1,0,AV legally parked and stationary; SUV reversed into it while parallel parking,4f1da2f93459,ec8782cf01f9
+30270-17171,2,0.1,Parked AV hit by SUV reversing to park; at most a horn warning could have helped,4f1da2f93459,ec8782cf01f9
+30270-17171,3,0,Parked AV struck by SUV reversing into space ahead; no room or means to avoid,4f1da2f93459,ec8782cf01f9
+30270-17173,1,0,AV stopped yielding in median; hit by car deflected from others' collision,4f1da2f93459,f6640913d8c4
+30270-17173,2,0,Stopped AV yielding in median was hit by a car knocked into it by another crash,4f1da2f93459,f6640913d8c4
+30270-17173,3,0,"AV stopped in median, yielding; struck by car knocked into it by others' crash",4f1da2f93459,f6640913d8c4
+30270-17174,1,0.05,Stopped AV with hazards; other car misjudged tight gap squeezing past on right,4f1da2f93459,9e6a360b9679
+30270-17174,2,0.05,Stopped AV with hazards clipped by car squeezing past on right by bollards,4f1da2f93459,9e6a360b9679
+30270-17174,3,0.05,"Stopped AV with hazards at dropoff; other car squeezed past bollards, hit it",4f1da2f93459,9e6a360b9679
 30270-17175,1,0.7,Standing water ahead was visible; an expert would slow down or steer around it,4f1da2f93459,1aa2cb9a1bd1
 30270-17175,2,0.75,AV drove into visible standing water at 18 mph; expert would slow or go around,4f1da2f93459,1aa2cb9a1bd1
 30270-17175,3,0.7,AV drove at 18 mph into standing water visible in daylight; could have slowed,4f1da2f93459,1aa2cb9a1bd1
+30270-17181,1,0,AV stopped in queue at red light; U-turning car drove into its rear,4f1da2f93459,e54bc73c9a73
+30270-17181,2,0,AV stopped in red-light queue; U-turning car hit its rear; no room to evade,4f1da2f93459,e54bc73c9a73
+30270-17181,3,0,AV stopped in queue at red light; rear-ended by car finishing a U-turn,4f1da2f93459,e54bc73c9a73
+30270-17184,1,0.1,Car exiting lot crossed a lane into AV's side; AV braked/swerved; little warning,4f1da2f93459,6c3bc3ab71d4
+30270-17184,2,0.15,Car pulled from lot across lane into AV's rear side; timing hard to foresee,4f1da2f93459,6c3bc3ab71d4
+30270-17184,3,0.1,"Car left a lot, crossed a lane into AV's side; AV braked, swerved; little time",4f1da2f93459,6c3bc3ab71d4
+30270-17185,1,0.1,AV pulled right and stopped to yield on narrow street; pickup misjudged the gap,4f1da2f93459,b57326be0f39
+30270-17185,2,0.1,AV stopped yielding on narrow street; pickup misjudged clearance passing it,4f1da2f93459,b57326be0f39
+30270-17185,3,0.1,AV pulled right and stopped to yield; pickup misjudged gap passing it,4f1da2f93459,b57326be0f39
+30270-17197,1,0.4,"AV ran over stationary road debris in daylight; likely low/small, rear tire only",4f1da2f93459,471b7af47738
+30270-17197,2,0.35,AV hit still road debris in daylight right after a turn; visibility unclear,4f1da2f93459,471b7af47738
+30270-17197,3,0.5,"Daylight, low speed, fixed debris; size unknown, only rear tire clipped it",4f1da2f93459,471b7af47738
+30270-17198,1,0.15,Car left stop sign into AV's path as AV entered junction; little warning,4f1da2f93459,80a95725a2e8
+30270-17198,2,0.2,Car pulled out from stop sign across a lane into AV path; brief chance to brake,4f1da2f93459,80a95725a2e8
+30270-17198,3,0.15,"Stopped car pulled out from stop sign into AV's path; little warning, AV braked",4f1da2f93459,80a95725a2e8
+30270-17199,1,0.1,AV stopped in queue; SUV reversed into it; awkward SUV position gave slight cue,4f1da2f93459,4d848d65511b
+30270-17199,2,0.1,"AV stopped; SUV backed into it, though AV halted beside the visible SUV's path",4f1da2f93459,4d848d65511b
+30270-17199,3,0.25,AV pulled up beside an SUV visibly maneuvering at a driveway; SUV backed into it,4f1da2f93459,4d848d65511b
+30270-17200,1,0.15,"SUV pulled out of lot across a lane into AV's path; AV nearly cleared, hit rear",4f1da2f93459,7883483c9205
+30270-17200,2,0.15,"SUV pulled out of lot across a lane into passing AV; hit its rear, little time",4f1da2f93459,7883483c9205
+30270-17200,3,0.15,SUV pulled from lot across a lane into AV's side; AV braked and swerved,4f1da2f93459,7883483c9205
+30270-17223,1,0.75,AV crept forward into turning truck's trailer swing path instead of holding back,4f1da2f93459,03778cf7dc53
+30270-17223,2,0.7,AV crept toward a turning truck; an expert holds back from the trailer swing,4f1da2f93459,03778cf7dc53
+30270-17223,3,0.7,AV crept into a visibly turning truck's trailer path instead of holding back,4f1da2f93459,03778cf7dc53
+30270-17258,1,0.05,"AV slowing normally for stop sign; rear-ended by fast car, little room to evade",4f1da2f93459,342458643f52
+30270-17258,2,0,AV slowing normally for a stop sign was rear-ended; no evasive option,4f1da2f93459,342458643f52
+30270-17258,3,0.05,AV slowing normally for a stop sign was rear-ended; little an expert could do,4f1da2f93459,342458643f52
+30270-17259,1,0.3,"Curb car U-turned across right lane; visible but late, AV just out of a turn",4f1da2f93459,537e321e3bcf
+30270-17259,2,0.25,"Car U-turned from curb across lane into AV; brief warning, hard braking may help",4f1da2f93459,537e321e3bcf
+30270-17259,3,0.3,Curb car U-turned across a full lane into AV; brief but visible warning to brake,4f1da2f93459,537e321e3bcf
+30270-17260,1,0,AV stopped in queue; pickup ahead reversed into it with no room to escape,4f1da2f93459,0708798bad45
+30270-17260,2,0.05,AV stopped in queue; truck ahead reversed into it with little chance to react,4f1da2f93459,0708798bad45
+30270-17260,3,0.1,"AV stopped in queue; truck ahead reversed into it; little room, maybe a horn",4f1da2f93459,0708798bad45
+30270-17265,1,0,AV was stopped at a red light and was rear-ended with no room or time to react,4f1da2f93459,d6746ed04285
+30270-17265,2,0,"AV stopped at red light, rear-ended as light turned green; no chance to react",4f1da2f93459,d6746ed04285
+30270-17265,3,0,"AV stopped at red light, rear-ended as light turned green; no way to avoid",4f1da2f93459,d6746ed04285
+30270-17267,1,0.15,"SUV merged into AV's rear quarter; AV braking, not speeding up, left it exposed",4f1da2f93459,ff47ceb5b1e7
+30270-17267,2,0.15,"SUV merged into AV's rear quarter; braking may have hurt, speeding up might work",4f1da2f93459,ff47ceb5b1e7
+30270-17267,3,0.1,SUV merged from behind into AV's rear quarter; little an expert could do,4f1da2f93459,ff47ceb5b1e7
+30270-17268,1,0,AV stopped legally at red arrow; SUV went on adjacent green and rear-ended it,4f1da2f93459,524a336bab63
+30270-17268,2,0,"AV stopped lawfully at red arrow; SUV behind moved on adjacent green, rear-ended",4f1da2f93459,524a336bab63
+30270-17268,3,0,"AV legally stopped at red arrow; SUV behind crept forward into it, no escape",4f1da2f93459,524a336bab63
+30270-17269,1,0.05,AV lawfully stopped for school bus after turn; turning SUV clipped its rear,4f1da2f93459,9efdfd5ed931
+30270-17269,2,0,AV lawfully stopped for school bus; SUV turning behind clipped stationary AV,4f1da2f93459,9efdfd5ed931
+30270-17269,3,0,"AV lawfully stopped for school bus; turning SUV clipped its rear, no escape",4f1da2f93459,9efdfd5ed931
+30270-17272,1,0.1,Stopped pickup cut out of turn lane into AV's rear as AV was almost past it,4f1da2f93459,69a39e246669
+30270-17272,2,0.15,Stopped pickup cut right from turn lane into AV's rear left as AV passed,4f1da2f93459,69a39e246669
+30270-17272,3,0.1,Stopped truck in turn lane cut right into AV's rear quarter as AV was passing,4f1da2f93459,69a39e246669
+30270-17288,1,0,"AV legally parked at curb; SUV drifted onto curb and struck it, nothing to do",4f1da2f93459,9c28c962f057
+30270-17288,2,0,"AV legally parked at curb; SUV left lane, mounted curb, struck it from behind",4f1da2f93459,9c28c962f057
+30270-17288,3,0,"AV legally parked at curb; SUV left lane, mounted curb, hit it from behind",4f1da2f93459,9c28c962f057
+30270-17311,1,0.1,"AV legally parked for dropoff; passenger opened door into traffic, not driving",4f1da2f93459,2185fe7aba63
+30270-17311,2,0.1,AV parked legally at curb; passenger opened traffic-side door into passing car,4f1da2f93459,2185fe7aba63
+30270-17311,3,0.1,AV legally stopped in parking lane; passenger opened door into passing car,4f1da2f93459,2185fe7aba63
+30270-17314,1,0,"AV stopped at red light, struck from behind by lane-straddling car; no escape",4f1da2f93459,cdff556d52a8
+30270-17314,2,0,AV stopped at red light in its lane; struck from behind by lane-straddling car,4f1da2f93459,cdff556d52a8
+30270-17314,3,0,"AV stopped at red light, rear-ended by lane-straddling car; no way to avoid",4f1da2f93459,cdff556d52a8
+30270-17321,1,0.25,AV stopped behind occupied stall; slow-backing van hit it; a honk might stop it,4f1da2f93459,bed78c4d26e6
+30270-17321,2,0.2,"Stopped AV hit by reversing van, but AV stopped right in the stall's exit path",4f1da2f93459,bed78c4d26e6
+30270-17321,3,0.2,"Van backed into stopped AV, but AV stopped right behind its stall; honk possible",4f1da2f93459,bed78c4d26e6
+30270-17322,1,0.1,Van drifting over from behind clipped AV's rear corner as it passed; AV in lane,4f1da2f93459,7f0b556290c3
+30270-17322,2,0.1,"Van overtaking from behind drifted into AV's lane; AV in lane, little cue",4f1da2f93459,7f0b556290c3
+30270-17322,3,0.1,Van drifting from behind sideswiped AV's rear while AV went straight in lane,4f1da2f93459,7f0b556290c3
+30270-17323,1,0,Tiny lizard darted into lane; no driver could see or avoid it in time,4f1da2f93459,ece99ad14c3a
+30270-17323,2,0,"Tiny lizard darted into lane; not avoidable, and swerving for it is unwarranted",4f1da2f93459,ece99ad14c3a
+30270-17323,3,0,"Small, fast lizard darted into lane; no driver could see or avoid it in time",4f1da2f93459,ece99ad14c3a
+30270-17324,1,0.2,"Adjacent car changed lanes into AV's side; little warning, small chance to react",4f1da2f93459,5ed7c6b5b19d
+30270-17324,2,0.15,Adjacent car merged into AV's lane while nearly side by side; little warning,4f1da2f93459,5ed7c6b5b19d
+30270-17324,3,0.2,Car alongside on right merged into AV as it exited turn; little warning,4f1da2f93459,5ed7c6b5b19d
+30270-17348,1,0.15,Bus cut across lanes and sideswiped AV stopped in its lane; little AV could do,4f1da2f93459,a6c349748360
+30270-17348,2,0.15,Bus sideswiped AV while passing it; AV stop-start offered few chances to evade,4f1da2f93459,a6c349748360
+30270-17348,3,0.1,"Bus cut across lanes, sideswiped stopped AV; AV's brief creep mattered little",4f1da2f93459,a6c349748360
+30270-17359,1,0.1,"AV stopped behind bus; bus reversing into it was unexpected, little room to act",4f1da2f93459,0ae1525e2435
+30270-17359,2,0.05,AV stopped normally behind bus; bus unexpectedly reversed into it,4f1da2f93459,0ae1525e2435
+30270-17359,3,0.1,"AV stopped behind curbside bus; bus reversing was unforeseeable, no room to flee",4f1da2f93459,0ae1525e2435
+30270-17384,1,0,AV was stopped in a traffic queue and rear-ended; it had no way to avoid it,4f1da2f93459,bbcf4a6418b4
+30270-17384,2,0,"AV stopped normally in a freeway traffic queue; rear-ended, no room to react",4f1da2f93459,bbcf4a6418b4
+30270-17384,3,0,AV stopped normally in a traffic queue and was rear-ended; no way to avoid,4f1da2f93459,bbcf4a6418b4
+30270-17385,1,0,AV stopped normally at stop sign; SUV from behind swerved and clipped its rear,4f1da2f93459,79607b5d2d1e
+30270-17385,2,0,AV stopped normally at stop sign; SUV from behind swerved and struck its rear,4f1da2f93459,79607b5d2d1e
+30270-17385,3,0,AV stopped normally at stop sign; SUV from behind swerved into its rear corner,4f1da2f93459,79607b5d2d1e
+30270-17386,1,0,"AV stopped in queue behind a stopped car; rear-ended, with no way to avoid it",4f1da2f93459,b322336a19a1
+30270-17386,2,0,"AV stopped behind a stopped lead car; rear-ended by following car, no escape",4f1da2f93459,b322336a19a1
+30270-17386,3,0,AV stopped in queue behind a stopped car; rear-ended with no room to react,4f1da2f93459,b322336a19a1
+30270-17389,1,0.7,AV passed a van mid-pull-out that was sure to return to AV's lane; should wait,4f1da2f93459,5badd77ece7c
+30270-17389,2,0.7,AV passed a van mid-maneuver whose merge into AV's lane was foreseeable,4f1da2f93459,5badd77ece7c
+30270-17389,3,0.7,AV passed a van mid-maneuver on wrong side that was bound to re-enter AV's lane,4f1da2f93459,5badd77ece7c
+30270-17390,1,0.65,"AV stopped in path of slow, visibly reversing roller; could honk or back off",4f1da2f93459,1b9cfe7bd8b5
+30270-17390,2,0.6,"AV saw roller reversing at it, stopped within reach instead of keeping room",4f1da2f93459,1b9cfe7bd8b5
+30270-17390,3,0.7,AV stopped in path of a visibly reversing slow roller; expert would keep away,4f1da2f93459,1b9cfe7bd8b5
+30270-17391,1,0,AV stopped in queue at red; SUV crossed double yellow to pass and sideswiped it,4f1da2f93459,9ac47efd4682
+30270-17391,2,0,AV stopped in queue at red; SUV crossed double yellow to pass and clipped it,4f1da2f93459,9ac47efd4682
+30270-17391,3,0,AV stopped in queue at red; SUV crossed double yellow and sideswiped it,4f1da2f93459,9ac47efd4682
+30270-17392,1,0,AV stopped at red arrow; car stopped behind it crept forward into its rear,4f1da2f93459,620e61cb212a
+30270-17392,2,0,AV stopped lawfully at red arrow; car stopped behind crept forward into its rear,4f1da2f93459,620e61cb212a
+30270-17392,3,0,AV stopped at red arrow; car stopped behind it crept forward into its rear,4f1da2f93459,620e61cb212a
+30270-17394,1,0,"AV stopped at red light; car from behind swerved left, clipped its rear corner",4f1da2f93459,a77820a36cfc
+30270-17394,2,0,AV stopped at red light; car from behind swerved and clipped its rear corner,4f1da2f93459,a77820a36cfc
+30270-17394,3,0,AV stopped at red light; car from behind swerved and clipped its rear corner,4f1da2f93459,a77820a36cfc
+30270-17395,1,0.1,Stopped AV hit by truck's rear swinging wide on red-light turn; little room,4f1da2f93459,b904f33b4ddf
+30270-17395,2,0.1,Stopped AV hit by truck's swinging rear on illegal red turn; little recourse,4f1da2f93459,b904f33b4ddf
+30270-17395,3,0.1,Stopped AV hit by turning truck's trailer; little chance to honk or back up,4f1da2f93459,b904f33b4ddf
+30270-17399,1,0.1,"AV yielded, stopped at curb; passing pickup misjudged clearance and clipped it",4f1da2f93459,98ec9bba7826
+30270-17399,2,0.1,AV yielded and stopped at curb; pickup misjudged clearance passing stopped AV,4f1da2f93459,98ec9bba7826
+30270-17399,3,0.1,AV had pulled to the curb and stopped; wrong-lane pickup clipped it squeezing by,4f1da2f93459,98ec9bba7826
+30270-17401,1,0.6,AV turned and stopped in a visible truck's trailer sweep path instead of waiting,4f1da2f93459,ca88a6fcd7dd
+30270-17401,2,0.55,AV stopped in swing path of turning truck's trailer; expert would stop short,4f1da2f93459,ca88a6fcd7dd
+30270-17401,3,0.7,AV turned in and stopped inside a visibly encroaching truck's turning sweep,4f1da2f93459,ca88a6fcd7dd
+30270-17405,1,0,AV stopped reasonably to yield to truck encroaching its lane; rear-ended,4f1da2f93459,72919794e6d7
+30270-17405,2,0,AV reasonably stopped for encroaching truck; rear-ended with no escape,4f1da2f93459,72919794e6d7
+30270-17405,3,0,AV stopped sensibly as truck drifted into its lane; rear-ended by following car,4f1da2f93459,72919794e6d7
+30270-17422,1,0.6,"AV pulled forward as bus neared, likely leaving its nose in the bus's path",4f1da2f93459,a2f1f1a7e474
+30270-17422,2,0.4,"AV crept toward a bus in the near lane, likely nosing into its path",4f1da2f93459,a2f1f1a7e474
+30270-17422,3,0.6,AV crept toward lane as bus neared; expert would hold well back of bus path,4f1da2f93459,a2f1f1a7e474
+30270-17424,1,1,"AV reversed onto a visible, stationary curb with no other party involved",4f1da2f93459,8e4517acbee2
+30270-17424,2,1,AV reversed onto a visible fixed curb on its own; no outside hazard involved,4f1da2f93459,8e4517acbee2
+30270-17424,3,1,"AV reversed into a fixed, visible curb at low speed with no outside cause",4f1da2f93459,8e4517acbee2
+30270-17425,1,0.1,AV stopped; SUV misjudged gap passing it on left; AV's prior moves only add room,4f1da2f93459,d7ddbd93c946
+30270-17425,2,0.1,"Stopped AV, already moved right; oncoming SUV misjudged squeezing past it",4f1da2f93459,d7ddbd93c946
+30270-17425,3,0.1,AV stopped after repositioning; SUV misjudged gap passing on left and sideswiped,4f1da2f93459,d7ddbd93c946
+30270-17428,1,0.5,"AV turned left through a stopped queue; queued car moved, AV stalled in its path",4f1da2f93459,de322a0a911a
+30270-17428,2,0.3,AV turned left through stopped traffic in front of a car that then moved,4f1da2f93459,de322a0a911a
+30270-17428,3,0.35,AV turned through a gap in stopped traffic; a queued car pulled forward into it,4f1da2f93459,de322a0a911a
+30270-17431,1,0,AV stopped normally for HAWK flashing red; rear-ended with no means to avoid,4f1da2f93459,870a977972ed
+30270-17431,2,0,"AV lawfully stopped at flashing red HAWK with queue; rear-ended, no escape",4f1da2f93459,870a977972ed
+30270-17431,3,0,AV lawfully stopped for flashing red HAWK; rear-ended by following car,4f1da2f93459,870a977972ed
+30270-17432,1,0,"AV lawfully stopped for flashing red HAWK beacon, rear-ended by following car",4f1da2f93459,a3002abc537e
+30270-17432,2,0,"AV lawfully stopped at flashing red HAWK beacon, rear-ended by following car",4f1da2f93459,a3002abc537e
+30270-17432,3,0,AV lawfully stopped at flashing red HAWK beacon; rear-ended by following car,4f1da2f93459,a3002abc537e
+30270-17433,1,0.6,"Gate arms close after each car; lowering arm visible at 8 mph, mostly stoppable",4f1da2f93459,d399d31ac861
+30270-17433,2,0.5,Lowering gate arm visible at low speed; expert wary of closing gates may stop,4f1da2f93459,d399d31ac861
+30270-17433,3,0.65,Gate arm lowering in plain view at 8 mph; expert anticipates cycle and stops,4f1da2f93459,d399d31ac861
+30270-17434,1,0.1,SUV stopped in queue reversed into nearly stopped AV; little chance to react,4f1da2f93459,2d70a621a41f
+30270-17434,2,0.1,SUV stopped in queue unexpectedly reversed into nearly stopped AV,4f1da2f93459,2d70a621a41f
+30270-17434,3,0.1,"SUV stopped in queue reversed into AV, which was slowing to near stop",4f1da2f93459,2d70a621a41f
+30270-17435,1,0,AV stopped normally in queue; pickup swerving into turn lane clipped its rear,4f1da2f93459,08cd0204eea9
+30270-17435,2,0,AV stopped normally in queue; pickup clipped it while passing via center lane,4f1da2f93459,08cd0204eea9
+30270-17435,3,0,AV stopped normally in queue; pickup swerving into center lane clipped it,4f1da2f93459,08cd0204eea9
+30270-17436,1,0.3,AV slowed but passed close behind an occupied truck that might back out,4f1da2f93459,8d057c9b1267
+30270-17436,2,0.3,Truck backed into AV nearly past; stopped truck was a cue an expert might heed,4f1da2f93459,8d057c9b1267
+30270-17436,3,0.3,"AV passed close behind a stopped, likely occupied pickup that could back out",4f1da2f93459,8d057c9b1267
+30270-17437,1,0.65,SUV stopped ahead set up to parallel park; AV passed right into its backing path,4f1da2f93459,b1299ac3c60b
+30270-17437,2,0.5,"SUV stopped ahead of vacated spot, likely to back in; AV passed on right anyway",4f1da2f93459,b1299ac3c60b
+30270-17437,3,0.6,SUV stopping by vacated spot signaled parking; AV squeezed by instead of waiting,4f1da2f93459,b1299ac3c60b
+30270-17438,1,0,AV legally parked in parking lane; passing SUV sideswiped it with no warning,4f1da2f93459,8ff488144d0f
+30270-17438,2,0,AV legally parked at curb; passing SUV sideswiped it with no chance to react,4f1da2f93459,8ff488144d0f
+30270-17438,3,0,AV legally parked at curb; passing SUV sideswiped it with no chance to react,4f1da2f93459,8ff488144d0f
+30270-17439,1,0.1,"Parked AV hit by reversing truck; boarding passengers stop retreat, honk maybe",4f1da2f93459,559383680545
+30270-17439,2,0.1,Parked AV loading passengers hit by truck backing; only a horn might have helped,4f1da2f93459,559383680545
+30270-17439,3,0.1,"Parked AV hit by truck reversing; passengers boarding, only a horn might help",4f1da2f93459,559383680545
+30270-17440,1,0.15,"Stop-sign car pulled out late into AV's path; AV had right of way, swerved",4f1da2f93459,b3d4e10ae4da
+30270-17440,2,0.2,"Stop-sign car turned into AV's path; AV swerved, nearly cleared, clipped rear",4f1da2f93459,b3d4e10ae4da
+30270-17440,3,0.15,"Car left stop sign into AV's path as AV entered; AV swerved, hit at rear",4f1da2f93459,b3d4e10ae4da
+30270-17441,1,1,AV steered onto a visible raised median at low speed; no other party involved,4f1da2f93459,8d41f7551793
+30270-17441,2,1,AV drove onto a visible raised median at low speed; no other party involved,4f1da2f93459,8d41f7551793
+30270-17441,3,1,"AV slowly drove onto a visible, stationary raised median; no outside cause",4f1da2f93459,8d41f7551793
+30270-17442,1,0,"AV stopped, signaling, yielding for left turn; rear-ended by queued car",4f1da2f93459,905de6998692
+30270-17442,2,0,AV stopped normally to yield before left turn; follower rear-ended it,4f1da2f93459,905de6998692
+30270-17442,3,0,"AV stopped normally, signaling, to yield for unprotected left; rear-ended",4f1da2f93459,905de6998692
+30270-17443,1,0,AV was stopped behind a hazard-lit SUV; scooter hit its rear from behind,4f1da2f93459,d7bf6a621faf
+30270-17443,2,0,AV stopped for a hazard-lit SUV and pedestrians; scooter hit it from behind,4f1da2f93459,d7bf6a621faf
+30270-17443,3,0,AV stopped for blocked lane ahead; scooter rider came from behind into its rear,4f1da2f93459,d7bf6a621faf
+30270-17448,1,0.1,"AV parked legally for dropoff; car cut in ahead, backed into it; honk only out",4f1da2f93459,470b558688a8
+30270-17448,2,0,AV parked with hazards for dropoff; other car cut in ahead and reversed into it,4f1da2f93459,470b558688a8
+30270-17448,3,0.05,AV parked for dropoff; other car cut in ahead and reversed into it,4f1da2f93459,470b558688a8
+30270-17476,1,0.05,AV slowed normally for stopped queue; lane-straddling follower rear-ended it,4f1da2f93459,2ae805742e9e
+30270-17476,2,0.05,AV slowed normally for stopped queue; lane-straddling car behind struck its rear,4f1da2f93459,2ae805742e9e
+30270-17476,3,0.05,AV slowed normally for a visible queue; car straddling lanes behind clipped it,4f1da2f93459,2ae805742e9e
+30270-17477,1,0.8,AV steered into a visible stationary pothole in daylight at low speed,4f1da2f93459,4d8803b76eed
+30270-17477,2,0.8,AV steered into a visible pothole in daylight at low speed; could avoid or slow,4f1da2f93459,4d8803b76eed
+30270-17477,3,0.8,AV steered into a visible stationary pothole at low speed in daylight,4f1da2f93459,4d8803b76eed
+30270-17478,1,0.1,AV stopped in-lane with hazards for drop-off; passing SUV sideswiped it,4f1da2f93459,8d310007faae
+30270-17478,2,0.1,Stopped AV sideswiped by passing SUV; in-lane drop-off stop is minor factor,4f1da2f93459,8d310007faae
+30270-17478,3,0.1,Stopped AV with hazards sideswiped by passing SUV; in-lane drop-off minor factor,4f1da2f93459,8d310007faae
+30270-17479,1,0.15,Rear-ended while stopped; full in-lane stop for curb puddle was a bit unexpected,4f1da2f93459,a8e6d3a18449
+30270-17479,2,0.15,AV made an unneeded full stop in lane for curbside water; following truck hit it,4f1da2f93459,a8e6d3a18449
+30270-17479,3,0.2,"Rear-ended while stopped, but stopping in lane for a curbside puddle was odd",4f1da2f93459,a8e6d3a18449
+30270-17480,1,1,"AV reversed into a stationary, visible wall in an alley; no outside cause",4f1da2f93459,0c4979656e43
+30270-17480,2,1,"AV reversed into a stationary, visible wall with no other party involved",4f1da2f93459,0c4979656e43
+30270-17480,3,1,"AV reversed into a stationary, visible wall with no outside hazard forcing it",4f1da2f93459,0c4979656e43
+30270-17484,1,0.6,Truck backed toward AV twice before contact and again after; AV never retreated,4f1da2f93459,e76ff6f870b6
+30270-17484,2,0.7,"AV stayed put as truck visibly reversed repeatedly, even after first contact",4f1da2f93459,e76ff6f870b6
+30270-17484,3,0.65,"Truck backed toward AV, paused, backed again twice; AV never honked or backed up",4f1da2f93459,e76ff6f870b6
+30270-17486,1,0.1,"AV stopped w/ hazards, rear-ended by wide-turning SUV; partly in-lane stop minor",4f1da2f93459,dcf2292f2831
+30270-17486,2,0.05,"Stopped AV, hazards on, rear-ended by wide-turning SUV; partial in-lane stop",4f1da2f93459,dcf2292f2831
+30270-17486,3,0.05,"Stopped AV with hazards rear-ended by wide-turning SUV; partly in lane, minor",4f1da2f93459,dcf2292f2831
+30270-17487,1,1,AV chose to drive under carport; roof sensor hit visible stationary beam,4f1da2f93459,916c2ea8fcfd
+30270-17487,2,1,AV drove under a low carport and hit a visible fixed beam with its roof sensor,4f1da2f93459,916c2ea8fcfd
+30270-17487,3,1,AV drove under carport with too little clearance; roof sensor hit visible beam,4f1da2f93459,916c2ea8fcfd
+30270-17488,1,0.4,Truck had already backed toward AV; AV stopped close instead of more room/honk,4f1da2f93459,8196799242d3
+30270-17488,2,0.4,"Truck backed toward AV once already; AV stopped too close, no extra room or horn",4f1da2f93459,8196799242d3
+30270-17488,3,0.35,"Truck backed, hazards on, kept backing; AV stopped close instead of backing more",4f1da2f93459,8196799242d3
+30270-17491,1,0.2,"Dog darted from right into lane at night; little time, slim chance to see early",4f1da2f93459,8d1f8ae49ba5
+30270-17491,2,0.15,Dog darted into lane from right at night; little warning at 22 mph,4f1da2f93459,8d1f8ae49ba5
+30270-17491,3,0.15,Dog darted from right at night into AV's path; little time to react at 22 mph,4f1da2f93459,8d1f8ae49ba5
+30270-17492,1,0.6,"Truck with hazards maneuvering at T; AV stayed close, didn't honk or back away",4f1da2f93459,259cd097ae2e
+30270-17492,2,0.4,"Truck w/ hazards in intersection hinted backing; AV stayed close, didn't retreat",4f1da2f93459,259cd097ae2e
+30270-17492,3,0.4,"Truck with hazards, trailer in intersection; AV stayed close, didn't back away",4f1da2f93459,259cd097ae2e
+30270-17493,1,0.25,Falling debris mostly unforeseeable; AV passed close by a working garbage truck,4f1da2f93459,b2e628015c59
+30270-17493,2,0.25,"Falling debris hard to foresee, but AV chose to squeeze past active trash truck",4f1da2f93459,b2e628015c59
+30270-17493,3,0.25,AV passed close to an active open-top garbage truck; falling debris rare,4f1da2f93459,b2e628015c59
+30270-17513,1,0.05,"AV slowed normally for SUV ahead; following car failed to stop, rear-ended AV",4f1da2f93459,d6438a2a04b2
+30270-17513,2,0.05,AV slowing normally for SUV ahead was rear-ended; following car's failure,4f1da2f93459,d6438a2a04b2
+30270-17513,3,0.05,AV slowed normally for SUV ahead; following car failed to stop and rear-ended it,4f1da2f93459,d6438a2a04b2
+30270-17514,1,0.1,AV properly yielded at stop sign; brief nudge-then-stop may have misled follower,4f1da2f93459,977816e2a71b
+30270-17514,2,0.1,AV crept forward then stopped to yield; follower rear-ended it; normal behavior,4f1da2f93459,977816e2a71b
+30270-17514,3,0.1,AV crept then stopped to yield at stop sign; follower assumed it was going,4f1da2f93459,977816e2a71b
+30270-17515,1,0.1,AV pulled right and stopped; oncoming car misjudged gap; rear maybe not tucked,4f1da2f93459,f924e11a17f9
+30270-17515,2,0.1,"AV stopped near curb to yield; oncoming car misjudged gap, clipped AV's rear",4f1da2f93459,f924e11a17f9
+30270-17515,3,0.1,Stopped AV yielded to oncoming car on narrow street; rear left corner left out,4f1da2f93459,f924e11a17f9
+30270-17516,1,0.45,AV passed bus into intersection at 27 mph with view of lot exit blocked,4f1da2f93459,224c7d24f84a
+30270-17516,2,0.5,"AV passed bus into intersection at 27 mph, view hidden; truck failed to yield",4f1da2f93459,224c7d24f84a
+30270-17516,3,0.55,"AV passed bus at 27 mph into intersection; bus hid lot exit, caution warranted",4f1da2f93459,224c7d24f84a
+30270-17517,1,0.65,AV squeezed past the nose of a van waiting to turn; its going was foreseeable,4f1da2f93459,26e22a19ef9c
+30270-17517,2,0.6,AV squeezed across front of van stopped mid-intersection and waiting to turn,4f1da2f93459,26e22a19ef9c
+30270-17517,3,0.65,AV squeezed across front of van stopped and poised to turn left; foreseeable,4f1da2f93459,26e22a19ef9c
+30270-17518,1,0.2,Car ahead merged into AV's side; lane change visible but timing hard to foresee,4f1da2f93459,42cd2d502181
+30270-17518,2,0.25,Car ahead cut into AV's lane; AV drawing alongside at 44 mph had some warning,4f1da2f93459,42cd2d502181
+30270-17518,3,0.2,"Car ahead-left merged into AV's side; visible drift, little time at 44 mph",4f1da2f93459,42cd2d502181
+30270-17519,1,0.3,AV passed a van that had only just pulled over; van cutting back in was likely,4f1da2f93459,298163dea586
+30270-17519,2,0.3,AV passed a van that had just pulled over; it pulling out again was foreseeable,4f1da2f93459,298163dea586
+30270-17519,3,0.3,AV passed a van that had just pulled right; its quick re-entry was foreseeable,4f1da2f93459,298163dea586
+30270-17520,1,0.1,Stopped AV with hazards hit by U-turning car; partial lane stop a minor factor,4f1da2f93459,fb55d943f3b8
+30270-17520,2,0,Stopped AV with hazards on was hit by a car U-turning from the far curb,4f1da2f93459,fb55d943f3b8
+30270-17520,3,0,"AV stopped for pickup, hazards on; U-turning car hit its rear, no way to react",4f1da2f93459,fb55d943f3b8
+30270-17522,1,0.6,"AV stopped right behind a trailer at a driveway, a likely backing setup",4f1da2f93459,bf5f02882ac7
+30270-17522,2,0.6,AV stopped close behind trailer truck poised to back into driveway; foreseeable,4f1da2f93459,bf5f02882ac7
+30270-17522,3,0.65,AV stopped close behind trailer truck poised at driveway; backing foreseeable,4f1da2f93459,bf5f02882ac7
+30270-17523,1,0.1,Stopped AV hit in chain rear-end; unexplained in-lane stop adds slight blame,4f1da2f93459,fec224223032
+30270-17523,2,0.1,Stopped AV hit by SUV shoved in chain rear-end; only its unexplained lane stop,4f1da2f93459,fec224223032
+30270-17523,3,0.1,"AV stopped, pushed by rear-ended SUV; unexplained in-lane stop adds a little",4f1da2f93459,fec224223032
+30270-17524,1,0,"AV stopped at red light, hit from behind by speeding van; no way to react",4f1da2f93459,7bb63247e127
+30270-17524,2,0,AV stopped at red light; speeding van rear-ended multiple stopped cars,4f1da2f93459,7bb63247e127
+30270-17524,3,0,AV stopped at red light; speeding van rear-ended several stopped cars,4f1da2f93459,7bb63247e127
+30270-17525,1,0.05,AV stopped in queue; car ahead reversed into it; only a horn might have helped,4f1da2f93459,7632c12223dd
+30270-17525,2,0.1,"Stopped AV in queue hit by car reversing; little room to escape, only a honk",4f1da2f93459,7632c12223dd
+30270-17525,3,0.05,Stopped AV in queue hit by car ahead reversing; little room or time to react,4f1da2f93459,7632c12223dd
+30270-17526,1,0,"AV stopped in queue at red light, rear-ended by SUV; no room to react",4f1da2f93459,dfe9b366e173
+30270-17526,2,0,AV stopped in a queue at a red light and was rear-ended; no way to avoid it,4f1da2f93459,dfe9b366e173
+30270-17526,3,0,"AV stopped in queue at red light, rear-ended by SUV; no way to avoid",4f1da2f93459,dfe9b366e173
+30270-17527,1,0.3,"SUV ran stop sign turning across AV; approach visible, AV fast at 18 mph",4f1da2f93459,fc6a1baf191e
+30270-17527,2,0.25,"Oncoming SUV ran stop sign turning left; visible approach, AV at 18 mph",4f1da2f93459,fc6a1baf191e
+30270-17527,3,0.25,SUV ran stop sign to turn left across AV; its approach was partly visible,4f1da2f93459,fc6a1baf191e
+30270-17528,1,0,AV stopped normally in a traffic queue and was rear-ended by an SUV,4f1da2f93459,454d5be10b79
+30270-17528,2,0,"AV stopped normally in red-light queue, rear-ended by SUV; no escape possible",4f1da2f93459,454d5be10b79
+30270-17528,3,0,"AV stopped normally in queue at red light; rear-ended by SUV, no room to react",4f1da2f93459,454d5be10b79
+30270-17529,1,0,AV stopped normally at yield sign; inactive ambulance behind rear-ended it,4f1da2f93459,b3810119bb8e
+30270-17529,2,0,AV stopped normally at yield sign; inactive ambulance rear-ended it from behind,4f1da2f93459,b3810119bb8e
+30270-17529,3,0,AV stopped normally at yield; rear-ended by ambulance with no lights or siren,4f1da2f93459,b3810119bb8e
+30270-17531,1,0.15,"SUV reversed into stopped AV; expert might honk or keep a gap, but SUV's doing",4f1da2f93459,b2075b52425b
+30270-17531,2,0.15,"SUV reversed into AV; AV saw it backing, could maybe honk or keep more distance",4f1da2f93459,b2075b52425b
+30270-17531,3,0.25,SUV reversed into stopped AV; visible warning allowed horn or keeping a gap,4f1da2f93459,b2075b52425b
+30270-17534,1,0.15,"AV stopped for dropoff, hit by SUV backing out; spot choice and honk add a bit",4f1da2f93459,9f098a76fe49
+30270-17534,2,0.1,AV stopped for dropoff; SUV backed out of stall into it; slight stop-spot choice,4f1da2f93459,9f098a76fe49
+30270-17534,3,0.15,Stopped AV hit by backing SUV; only a honk or better dropoff spot might help,4f1da2f93459,9f098a76fe49
+30270-17536,1,0.9,AV tailgated through a one-car-per-cycle barrier gate; expert waits its turn,4f1da2f93459,196c1cc0b422
+30270-17536,2,1,AV followed SUV under a one-car gate arm; arm closing again is expected,4f1da2f93459,196c1cc0b422
+30270-17536,3,0.9,AV tailgated through a gate that opens once per car; expert waits for own cycle,4f1da2f93459,196c1cc0b422
+30270-17538,1,0,AV stopped in queue; car behind sideswiped it squeezing into left-turn lane,4f1da2f93459,cfb6184b4051
+30270-17538,2,0,AV stopped in queue; car behind clipped it while cutting left into turn lane,4f1da2f93459,cfb6184b4051
+30270-17538,3,0,AV stopped in queue; car behind clipped it while swinging out to pass on left,4f1da2f93459,cfb6184b4051
+30270-17540,1,0.1,Stopped AV sideswiped by passing bus; only factor is stopping in the crosswalk,4f1da2f93459,5cf1abf3f60f
+30270-17540,2,0.05,AV stopped in a queue; bus sideswiped it while changing lanes; AV couldn't react,4f1da2f93459,5cf1abf3f60f
+30270-17540,3,0.1,Stopped AV in queue sideswiped by passing bus; minor issue stopping in crosswalk,4f1da2f93459,5cf1abf3f60f
+30270-17541,1,0.1,"AV stopped at curb; car backed into it, though a honk might have stopped it",4f1da2f93459,3992fbe2ee7b
+30270-17541,2,0.15,Stopped AV hit by reversing car; visible backing gave brief chance to honk,4f1da2f93459,3992fbe2ee7b
+30270-17541,3,0.1,Stopped AV at curb backed into by car; only a horn might have prevented it,4f1da2f93459,3992fbe2ee7b
+30270-17542,1,0,"AV stopped at red arrow; SUV behind crept forward into its rear, nothing to do",4f1da2f93459,94b5b4c3e3d4
+30270-17542,2,0,"AV stopped at red arrow; SUV behind rolled forward into it, no way to avoid",4f1da2f93459,94b5b4c3e3d4
+30270-17542,3,0,AV stopped at red arrow; SUV stopped behind it crept forward into its rear,4f1da2f93459,94b5b4c3e3d4
+30270-17543,1,0,AV stopped in queue; SUV ahead reversed into it with no room to escape,4f1da2f93459,b6fe0149881e
+30270-17543,2,0.05,AV stopped in queue; SUV ahead reversed into it with little room to react,4f1da2f93459,b6fe0149881e
+30270-17543,3,0,AV stopped in turn queue; SUV ahead reversed into it with no room to escape,4f1da2f93459,b6fe0149881e
+30270-17544,1,0.2,Car squeezed past stopped AV in narrow drive; AV's brief nudge may have added,4f1da2f93459,cf71afd25fd9
+30270-17544,2,0.25,Car squeezed past AV while it was stopped; AV's nudge forward mid-pass hurt,4f1da2f93459,cf71afd25fd9
+30270-17544,3,0.3,AV mostly stopped for car squeezing past; nudging forward mid-pass may cut room,4f1da2f93459,cf71afd25fd9
+30270-17545,1,0.8,"Raised pavement was in plain view; AV took the entrance at 8 mph, too fast",4f1da2f93459,1a615666b664
+30270-17545,2,0.9,AV scraped its underside on visible raised pavement; slowing down would avoid it,4f1da2f93459,1a615666b664
+30270-17545,3,0.85,"AV scraped visible raised pavement at driveway; slower, careful entry avoids it",4f1da2f93459,1a615666b664
+30270-17546,1,0,Stopped AV hit by debris from a red-light runner's crash with another car,4f1da2f93459,379659c11224
+30270-17546,2,0,Red-light runner hit another car; debris struck AV after it stopped to yield,4f1da2f93459,379659c11224
+30270-17546,3,0,Red-light runner hit another car; debris struck AV after it stopped on green,4f1da2f93459,379659c11224
+30270-17547,1,0.35,"Truck towing trailer cut in from left lane; foreseeable, AV could have waited",4f1da2f93459,f90c865810df
+30270-17547,2,0.4,Trailer rig turning right from left lane foreseeably swings wide; AV kept moving,4f1da2f93459,f90c865810df
+30270-17547,3,0.35,"Truck+trailer turned from left lane; foreseeable wide swing, AV kept rolling",4f1da2f93459,f90c865810df
+30270-17548,1,0.1,AV stopped to yield on narrow street; SUV misjudged clearance passing it,4f1da2f93459,c6e1063c05a7
+30270-17548,2,0.1,AV stopped right to yield on narrow road; SUV misjudged pass and clipped it,4f1da2f93459,c6e1063c05a7
+30270-17548,3,0.05,"AV stopped, pulled right to yield on narrow road; SUV misjudged gap passing",4f1da2f93459,c6e1063c05a7
+30270-17549,1,1,AV tailgated through a one-car exit barrier; the arm closing was foreseeable,4f1da2f93459,f369d38dc271
+30270-17549,2,1,AV tailgated through a one-car barrier gate; arm closing was foreseeable,4f1da2f93459,f369d38dc271
+30270-17549,3,1,AV followed prior car through barrier meant for one; arm closing was predictable,4f1da2f93459,f369d38dc271
+30270-17550,1,0,AV near stop; doored scooterist from behind veered into it; no time to react,4f1da2f93459,e8fc69444345
+30270-17550,2,0,Near-stopped AV; scooter hit opening car door and was deflected into AV's side,4f1da2f93459,e8fc69444345
+30270-17550,3,0,AV nearly stopped; scooter hit opened SUV door and deflected into AV from behind,4f1da2f93459,e8fc69444345
+30270-17551,1,0.25,AV stopped for drop-off right behind a car in a driveway that could back out,4f1da2f93459,5dddabf02677
+30270-17551,2,0.3,"AV stopped for dropoff right behind a car in a driveway, in its backing path",4f1da2f93459,5dddabf02677
+30270-17551,3,0.35,AV chose to stop for dropoff right behind a car in a driveway likely to back out,4f1da2f93459,5dddabf02677
+30270-17555,1,0.3,Bus swinging wide on narrow road was visible; AV could have stopped sooner/back,4f1da2f93459,0f1459c67aec
+30270-17555,2,0.2,Bus swung wide on narrow road; AV yielded but rear corner was left in bus path,4f1da2f93459,0f1459c67aec
+30270-17555,3,0.15,AV pulled right and stopped; bus clipped it passing on narrow road; little to do,4f1da2f93459,0f1459c67aec
+30270-17557,1,0,Stopped AV in turn lane hit by car knocked into it by another car's collision,4f1da2f93459,d78cf3acb961
+30270-17557,2,0,Stopped AV hit by car deflected from a collision between two other vehicles,4f1da2f93459,d78cf3acb961
+30270-17557,3,0,Stopped AV in turn lane hit by car deflected from a crash between two others,4f1da2f93459,d78cf3acb961
+30270-17571,1,0.3,Car angled half into lot was a hint it might back out; AV passed close and slow,4f1da2f93459,c6e73ef0e4d0
+30270-17571,2,0.25,Car awkwardly in lot entrance reversed into passing AV; some foreseeable risk,4f1da2f93459,c6e73ef0e4d0
+30270-17571,3,0.3,Car stopped askew mid-maneuver might back out; AV passed close to it anyway,4f1da2f93459,c6e73ef0e4d0
+30270-17572,1,0.1,AV slowed normally for traffic; SUV from right lane cut left into its rear side,4f1da2f93459,86a793e56320
+30270-17572,2,0.05,SUV merged from behind into slow-moving AV's rear; AV had no real way to evade,4f1da2f93459,86a793e56320
+30270-17572,3,0.05,AV slowing in queue was sideswiped from behind by SUV drifting into its lane,4f1da2f93459,86a793e56320
+30270-17573,1,0.9,"AV slowly passed a large, visible boom lift and clipped it; ample room to wait",4f1da2f93459,86556c3fd998
+30270-17573,2,1,"AV crept past a stationary, clearly seen boom lift and clipped it at low speed",4f1da2f93459,86556c3fd998
+30270-17573,3,1,"AV saw the stationary boom lift, yielded, then sideswiped it creeping past",4f1da2f93459,86556c3fd998
+30270-17576,1,0.1,Parked AV hit by car exiting lot; partial in-lane stop near exit adds a little,4f1da2f93459,5f6f21446ed3
+30270-17576,2,0.05,AV stopped with hazards for pickup; lot-exiting car turned into it,4f1da2f93459,5f6f21446ed3
+30270-17576,3,0.1,Stopped AV hit by car exiting lot; AV's half-in-lane stop near exit small factor,4f1da2f93459,5f6f21446ed3
+30270-17577,1,0,AV stopped at red; red-light runner swerved into it with no time to react,4f1da2f93459,e29fe0cba999
+30270-17577,2,0,"AV stopped at red; SUV ran the light and swerved into it, no room to react",4f1da2f93459,e29fe0cba999
+30270-17577,3,0,AV stopped at red light; red-light runner swerved into it with no escape room,4f1da2f93459,e29fe0cba999
+30270-17578,1,0.15,"Lane-straddling SUV passing on right cut into AV; small warning, little room",4f1da2f93459,d1b79c42e502
+30270-17578,2,0.15,SUV passing on right cut into AV's lane; straddling lanes gave slight warning,4f1da2f93459,d1b79c42e502
+30270-17578,3,0.15,Lane-straddling SUV passing on right cut into AV's lane; little time to react,4f1da2f93459,d1b79c42e502
+30270-17579,1,0,"AV stopped at stop sign; passing car sideswiped it from behind, no way to react",4f1da2f93459,fc59da932099
+30270-17579,2,0,"AV stopped at stop sign; passing car clipped its rear left, no chance to react",4f1da2f93459,fc59da932099
+30270-17579,3,0,AV stopped normally at stop sign; other car sideswiped it while passing on left,4f1da2f93459,fc59da932099
+30270-17580,1,0.1,"Stopped AV hit by SUV reversing for bus; little warning, slight cue only",4f1da2f93459,0fade5ccd171
+30270-17580,2,0.1,Stopped AV hit by SUV reversing for a turning bus; slight cue to honk or back up,4f1da2f93459,0fade5ccd171
+30270-17580,3,0.1,Stopped AV hit by SUV reversing for bus; maybe a honk if it saw reverse lights,4f1da2f93459,0fade5ccd171
+30270-17581,1,0,AV stopped at red light before Keep Clear zone; SUV sideswiped it from behind,4f1da2f93459,610f6b8c1841
+30270-17581,2,0,AV stopped normally at red light; SUV swerved right from behind and hit it,4f1da2f93459,610f6b8c1841
+30270-17581,3,0,AV stopped properly at red light; SUV from behind swerved right into it,4f1da2f93459,610f6b8c1841
+30270-17582,1,0,"AV stopped in traffic queue with signal on, rear-ended; no way to avoid",4f1da2f93459,4fdcf7b062b5
+30270-17582,2,0,"AV stopped in traffic queue, signaling; rear-ended with no room to react",4f1da2f93459,4fdcf7b062b5
+30270-17582,3,0,"AV stopped in traffic queue, signaling; rear-ended with no way to avoid",4f1da2f93459,4fdcf7b062b5
+30270-17588,1,0,AV stopped at red light; truck straddling bike lane sideswiped its rear right.,4f1da2f93459,dc017d920218
+30270-17588,2,0,AV stopped at red light; truck straddling bike lane sideswiped its rear right,4f1da2f93459,dc017d920218
+30270-17588,3,0,AV stopped at red light; pickup straddling bike lane sideswiped it from behind,4f1da2f93459,dc017d920218
+30270-17589,1,0.85,AV crept into crosswalk despite seeing waiting pedestrians; hit one at 4 mph,4f1da2f93459,7fab0843372b
+30270-17589,2,0.8,AV crept into crosswalk while pedestrians it saw were poised to cross,4f1da2f93459,7fab0843372b
+30270-17589,3,0.8,AV moved off while pedestrians it was yielding to were about to cross,4f1da2f93459,7fab0843372b
+30270-17591,1,0.35,Slow rollback was visible; expert could honk or back away; AV got hit 3 times,4f1da2f93459,4dc9cf5b7543
+30270-17591,2,0.25,"Car rolled into stopped AV; expert could honk or back far off, avoiding repeats",4f1da2f93459,4dc9cf5b7543
+30270-17591,3,0.1,Stopped AV was struck by a car rolling back onto it while riders got out,4f1da2f93459,4dc9cf5b7543
+30270-17639,1,0.1,AV stopped with hazards for debris; rear-ended. Steering around was possible.,4f1da2f93459,51856d7a7afd
+30270-17639,2,0.1,"AV stopped with hazards for debris, rear-ended; full stop for partial debris",4f1da2f93459,51856d7a7afd
+30270-17639,3,0.1,AV stopped for debris in its lane with hazards on; following car hit its rear,4f1da2f93459,51856d7a7afd
+30270-17640,1,0.1,"AV stopped normally at stop sign; turning SUV cut corner into it, little to do",4f1da2f93459,bd591c55af55
+30270-17640,2,0,"AV stopped at stop sign; turning SUV cut the corner into it, no chance to react",4f1da2f93459,bd591c55af55
+30270-17640,3,0,AV stopped at stop sign; SUV cut its right turn into AV with no room to evade,4f1da2f93459,bd591c55af55
+30270-17642,1,0.2,Stopped AV clipped by slow truck trailer already over line; little room to evade,4f1da2f93459,95852b4de77e
+30270-17642,2,0.2,"Stopped AV hit by turning truck's trailer; encroachment visible, little room",4f1da2f93459,95852b4de77e
+30270-17642,3,0.2,"Stopped AV hit by trailer; truck visibly encroaching, expert might back/shift",4f1da2f93459,95852b4de77e
+30270-17643,1,0.3,"AV stopped close behind garbage truck, which often backs up; more room may help",4f1da2f93459,9e41f6c65597
+30270-17643,2,0.2,Stopped AV hit by reversing garbage truck; more gap might have avoided it,4f1da2f93459,9e41f6c65597
+30270-17643,3,0.2,"AV stopped close behind garbage truck, which often reverse; more gap may avoid",4f1da2f93459,9e41f6c65597
+30270-17644,1,0,"AV stopped, properly yielding at merge; car behind crept forward into its rear",4f1da2f93459,6bcbde5022e7
+30270-17644,2,0,AV stopped yielding at merge; car stopped behind it crept forward into its rear,4f1da2f93459,6bcbde5022e7
+30270-17644,3,0,AV stopped yielding at merge; car stopped behind it rolled forward into its rear,4f1da2f93459,6bcbde5022e7
+30270-17646,1,1,"AV reversed onto a plainly visible curb, then did it again; no other party",4f1da2f93459,c6d5e72a5a64
+30270-17646,2,1,"AV backed onto a visible curb twice, damaging its undercarriage; fully avoidable",4f1da2f93459,c6d5e72a5a64
+30270-17646,3,1,AV reversed onto a visible curb twice; nothing else was involved,4f1da2f93459,c6d5e72a5a64
+30270-17662,1,1,"AV stopped for a downed line it had seen, then drove forward into it",4f1da2f93459,07ae2f4035d5
+30270-17662,2,1,"AV saw the downed line and stopped, then drove forward into it anyway",4f1da2f93459,07ae2f4035d5
+30270-17662,3,1,"AV had already seen and stopped for downed line, then drove forward into it",4f1da2f93459,07ae2f4035d5
+30270-17663,1,0.05,AV crept on green yielding to red-arrow violators; follower rear-ended it,4f1da2f93459,02c20ead53e0
+30270-17663,2,0.05,AV crept on green yielding to red-arrow violator; follower rear-ended it,4f1da2f93459,02c20ead53e0
+30270-17663,3,0.05,AV crept forward yielding to red-arrow left turners; follower rear-ended it,4f1da2f93459,02c20ead53e0
+30270-17665,1,0.35,"AV stopped straddling into left lane for dropoff, squeezing the passing truck",4f1da2f93459,eeeccae704b2
+30270-17665,2,0.3,AV stopped for dropoff partly in left lane; truck misjudged clearance passing,4f1da2f93459,eeeccae704b2
+30270-17665,3,0.3,AV stopped partly in left lane for dropoff; truck squeezed past and clipped it,4f1da2f93459,eeeccae704b2
+30270-17666,1,0,AV stopped for SUV blocking path; pickup crossed solid line passing on right,4f1da2f93459,41e1fefc04db
+30270-17666,2,0,"AV stopped for SUV blocking its path; pickup crossed solid line to pass, hit it",4f1da2f93459,41e1fefc04db
+30270-17666,3,0,AV stopped for SUV blocking its path; pickup passed on right over solid line,4f1da2f93459,41e1fefc04db
+30270-17667,1,0.2,Car ahead reversed into stopped AV; AV could have stopped farther back or honked,4f1da2f93459,b755811aa01f
+30270-17667,2,0.15,Car reversed into AV after it stopped; expert might have kept more gap or honked,4f1da2f93459,b755811aa01f
+30270-17667,3,0.15,"Car reversed into AV; AV saw it start and stopped but kept close, no evasion",4f1da2f93459,b755811aa01f
+30270-17668,1,0.05,"Faster motorcycle came from behind and veered into the AV, which stayed in lane",4f1da2f93459,93eb5ab3ab0c
+30270-17668,2,0.05,Motorcycle came up from behind and swerved into AV's rear; little AV could do,4f1da2f93459,93eb5ab3ab0c
+30270-17668,3,0.05,Motorcycle weaved in from behind and swerved into AV's rear; AV held its lane,4f1da2f93459,93eb5ab3ab0c
+30270-17669,1,0.05,AV slowing for crosswalk pedestrian; SUV from behind cut into its rear left,4f1da2f93459,7561480b7ad1
+30270-17669,2,0.05,"AV slowed for crosswalk pedestrian; SUV from rear-left merged into it, no escape",4f1da2f93459,7561480b7ad1
+30270-17669,3,0.05,AV slowed properly for pedestrian; SUV from behind cut into its lane,4f1da2f93459,7561480b7ad1
+30270-17670,1,0,AV stopped normally at stop sign; car partly in bike lane hit it from behind,4f1da2f93459,c1a2e7d82999
+30270-17670,2,0,AV stopped normally at stop sign; car passing in bike lane clipped its rear,4f1da2f93459,c1a2e7d82999
+30270-17670,3,0,AV stopped normally at stop sign; car partly in bike lane hit it from behind,4f1da2f93459,c1a2e7d82999
+30270-17674,1,0.2,"AV slowed hard in a freeway lane, but the car behind the SUV caused rear-end",4f1da2f93459,f86b7d31ce5a
+30270-17674,2,0.25,AV slowed to near-stop on freeway for shoulder truck; following car hit SUV,4f1da2f93459,f86b7d31ce5a
+30270-17674,3,0.3,AV slowed hard on freeway to yield to shoulder truck; car behind rear-ended SUV,4f1da2f93459,f86b7d31ce5a
+30270-17688,1,1,"AV drove into a ditch, then reversed into the same ditch and hit a fixed culvert",4f1da2f93459,59c69bf18eed
+30270-17688,2,1,"AV drove into a visible ditch, then reversed into a culvert; no other party",4f1da2f93459,59c69bf18eed
+30270-17688,3,1,"AV dropped into a ditch, then backed into the same ditch and its culvert",4f1da2f93459,59c69bf18eed
+30270-17697,1,0.05,AV crept forward with the queue; SUV behind didn't keep its gap and rear-ended,4f1da2f93459,26b88354deb4
+30270-17697,2,0.1,AV creeping forward with queue; SUV behind accelerated into it. Minor hesitancy.,4f1da2f93459,26b88354deb4
+30270-17697,3,0.05,AV creeping forward with queue at 1 mph was rear-ended by following SUV,4f1da2f93459,26b88354deb4
+30270-17705,1,0.25,AV stayed put as van slowly reversed toward it; could have honked or backed up,4f1da2f93459,36658ae940e1
+30270-17705,2,0.2,"AV stopped near maneuvering van; slow, visible reverse gave a chance to back off",4f1da2f93459,36658ae940e1
+30270-17705,3,0.3,Slow-reversing van in plain view; AV could have honked or backed up at 3:33 AM,4f1da2f93459,36658ae940e1
+30270-17706,1,0.3,"Truck backed out; AV going 15 mph in a lot, could have slowed or honked",4f1da2f93459,d4a13fb2c871
+30270-17706,2,0.3,Truck backed into passing AV; AV's 15 mph past parked stalls left little margin,4f1da2f93459,d4a13fb2c871
+30270-17706,3,0.3,"Pickup backed into nearly-past AV; foreseeable lot hazard, AV a bit fast",4f1da2f93459,d4a13fb2c871
+30270-17707,1,0,AV was stopped in a queue; a pickup pushed a U-turning car into its rear,4f1da2f93459,aa85d3d4e835
+30270-17707,2,0,Stopped AV in queue hit by car pushed into it by pickup in a U-turn collision,4f1da2f93459,aa85d3d4e835
+30270-17707,3,0,AV stopped in queue; U-turning car was hit by a pickup and shoved into AV's rear,4f1da2f93459,aa85d3d4e835
+30270-17708,1,0.2,SUV cut across two lanes past solid line; slight chance expert anticipates it,4f1da2f93459,bf850c0c59ce
+30270-17708,2,0.2,"SUV crossed solid line, two lanes into AV; visible drift gave AV slight warning",4f1da2f93459,bf850c0c59ce
+30270-17708,3,0.2,"SUV cut across two lanes from offramp; brief visible cue, AV already slowing",4f1da2f93459,bf850c0c59ce
+30270-17710,1,0,"AV slowed normally in queue for yellow light; rear-ended at 1 mph, no escape.",4f1da2f93459,6c78e39e97cd
+30270-17710,2,0.05,AV slowed normally for yellow in queue; follower rear-ended it at ~1 mph,4f1da2f93459,6c78e39e97cd
+30270-17710,3,0,"AV nearly stopped, slowing normally for yellow in queue; rear-ended by follower",4f1da2f93459,6c78e39e97cd
+30270-17712,1,0.8,"Debris fell from truck AV was yielding to; AV entered anyway, hit it at 13 mph",4f1da2f93459,aaef930dbabb
+30270-17712,2,0.75,Debris fell from truck while AV was yielding; AV entered anyway and hit it,4f1da2f93459,aaef930dbabb
+30270-17712,3,0.75,"AV saw debris fall in its lane while at yield, yet entered and drove into it",4f1da2f93459,aaef930dbabb
+30270-17766,1,0.45,SUV slowing ahead in turn lane hinted at cut-in; AV still at 23 mph on contact,4f1da2f93459,6d3d77a5cc9d
+30270-17766,2,0.4,"SUV ahead slowed and merged in visibly; AV still at 23 mph, could've held back",4f1da2f93459,6d3d77a5cc9d
+30270-17766,3,0.35,SUV ahead slowed and visibly drifted in; AV yielded too late to avoid it,4f1da2f93459,6d3d77a5cc9d
+30270-17792,1,0.15,Small cat darted from left at night; AV slowed; little time to avoid,4f1da2f93459,d6b74c01ce28
+30270-17792,2,0.15,Small cat darted from left at night into lane; little time to see and stop,4f1da2f93459,d6b74c01ce28
+30270-17792,3,0.15,Small cat darted into lane at night; AV slowed; little time for anyone to react,4f1da2f93459,d6b74c01ce28
+30270-17799,1,0,AV legally parked at curb; passing truck's trailer swung right into it,4f1da2f93459,f061cece2f8b
+30270-17799,2,0,AV legally parked at curb; passing truck's trailer cut right into it,4f1da2f93459,f061cece2f8b
+30270-17799,3,0,AV legally parked at curb; passing truck's trailer cut right into it,4f1da2f93459,f061cece2f8b
 30610-7819,1,0.15,"Parked car pulled out unsignaled right beside AV; little time, slight cue chance",4f1da2f93459,4e3e43629ef1
 30610-7819,2,0.15,Parked car pulled out unsignaled into AV's path; little warning at 13 mph,4f1da2f93459,4e3e43629ef1
 30610-7819,3,0.15,Parked car pulled out unsignaled right beside AV's front; little time to react,4f1da2f93459,4e3e43629ef1
@@ -7199,3 +7691,18 @@ reportID,rater,faultfrac,reasoning,instrument,case
 30610-17196,1,0,"AV stopped in traffic, honked; SUV ahead backed into it with no room to escape",4f1da2f93459,dd86263bf429
 30610-17196,2,0,AV was stopped in traffic and honked; the SUV ahead reversed into it anyway.,4f1da2f93459,dd86263bf429
 30610-17196,3,0.05,"AV stopped in queue, SUV reversed into it; AV honked, little room to back away",4f1da2f93459,dd86263bf429
+30610-17770,1,0.15,Truck that ran the red slowly backed into stopped AV; AV might have backed away,4f1da2f93459,19ab8d7c5510
+30610-17770,2,0.2,"Stopped AV hit by reversing truck; AV honked, could maybe have backed away",4f1da2f93459,19ab8d7c5510
+30610-17770,3,0.2,"Truck backed into stopped AV; AV honked, reversing maybe possible but uncertain",4f1da2f93459,19ab8d7c5510
+30610-17771,1,0,AV stopped normally at stop sign; passing SUV swiped it; no chance to react,4f1da2f93459,b64ea2541ebf
+30610-17771,2,0,"AV properly stopped at stop sign; SUV behind swiped it while passing, then fled",4f1da2f93459,b64ea2541ebf
+30610-17771,3,0,AV stopped normally at stop sign; SUV swiped it while passing on the left,4f1da2f93459,b64ea2541ebf
+30610-17773,1,0.05,AV stopped properly to yield to cross traffic; rear-ended by following SUV,4f1da2f93459,e321b00a11dc
+30610-17773,2,0,AV rear-ended at 0 mph after a normal yield stop; no way to avoid from there,4f1da2f93459,e321b00a11dc
+30610-17773,3,0.05,AV stopped to yield normally at a stop sign; following SUV rear-ended it,4f1da2f93459,e321b00a11dc
+30610-17774,1,1,"AV drove into visible chain barrier at driveway, then into a second one",4f1da2f93459,5ff4bdf077ac
+30610-17774,2,1,"AV drove into a visible chain barrier at low speed, then kept on into a second",4f1da2f93459,5ff4bdf077ac
+30610-17774,3,1,"AV drove into a visible chain across a driveway, then kept going into a second",4f1da2f93459,5ff4bdf077ac
+30610-17778,1,0.2,"AV began merging, then stopped for visible fast cross traffic; follower hit it",4f1da2f93459,e833d7d6460d
+30610-17778,2,0.3,AV began merge then stopped for visible cross traffic; follower rear-ended it,4f1da2f93459,e833d7d6460d
+30610-17778,3,0.2,AV started into merge then stopped for cross traffic; follower rear-ended it,4f1da2f93459,e833d7d6460d

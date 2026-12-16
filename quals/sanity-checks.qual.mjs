@@ -128,16 +128,23 @@ const SECTION_TABLES = [
 const tableOf = id => (new RegExp(`<table[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)</table>`).exec(html) || [])[1] ?? null;
 const rowsOf = table => [...((/<tbody>([\s\S]*?)<\/tbody>/.exec(table) || [])[1] || "").matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(m => m[1]);
 
+// Each row's width in columns: its cells, a cell with colspan="n" counting n.
+// A row whose one wide cell stands in for the table's data (the coverage
+// table's "All months have full incident coverage", each company's only row
+// when none of its months is partly received, as since the Dec-15-2026
+// release) counts as a row as any other (until then every table had to hold
+// at least one row without a colspan, which that table then lacked).
+const widthOf = row => [...row.matchAll(/<td\b([^>]*)>/g)].reduce((n, m) => n + Number((/colspan="(\d+)"/.exec(m[1]) || [, "1"])[1]), 0);
 for (const id of SECTION_TABLES) {
   const table = tableOf(id);
   const headers = table === null ? 0 : [...table.matchAll(/<th[\s>]/g)].length;
   const rows = table === null ? [] : rowsOf(table);
-  const full = rows.filter(r => !/colspan=/.test(r)).map(r => [...r.matchAll(/<td[\s>]/g)].length);
+  const widths = rows.map(widthOf);
   assert.ok(
-    table !== null && rows.length >= 1 && full.length >= 1 && full.every(n => n === headers),
+    table !== null && rows.length >= 1 && headers >= 1 && widths.every(n => n === headers),
     `Replicata: render the sanity checks section (full history) and find the table with id "${id}".
-Expectata: it renders once, with at least one full row, and its header has one column per cell of each full row.
-Resultata: ${table === null ? "no such table" : `${headers} header columns; ${rows.length} rows, full ones of ${JSON.stringify(full)} cells`}.`);
+Expectata: it renders once, with at least one row, and every row spans the header's columns (a cell with colspan="n" counting n).
+Resultata: ${table === null ? "no such table" : `${headers} header columns; ${rows.length} rows of ${JSON.stringify(widths)} columns`}.`);
 }
 
 // Commented out 2026-06-11 with the app's redaction table (and its stale

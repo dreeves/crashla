@@ -29,8 +29,8 @@
 //     all read by one python3 run), qual (top-level consts of a qual, each
 //     initializer evaluated in a fresh vm with the consts it names; the
 //     figures of Tesla's counter and its split by day are recomputed here
-//     from the camera qual's consts, the newest camera table saved in
-//     data/snapshots, read through quals/camera-table.mjs, and data/vmt.csv,
+//     from the camera qual's consts, the camera series of the tables saved
+//     in data/snapshots, read through quals/camera-table.mjs, and data/vmt.csv,
 //     apart from that qual's own computation: the block counterRule below.
 //     Since the tables entered data/snapshots on 2026-11-20 the camera
 //     qual's weekly rates are no longer a literal, and since 2026-12-04 the
@@ -97,7 +97,7 @@ import { appScript, dataScript } from "./load-app.mjs";
 import { parseCsv } from "./csv-parse.mjs";
 import { LINK, DRAWN_LINK, rationaleMarkup, escText } from "./rationale-links.mjs";
 import { ENGINES, serveRepo, openPage, drawnAll } from "./browser.mjs";
-import { NEWEST_CAMERA_TABLE } from "./camera-table.mjs";
+import { CAMERA_SERIES } from "./camera-table.mjs";
 import { TESLA_PAGE_PART } from "./tesla-page-part.mjs";
 
 const DEF = "?f=All&s=-&a=1&c=HumansAV.Tesla.Waymo&m=atfault";
@@ -247,12 +247,13 @@ const PROVENANCE = "quals/tesla-vmt-provenance.qual.mjs", FLOOR = "quals/tesla-u
 const EVERY_MODE = "quals/tesla-every-mode.mjs";
 const HUMANS = "quals/human-benchmark-provenance.qual.mjs", MARKET = "quals/tesla-forecast-inputs.qual.mjs";
 // The figures of Tesla's counter and its split by day
-// (tesla-camera-miles.qual.mjs, rules 1 to 6), recomputed here apart from
-// that qual's own computation: from its consts (the counter's two bases,
-// Tesla's measured weeks in every city and in Austin, the t table, the
-// drift, no-data and page/deck constants, its months), the newest saved
-// camera table, whose whole weeks' Cybercab means are the camera qual's
-// CAMERA_WEEKS (both read them through quals/camera-table.mjs), the part of
+// (tesla-camera-miles.qual.mjs, rules 1 to 6 and 9), recomputed here apart
+// from that qual's own computation: from its consts (the counter's two
+// bases and its later readings on Austin's clock, Tesla's measured weeks in
+// every city and in Austin, the t table, the drift, no-data and page/deck
+// constants, its months), the camera series of the saved tables, whose
+// whole weeks' Cybercab means are the camera qual's CAMERA_WEEKS (both read
+// them through quals/camera-table.mjs), the part of
 // a month Tesla's page measured (quals/tesla-page-part.mjs), the
 // monitor-aboard miles a month (quals/tesla-every-mode.mjs) and
 // data/vmt.csv's Tesla rows of the month before the camera qual's MONTHS.
@@ -267,12 +268,12 @@ const counterRule = (() => {
   const t = constOf(CAMERA, "T975"), noData = constOf(CAMERA, "NO_DATA"), gap = constOf(CAMERA, "PAGE_DECK_GAP");
   const projectedMonth = bases.to.day.slice(0, 7);
   const months = constOf(CAMERA, "MONTHS").filter(month => month < projectedMonth);
-  const rates = Object.fromEntries(Object.entries(NEWEST_CAMERA_TABLE.weeks).map(([monday, w]) => [monday, w.mean]));
+  const rates = Object.fromEntries(Object.entries(CAMERA_SERIES.weeks).map(([monday, w]) => [monday, w.mean]));
   const sum = xs => xs.reduce((a, b) => a + b, 0);
   // Rule 2's calibration: Tesla's weekly Austin miles over the week's mean
   // camera rate, in the weeks both series cover.
   const cal = Object.keys(austinWeeks).sort(), n = cal.length;
-  cal.forEach(w => assert.ok(w in rates, `the newest saved camera table (${NEWEST_CAMERA_TABLE.path}) has no whole week of ${w}, a week Tesla's page measured (${CAMERA} AUSTIN_WEEKS)`));
+  cal.forEach(w => assert.ok(w in rates, `the camera series (the saved tables through ${CAMERA_SERIES.newest}) has no whole week of ${w}, a week Tesla's page measured (${CAMERA} AUSTIN_WEEKS)`));
   const ratios = cal.map(w => austinWeeks[w] / rates[w]);
   const mean = sum(ratios.map(r => Math.log(r))) / n;
   const s = Math.sqrt(sum(ratios.map(r => (Math.log(r) - mean) ** 2)) / (n - 1));
@@ -289,7 +290,7 @@ const counterRule = (() => {
   const span = [];
   for (let d = Date.parse(bases.from.day) + DAY; d <= Date.parse(bases.to.day); d += DAY) {
     const day = iso(d), held = day > tableThrough, week = held ? lastWeek : mondayOf(day);
-    assert.ok(week in rates, `the newest saved camera table (${NEWEST_CAMERA_TABLE.path}) has no whole week of ${week} for ${day}, a day of the counter's span (${CAMERA} COUNTER) at or before the table's last whole week`);
+    assert.ok(week in rates, `the camera series (the saved tables through ${CAMERA_SERIES.newest}) has no whole week of ${week} for ${day}, a day of the counter's span (${CAMERA} COUNTER) at or before the table's last whole week`);
     const [lo, hi] = held ? noData : [Math.exp(-halfWidth(day)), Math.exp(halfWidth(day))];
     const share = day === bases.to.day ? bases.to.share : 1;
     span.push({ day, share, held, lo, hi, austin: K * rates[week] / 7 * share });
@@ -334,9 +335,18 @@ const counterRule = (() => {
   for (let d = Date.parse(`${months[0]}-01`); d <= Date.parse(bases.to.day); d += DAY)
     aboard += constOf(EVERY_MODE, "MONITOR_ABOARD") / daysIn(iso(d).slice(0, 7)) * (iso(d) === bases.to.day ? bases.to.share : 1);
   const other = splitOf(counted - aboard, () => 1);
+  // Rule 9: Tesla's later readings of the counter, on Austin's clock (UTC
+  // less Central Standard Time's offset, in ms as this block's days), the
+  // newest giving the miles since the second base (read) and, for the days
+  // from it to the end of the projected month (rest), the pace it states.
+  const cst = constOf(CAMERA, "CST");
+  const readings = constOf(CAMERA, "READINGS").map(r => ({ ...r, at: Date.parse(r.hour) - cst.offsetMs, pace: r.perMs * DAY }));
+  const last = readings.at(-1);
+  const rest = (Date.parse(`${projectedMonth}-01`) + daysIn(projectedMonth) * DAY - last.at) / DAY;
   return { bases, months, projectedMonth, cal, n, K, within: Math.max(...ratios.map(r => Math.abs(r / K - 1))), term, middle, halfWidth,
     span, firstDay: span[0].day, lastCovered: [span.at(-1).day, tableThrough].sort()[0],
-    othersStart, counted, central, austinLow, austinHigh, monthOf, rangeOf, aboard, other };
+    othersStart, counted, central, austinLow, austinHigh, monthOf, rangeOf, aboard, other,
+    readings, last, read: last.miles - bases.to.miles, rest };
 })();
 // Zoox's December 2025 Las Vegas rate: the path's two binding statements put
 // December's miles at the 1.25M floor less the 1M crossing at Nov 30.
@@ -608,9 +618,21 @@ const INVENTORY = {
     noLo: qual(() => constOf(CAMERA, "NO_DATA")[0]),
     noHi: qual(() => constOf(CAMERA, "NO_DATA")[1]),
   },
+  // December's split miles through the second base, that base's day and
+  // pace, the newest reading's miles, its rise over the second base, its
+  // day and hour on Austin's clock, the days and hours left in the month,
+  // the pace it states, and the projected days' factor.
   "tesla-counter-projection": {
     covered: qual(() => Math.round(counterRule.monthOf(counterRule.central, counterRule.projectedMonth))),
-    pace: qual(() => counterRule.bases.to.pace),
+    baseDay: qual(() => counterRule.bases.to.day),
+    basePace: qual(() => counterRule.bases.to.pace),
+    readMiles: qual(() => Math.round(counterRule.last.miles)),
+    read: qual(() => Math.round(counterRule.read)),
+    readDay: qual(() => iso(counterRule.last.at)),
+    readHour: qual(() => new Date(counterRule.last.at).getUTCHours()),
+    restDays: qual(() => Math.floor(counterRule.rest)),
+    restHours: qual(() => Math.round(counterRule.rest % 1 * 24)),
+    pace: qual(() => counterRule.last.pace),
     factor: qual(() => constOf(CAMERA, "PACE_FACTOR")),
   },
   "tesla-oct-nov-ranges": {
@@ -770,15 +792,8 @@ const INVENTORY = {
     late: pyv("arrivals", (a, v) => a.Waymo[v.month][1]),
     of: pyv("arrivals", (a, v) => a.Waymo[v.month][0] + a.Waymo[v.month][1]),
   },
-  "reporting-thinning": {},
-  "reporting-range-product": {},
   "reporting-sgo-exemption": {},
   "reporting-unfiled": {},
-  "reporting-tesla-list": { through: pyv("preprintList", p => p.through), miles: pyv("preprintList", p => p.miles) },
-  "reporting-tesla-list-complete": {
-    onTime: pyv("arrivals", a => Object.values(a.Tesla).filter(c => c.length === 2).reduce((s, c) => s + c[0], 0)),
-    filed: pyv("arrivals", a => Object.values(a.Tesla).filter(c => c.length === 2).reduce((s, c) => s + c[0] + c[1], 0)),
-  },
   "incidents-operator-scope": { n: pyv("operatorOverrides", o => o.length) },
   "incidents-remote-driving": { n: pyv("teleop", t => t.length), remote: pyv("remoteKept"), manual: pyv("manualKept") },
   "incidents-no-monitor-list": { teleop: pyv("teleopOnList"), additions: pyv("additions") },
@@ -855,12 +870,9 @@ const INVENTORY = {
   "growth-date": {},
   "growth-band-reading": {},
   "growth-tesla-scenarios": {},
-  "growth-tesla-weights": {
-    price: qual(() => round(100 * constOf(MARKET, "MARKET_PRICE"), 2)),
-    distinct: qual(() => constOf(MARKET, "DISTINCT_PER_CAR_EQUIVALENT")),
-    waymo: qual(() => constOf(MARKET, "WAYMO_MEDIAN")),
-    cYes: qual(() => constOf(MARKET, "C_COUNTS")),
-  },
+  // The market price the weights were fit to until 2026-12-16 and its last
+  // trade, history that no figure reads now (the fit went with it).
+  "growth-tesla-weights": { price: doc(), lastTrade: doc() },
   "growth-eyes-off": {},
   "growth-car-equivalents": {
     uLo: rel(v => carEquivalentRanges(v, valuesOf("growth-car-equivalents").uHi)),
@@ -921,6 +933,10 @@ const DOC = [
   ["humans-fatality", "r24", 1.01],
   ["humans-comparator", "austinSep", 72.5],
   ["growth-waymo-fleet", "plan", 20000],
+  // Manifold's "Will Tesla have more autonomous vehicles providing ridehailing
+  // than Waymo on Dec 31 2027?" (will-tesla-have-more-autonomous-veh-qLuQQPP6Cy):
+  // 0.184638 and its last trade, read from Manifold's API on 2026-12-16.
+  ["growth-tesla-weights", "price", 18.46], ["growth-tesla-weights", "lastTrade", "2026-10-23"],
   ["growth-history", "ridersLo", 1.2], ["growth-history", "ridersHi", 2],
 ];
 
@@ -1037,18 +1053,22 @@ const CLAIMS = {
         [`the camera qual's months are ${JSON.stringify(counterRule.months)} and the counter's second base is of ${counterRule.bases.to.day}, where the text gives October's and November's miles and puts the rest in December`]),
     ];
   },
-  // The fractional reset day belongs partly to the fixed span and partly to
-  // the projection. Recompute the center and require both edges to cover
-  // the projected portion's pace range.
+  // The projected month's no-monitor central is the split's miles of its
+  // days through the second base, the newest reading's rise over that base
+  // (rule 9) and that reading's stated pace for the rest of the month; both
+  // edges cover the rest's pace range. The app's TESLA_COUNTER_LATEST, which
+  // its fleet whisker and forecast path read, is that newest reading. Until
+  // 2026-12-15 the central held the second base's pace for every day after
+  // it.
   "tesla-counter-projection": () => {
-    const {bases, projectedMonth, central, monthOf} = counterRule;
-    const day = Number(bases.to.day.slice(-2));
-    const days = daysIn(projectedMonth) - day + 1 - bases.to.share;
-    const tail = days * bases.to.pace, allocated = monthOf(central, projectedMonth);
+    const {projectedMonth, central, monthOf, last, read, rest} = counterRule;
+    const tail = rest * last.pace, allocated = monthOf(central, projectedMonth);
     const factor = constOf(CAMERA, "PACE_FACTOR"), r = row("teslanomonitor", projectedMonth);
+    const latest = appJson("TESLA_COUNTER_LATEST");
     return [
-      ...(thousand(allocated + tail) === r.vmt ? [] : [`the counter split plus ${days} days at ${bases.to.pace} gives ${allocated + tail} miles; row ${r.vmt}`]),
-      ...(r.vmin <= allocated + tail / factor + 500 && r.vmax >= allocated + tail * factor - 500 ? [] : [`the monthly band misses the projected portion's pace range`]),
+      ...(thousand(allocated + read + tail) === r.vmt ? [] : [`the counter split's ${allocated}, the newest reading's rise of ${read} and ${rest} days at ${last.pace} give ${allocated + read + tail} miles; the row has ${r.vmt}`]),
+      ...(r.vmin <= allocated + read + tail / factor + 500 && r.vmax >= allocated + read + tail * factor - 500 ? [] : [`the row's ${r.vmin} to ${r.vmax} misses the rest's pace range (${allocated + read + tail / factor} to ${allocated + read + tail * factor})`]),
+      ...(latest.hour === last.hour && latest.miles === last.miles && latest.pace === last.pace ? [] : [`TESLA_COUNTER_LATEST is ${JSON.stringify(latest)}, the camera qual's newest reading ${JSON.stringify({ hour: last.hour, miles: last.miles, pace: last.pace })}`]),
     ];
   },
   // Each month's top on the no-monitor line is its highest split widened by
@@ -1123,8 +1143,6 @@ const CLAIMS = {
   },
   "reporting-earlier-months": () => Object.values(pv("lags")).every(l => l === 0) ? [] : [`MONTHLY_ARRIVAL_LAG is ${JSON.stringify(pv("lags"))}, not none`],
   "reporting-five-day": () => pv("monthlyFirstAirbags").length >= 1 ? [] : ["no in-scope airbag crash was first filed in a Monthly report"],
-  "reporting-tesla-list": () => appJson("vmtRows.filter(r => !isCompleteRow(r)).map(r => [r.coverage, r.coverageMin, r.coverageMax])")
-    .filter(([c, lo, hi]) => c !== lo || c !== hi).map(t => `a row on the list's coverage has the range ${t}`),
   // The figures of the crashes of the kind the Third Amended SGO exempts
   // (crashla.js SGO_EXEMPT_KIND, which this entry and the sanity section's
   // note print), recounted from the incidents: Waymo's, before the month the
@@ -1222,20 +1240,21 @@ const CLAIMS = {
       return {lo: componentAt(c, Math.log(b.lo)).p, hi: componentAt(c, Math.log(b.hi)).q, sides: Math.log(b.best / b.lo) / Math.log(b.hi / b.best)}; })()`);
     return within(1 - r.lo - r.hi, 0.9, 0.001 / 0.9) && within(r.lo / r.hi, r.sides, 1e-6) ? [] : [`Zoox's fleet band holds ${1 - r.lo - r.hi} between its edges, the outside split ${r.lo / r.hi} (its sides' widths ${r.sides})`];
   },
-  // The projected month's exit pace holds the counter's stated rate plus
-  // the monitor-aboard miles per day. Of the robotaxi scenarios' daily miles on the
+  // The projected month's exit pace holds the newest counter reading's
+  // stated rate (until 2026-12-15 the second base's) plus the monitor-aboard
+  // miles per day. Of the robotaxi scenarios' daily miles on the
   // forecast date, scenario A's low edge alone lies below that rate (the
   // text says the miles a day fall along it; a scenario re-authored above the
   // start, or another edge under it, turns this red until the text follows).
   "growth-tesla-path": () => {
     const start = appJson("TESLA_PATH_START"), day = iso(Date.parse(start.day) - DAY);
-    const rate = constOf(CAMERA, "COUNTER").to.pace + constOf(EVERY_MODE, "MONITOR_ABOARD") / daysIn(day.slice(0, 7));
+    const rate = counterRule.last.pace + constOf(EVERY_MODE, "MONITOR_ABOARD") / daysIn(day.slice(0, 7));
     const under = appJson(`TESLA_ROBOTAXI_SCENARIOS.flatMap((s, i) => ["lo", "best", "hi"].filter(edge => s[edge] < TESLA_PATH_START.milesPerDay).map(edge => i + " " + edge))`);
     return [...(Math.abs(start.milesPerDay - rate) <= 1 ? [] :
-        [`TESLA_PATH_START runs at ${start.milesPerDay} miles a day from ${start.day}; the counter's pace on ${day} plus the monitor-aboard miles a day gives ${rate}`]),
+        [`TESLA_PATH_START runs at ${start.milesPerDay} miles a day from ${start.day}; the newest counter reading's pace held through ${day} plus the monitor-aboard miles a day gives ${rate}`]),
       ...(same(under, ["0 lo"]) ? [] : [`the scenario edges (TESLA_ROBOTAXI_SCENARIOS: scenario index and edge) below the path's starting rate of ${start.milesPerDay} miles a day are ${JSON.stringify(under)}, where the text names scenario A's low edge alone`])];
   },
-  "growth-tesla-weights": () => app("TESLA_EYES_OFF.weight") === constOf(MARKET, "C_WEIGHT") ? [] : [`TESLA_EYES_OFF.weight ${app("TESLA_EYES_OFF.weight")}, the fit's C_WEIGHT ${constOf(MARKET, "C_WEIGHT")}`],
+  "growth-tesla-weights": () => app("TESLA_EYES_OFF.weight") === constOf(MARKET, "C_WEIGHT") ? [] : [`TESLA_EYES_OFF.weight ${app("TESLA_EYES_OFF.weight")}, the judged C_WEIGHT ${constOf(MARKET, "C_WEIGHT")} (quals/tesla-forecast-inputs.qual.mjs)`],
 };
 for (const [id, check] of Object.entries(CLAIMS)) {
   if (!byId.has(id)) problems.push(`4 claims: no entry ${id}`);
@@ -1328,7 +1347,8 @@ const NOT_ASSUMPTIONS = {
     COMPANIES: "format", COMPANY_RE: "regex", ANY_COMPANY_RE: "regex", CASE_FORMAT: "format", SECOND_LINE: "format", NOT_STATED: "format",
   },
   "data/waymo_vmt.py": { ROOT: "path", ALLOCATION_NOTE: "format", EARLY_NOTE: "format" },
-  [CAMERA]: { MONTHS: "scope", DAY: "unit", K: "derived", CAMERA: "derived", SPAN: "derived", D: "derived", COUNTED: "derived", AUSTIN: "derived" },
+  [CAMERA]: { MONTHS: "scope", DAY: "unit", CST: "unit", K: "derived", CAMERA: "derived", SPAN: "derived", D: "derived", COUNTED: "derived",
+    READ: "derived", LAST: "derived", AUSTIN: "derived" },
   [ZOOX]: {
     CA_DMV: "measured", CPUC_NOV_2025: "measured", CPUC_DEC_2025: "measured", CPUC: "measured", LAST_CPUC_MONTH: "derived", M: "derived",
     N: "derived", CA: "derived", LV_DAYS: "derived", U_MAY: "derived", B: "derived", T: "derived", M25: "derived", LV: "derived",

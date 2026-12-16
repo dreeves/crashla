@@ -36,15 +36,29 @@ reportID,speed,crashwith,svhit,cphit,severity,faultfrac,reasoning
 13781-17178,3,Other Fixed Object,bottom,,Property Damage. No Injured Reported,1,"AV drove itself over a fixed concrete edge, sidewalk and curb; no outside cause"
 13781-17179,0,SUV,rear left,front right,Property Damage. No Injured Reported,0,AV stopped in traffic; SUV from behind sideswiped it while changing lanes
 13781-17191,2,Other Fixed Object,front,,Property Damage. No Injured Reported,1,AV drove at 2 mph into a stationary chain across the exit; easy to see and stop
-13781-17193,0,Pickup Truck,front,rear,Property Damage. No Injured Reported,0,AV parked and unoccupied; pickup reversed out of its spot into AV's front
-13781-17203,0,SUV,front left,front left,Unknown,0,AV was stopped at the stop sign; an SUV hit by a third car was knocked into it
-13781-17299,0,Pickup Truck,rear,front,Property Damage. No Injured Reported,0,"AV stopped in traffic; truck stopped behind it, then crept forward into its rear"
-13781-17300,1,SUV,rear,front left + front,Property Damage. No Injured Reported,0.05,AV slowed to yield to crosswalk pedestrians mid-turn; following SUV hit its rear
-13781-17301,6,Other Fixed Object,front + top,,Property Damage. No Injured Reported,1,AV drove at low speed into a stationary chain blocking the lot entrance
-13781-17302,1,Other Fixed Object,front,,Property Damage. No Injured Reported,1,"AV turning into alley drove into a stationary, visible fence"
-13781-17303,4,SUV,rear right,front right,Property Damage. No Injured Reported,0.15,SUV ran stop sign into AV with right of way; AV braking kept its rear in path
-13781-17304,1,Other Fixed Object,front right,,Property Damage. No Injured Reported,1,"AV turned into a stationary, visible metal gate in a parking lot at low speed"
-13781-17305,0,Passenger Car,right,rear,Property Damage. No Injured Reported,0.1,"AV stopped in lot, hit by reversing car; little chance to avoid beyond a honk"
+13781-17193,0,Pickup Truck,front,rear,Property Damage. No Injured Reported,0,Parked AV with no riders was backed into by a pickup; no way to react
+13781-17203,0,SUV,front left,front left,Unknown,0,Stopped AV hit by SUV deflected from a collision between two other vehicles
+13781-17299,0,Pickup Truck,rear,front,Property Damage. No Injured Reported,0,AV stopped in traffic; truck behind crept forward into it; no way to avoid
+13781-17300,1,SUV,rear,front left + front,Property Damage. No Injured Reported,0.05,AV slowed for crosswalk pedestrians mid-turn; following SUV rear-ended it
+13781-17301,6,Other Fixed Object,front + top,,Property Damage. No Injured Reported,1,AV drove at low speed into a stationary chain across a lot entrance
+13781-17302,1,Other Fixed Object,front,,Property Damage. No Injured Reported,1,AV drove into a stationary fence while slowly turning into an alley
+13781-17303,4,SUV,rear right,front right,Property Damage. No Injured Reported,0.15,SUV left stop sign into AV with right of way; braking may have kept rear exposed
+13781-17304,1,Other Fixed Object,front right,,Property Damage. No Injured Reported,1,"AV turned into a stationary, visible metal gate at low speed in a parking lot"
+13781-17305,0,Passenger Car,right,rear,Property Damage. No Injured Reported,0.1,Stopped AV hit by backing car; small chance a honk or moving away avoids it
+13781-17393,0,Passenger Car,rear,front + rear,Unknown,0,"AV stopped in traffic, hit by a car shoved into it in a chain rear-end crash"
+13781-17421,3,SUV,rear,front + rear,Minor W/O Hospitalization,0,"AV near-stopped in traffic; car rear-ended SUV, pushing it into AV's rear"
+13781-17554,2,Pickup Truck,rear left,front left,Property Damage. No Injured Reported,0.25,Unlit truck ran stop sign; AV slowed mid-crossing instead of clearing it
+13781-17641,3,Other Fixed Object,front left + front + front right + left + top + right,,Property Damage. No Injured Reported,1,AV drove slowly into a visible stationary chain across the lot path
+13781-17779,0,Pickup Truck,rear,front,Property Damage. No Injured Reported,0.05,"Stopped AV rear-ended while yielding; creep-then-stop is normal, not flagrant"
+13781-17781,1,Pickup Truck,rear,front,Property Damage. No Injured Reported,0.05,AV properly slowed for crosswalk pedestrian mid-turn; following truck rear-ended
+13781-17782,45,"Other, see Narrative",front left + front,unknown,Property Damage. No Injured Reported,0.15,Chair hidden under lead SUV emerged at 45 mph at night; little time to react
+13781-17783,1,Other Fixed Object,rear right + bottom,,Property Damage. No Injured Reported,1,"AV cut a parking-lot right turn too tight; rear wheel hit a fixed, visible curb"
+13781-17784,0,Pickup Truck,rear left + rear,front + front right,Property Damage. No Injured Reported,0.1,AV nearly stopped in right-turn lane after green; follower rear-ended it
+13781-17785,0,SUV,rear left,rear left,Property Damage. No Injured Reported,0.6,AV reversed on a street toward a driveway as a lit SUV backed out; avoidable
+13781-17786,0,Bus,rear left,front right,Property Damage. No Injured Reported,0,AV stopped in traffic; bus from behind clipped it while squeezing past on left
+13781-17787,0,Pickup Truck,rear,front,Property Damage. No Injured Reported,0,AV stopped in traffic; truck stopped behind it moved forward into its rear
+13781-17788,3,Passenger Car,rear right,front left,Property Damage. No Injured Reported,0.05,AV slowing normally to yield on left turn; rear-ended by following car
+13781-17789,2,Heavy Truck,left + rear left,front + front right,Property Damage. No Injured Reported,0.15,AV stopped at red; truck signaling right merged into it; little room to escape
 30270-1501,0,Passenger Car,left,unknown,No Injuries Reported,0.1,AV stopped in aisle; car backed into it; only a honk or repositioning might help
 30270-1583,21,Passenger Car,front left + front,rear left + rear + rear right,No Injuries Reported,0.2,"Car cut in, braked at once on yellow; alert driver could only partly expect it"
 30270-1730,0,SUV,rear + rear right,unknown,No Injuries Reported,0.2,"Stopped AV hit by slow-reversing SUV; AV stopped by driveway, could have honked"
@@ -2313,23 +2327,173 @@ reportID,speed,crashwith,svhit,cphit,severity,faultfrac,reasoning
 30270-17046,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,"AV stopped legally at red light in turn lane; rear-ended, no way to react"
 30270-17047,1,SUV,rear,front + rear,Property Damage. No Injured Reported,0,"AV at stop sign; pickup rear-ended SUV, pushing it into AV with no time to react"
 30270-17048,2,Passenger Car,rear,front,Property Damage. No Injured Reported,0.05,"AV slowing normally for queue; car cut in behind and rear-ended it, no escape"
+30270-17049,0,Passenger Car,front,rear,Property Damage. No Injured Reported,0.1,AV parked for pickup; car ahead backed into it slowly; only a honk might help
+30270-17050,0,Bus,front,rear,Property Damage. No Injured Reported,0.1,"Stopped AV in a queue hit by bus rolling back; little room to escape, maybe honk"
 30270-17062,0,Heavy Truck,front left,rear right,Property Damage. No Injured Reported,0.1,Stopped AV at curb hit by truck's rear swinging right; little chance to react
 30270-17065,6,"Other, see Narrative",bottom,unknown,Property Damage. No Injured Reported,0.9,AV drove its underside onto stationary raised pavement; careful driver avoids it
 30270-17066,0,Passenger Car,front left,front,Serious W/ Hospitalization,0,"Speeding car crashed into SUV, careened out of control into stopped AV"
 30270-17130,0,SUV,front right,front,Minor W/O Hospitalization,0.1,SUV ran red and turned into AV's path; AV with green had stopped before contact
 30270-17131,0,Pickup Truck,rear,front,Property Damage. No Injured Reported,0,"AV lawfully stopped at red light, rear-ended by pickup; no way to avoid"
+30270-17132,29,Pickup Truck,front left,rear right,Property Damage. No Injured Reported,0.2,Pickup passed and cut across AV's lane; late onramp merge partly foreseeable
 30270-17133,19,Animal,front left,,Property Damage. No Injured Reported,0.15,Cat darted in from left at close range; AV braked; little time to react
 30270-17134,19,"Other, see Narrative",bottom,unknown,Property Damage. No Injured Reported,0.4,"Stationary road dip at night; at 19 mph, an alert driver might spot it and slow"
 30270-17136,5,SUV,rear right,front,Property Damage. No Injured Reported,0.05,AV pulled away on green; SUV cutting into turn lane clipped its rear from behind
 30270-17137,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,AV stopped normally at red light in turn queue; rear-ended by following car
 30270-17138,0,SUV,rear left,right,Property Damage. No Injured Reported,0,AV stopped in queue at red light; SUV behind swung left to pass and clipped it
 30270-17139,4,Pole / Tree,right,,Property Damage. No Injured Reported,1,AV turned into a visible stationary parking bollard at low speed
+30270-17140,21,Passenger Car,right,front left,Property Damage. No Injured Reported,0.15,Car stopped in right-turn lane pulled into AV's lane late; AV had green
+30270-17141,0,"Other, see Narrative",rear left,rear,Property Damage. No Injured Reported,0,AV legally parked at curb; telehandler reversed across street into it
 30270-17153,60,Animal,front,,Property Damage. No Injured Reported,0.4,Dog stopped in lane at night; AV saw it but hit at ~60 mph; swerve was possible
 30270-17155,4,"Other, see Narrative",front,unknown,Property Damage. No Injured Reported,1,AV pulled away from red light into a visibly lowering barrier arm
 30270-17162,0,Heavy Truck,front left,right,Property Damage. No Injured Reported,0.1,Stopped AV hit by passing truck; in-lane pickup on narrow street invited squeeze
+30270-17165,0,Bus,front left,right,Property Damage. No Injured Reported,0.05,AV stopped yielding to pedestrians; bus passing on left swung into it
+30270-17166,0,SUV,front,rear,Property Damage. No Injured Reported,0.25,"SUV reversed into AV; AV saw it coming but just stopped, no honk or back-off"
 30270-17167,0,Non-Motorist: Scooter - Skateboard,right,,Minor W/O Hospitalization,0.1,AV stopped in queue at red light; passenger opened door into passing scooter.
 30270-17169,9,SUV,rear right,front,Property Damage. No Injured Reported,0.1,SUV pulled out of a parking space into the side of an AV that had mostly passed
+30270-17171,0,SUV,front,rear left,Property Damage. No Injured Reported,0,AV legally parked and stationary; SUV reversed into it while parallel parking
+30270-17173,0,Passenger Car,front right,front left + front,Moderate W/ Hospitalization,0,AV stopped yielding in median; hit by car deflected from others' collision
+30270-17174,0,Passenger Car,front right,rear left,Property Damage. No Injured Reported,0.05,Stopped AV with hazards; other car misjudged tight gap squeezing past on right
 30270-17175,18,"Other, see Narrative",bottom,unknown,Property Damage. No Injured Reported,0.7,Standing water ahead was visible; an expert would slow down or steer around it
+30270-17181,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,AV stopped in queue at red light; U-turning car drove into its rear
+30270-17184,21,Passenger Car,rear right,front,Property Damage. No Injured Reported,0.1,Car exiting lot crossed a lane into AV's side; AV braked/swerved; little warning
+30270-17185,0,Pickup Truck,rear left,left,Property Damage. No Injured Reported,0.1,AV pulled right and stopped to yield on narrow street; pickup misjudged the gap
+30270-17197,23,"Other, see Narrative",rear right,unknown,Property Damage. No Injured Reported,0.4,"AV ran over stationary road debris in daylight; likely low/small, rear tire only"
+30270-17198,18,Passenger Car,front right,front left,Property Damage. No Injured Reported,0.15,Car left stop sign into AV's path as AV entered junction; little warning
+30270-17199,0,SUV,rear right,rear left,Property Damage. No Injured Reported,0.1,AV stopped in queue; SUV reversed into it; awkward SUV position gave slight cue
+30270-17200,26,SUV,rear right,front,Property Damage. No Injured Reported,0.15,"SUV pulled out of lot across a lane into AV's path; AV nearly cleared, hit rear"
+30270-17223,0,Heavy Truck,front left,left,Property Damage. No Injured Reported,0.7,AV crept toward a turning truck; an expert holds back from the trailer swing
+30270-17258,7,Passenger Car,rear,front,Property Damage. No Injured Reported,0.05,"AV slowing normally for stop sign; rear-ended by fast car, little room to evade"
+30270-17259,19,Passenger Car,right,front left,Property Damage. No Injured Reported,0.3,"Curb car U-turned across right lane; visible but late, AV just out of a turn"
+30270-17260,0,Pickup Truck,front,rear left,Property Damage. No Injured Reported,0.05,AV stopped in queue; truck ahead reversed into it with little chance to react
+30270-17265,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,AV was stopped at a red light and was rear-ended with no room or time to react
+30270-17267,19,SUV,rear right,front left,Property Damage. No Injured Reported,0.15,"SUV merged into AV's rear quarter; AV braking, not speeding up, left it exposed"
+30270-17268,0,SUV,rear,front,Property Damage. No Injured Reported,0,AV stopped legally at red arrow; SUV went on adjacent green and rear-ended it
+30270-17269,0,SUV,rear left,front right,Property Damage. No Injured Reported,0,AV lawfully stopped for school bus; SUV turning behind clipped stationary AV
+30270-17272,23,Pickup Truck,rear left,front right,Property Damage. No Injured Reported,0.1,Stopped pickup cut out of turn lane into AV's rear as AV was almost past it
+30270-17288,0,SUV,rear right,front left,Property Damage. No Injured Reported,0,"AV legally parked at curb; SUV drifted onto curb and struck it, nothing to do"
+30270-17311,0,Passenger Car,left,right,Property Damage. No Injured Reported,0.1,"AV legally parked for dropoff; passenger opened door into traffic, not driving"
+30270-17314,0,Passenger Car,rear left,front right,Minor W/O Hospitalization,0,"AV stopped at red light, struck from behind by lane-straddling car; no escape"
+30270-17321,0,Van,right,rear left,Property Damage. No Injured Reported,0.2,"Stopped AV hit by reversing van, but AV stopped right in the stall's exit path"
+30270-17322,25,Van,rear left,front right,Property Damage. No Injured Reported,0.1,Van drifting over from behind clipped AV's rear corner as it passed; AV in lane
+30270-17323,20,Animal,front,,Property Damage. No Injured Reported,0,Tiny lizard darted into lane; no driver could see or avoid it in time
+30270-17324,20,Passenger Car,front right,front left,Property Damage. No Injured Reported,0.2,"Adjacent car changed lanes into AV's side; little warning, small chance to react"
+30270-17348,0,Bus,left,right,Minor W/O Hospitalization,0.15,Bus cut across lanes and sideswiped AV stopped in its lane; little AV could do
+30270-17359,0,Bus,front,rear,Property Damage. No Injured Reported,0.1,"AV stopped behind bus; bus reversing into it was unexpected, little room to act"
+30270-17384,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,AV was stopped in a traffic queue and rear-ended; it had no way to avoid it
+30270-17385,0,SUV,rear right,front left,Property Damage. No Injured Reported,0,AV stopped normally at stop sign; SUV from behind swerved and clipped its rear
+30270-17386,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,"AV stopped in queue behind a stopped car; rear-ended, with no way to avoid it"
+30270-17389,11,Van,rear left,front right,Property Damage. No Injured Reported,0.7,AV passed a van mid-pull-out that was sure to return to AV's lane; should wait
+30270-17390,0,"Other, see Narrative",front,rear,Property Damage. No Injured Reported,0.65,"AV stopped in path of slow, visibly reversing roller; could honk or back off"
+30270-17391,0,SUV,rear left,front right,Minor W/O Hospitalization,0,AV stopped in queue at red; SUV crossed double yellow to pass and sideswiped it
+30270-17392,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,AV stopped at red arrow; car stopped behind it crept forward into its rear
+30270-17394,0,Passenger Car,rear left,front right,Property Damage. No Injured Reported,0,"AV stopped at red light; car from behind swerved left, clipped its rear corner"
+30270-17395,0,Heavy Truck,front right,rear left,Property Damage. No Injured Reported,0.1,Stopped AV hit by truck's rear swinging wide on red-light turn; little room
+30270-17399,0,Pickup Truck,rear left,rear left,Property Damage. No Injured Reported,0.1,"AV yielded, stopped at curb; passing pickup misjudged clearance and clipped it"
+30270-17401,0,Heavy Truck,rear left,left,Property Damage. No Injured Reported,0.6,AV turned and stopped in a visible truck's trailer sweep path instead of waiting
+30270-17405,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,AV stopped reasonably to yield to truck encroaching its lane; rear-ended
+30270-17422,0,Bus,front,right,Property Damage. No Injured Reported,0.6,"AV pulled forward as bus neared, likely leaving its nose in the bus's path"
+30270-17424,2,Other Fixed Object,bottom,,Property Damage. No Injured Reported,1,"AV reversed onto a visible, stationary curb with no other party involved"
+30270-17425,0,SUV,rear left,left,Property Damage. No Injured Reported,0.1,AV stopped; SUV misjudged gap passing it on left; AV's prior moves only add room
+30270-17428,1,Passenger Car,front right,front left,Property Damage. No Injured Reported,0.35,AV turned through a gap in stopped traffic; a queued car pulled forward into it
+30270-17431,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,AV stopped normally for HAWK flashing red; rear-ended with no means to avoid
+30270-17432,19,Heavy Truck,left,front right,Property Damage. No Injured Reported,0,"AV lawfully stopped for flashing red HAWK beacon, rear-ended by following car"
+30270-17433,8,Other Fixed Object,front left,,Property Damage. No Injured Reported,0.6,"Gate arms close after each car; lowering arm visible at 8 mph, mostly stoppable"
+30270-17434,1,SUV,front,rear,Property Damage. No Injured Reported,0.1,SUV stopped in queue reversed into nearly stopped AV; little chance to react
+30270-17435,0,Pickup Truck,rear left,front right,Property Damage. No Injured Reported,0,AV stopped normally in queue; pickup swerving into turn lane clipped its rear
+30270-17436,9,Pickup Truck,rear left,rear right,Property Damage. No Injured Reported,0.3,AV slowed but passed close behind an occupied truck that might back out
+30270-17437,5,SUV,rear left,rear right,Property Damage. No Injured Reported,0.6,SUV stopping by vacated spot signaled parking; AV squeezed by instead of waiting
+30270-17438,0,SUV,rear left,front right,Property Damage. No Injured Reported,0,AV legally parked in parking lane; passing SUV sideswiped it with no warning
+30270-17439,0,Heavy Truck,front,rear,Property Damage. No Injured Reported,0.1,"Parked AV hit by reversing truck; boarding passengers stop retreat, honk maybe"
+30270-17440,35,Passenger Car,rear left,front right,Property Damage. No Injured Reported,0.15,"Stop-sign car pulled out late into AV's path; AV had right of way, swerved"
+30270-17441,3,Other Fixed Object,bottom,,Property Damage. No Injured Reported,1,AV steered onto a visible raised median at low speed; no other party involved
+30270-17442,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,"AV stopped, signaling, yielding for left turn; rear-ended by queued car"
+30270-17443,0,Non-Motorist: Scooter - Skateboard,rear,,Property Damage. No Injured Reported,0,AV was stopped behind a hazard-lit SUV; scooter hit its rear from behind
+30270-17448,0,Passenger Car,front left,rear,Property Damage. No Injured Reported,0.05,AV parked for dropoff; other car cut in ahead and reversed into it
+30270-17476,22,Passenger Car,rear right,front left,Minor W/O Hospitalization,0.05,AV slowed normally for stopped queue; lane-straddling follower rear-ended it
+30270-17477,10,"Other, see Narrative",bottom,unknown,Property Damage. No Injured Reported,0.8,AV steered into a visible stationary pothole in daylight at low speed
+30270-17478,0,SUV,rear left,front right,Minor W/O Hospitalization,0.1,AV stopped in-lane with hazards for drop-off; passing SUV sideswiped it
+30270-17479,0,Pickup Truck,rear right,front left,Moderate W/O Hospitalization,0.15,Rear-ended while stopped; full in-lane stop for curb puddle was a bit unexpected
+30270-17480,2,Other Fixed Object,rear left,,Property Damage. No Injured Reported,1,"AV reversed into a stationary, visible wall in an alley; no outside cause"
+30270-17484,0,Heavy Truck,front,rear,Property Damage. No Injured Reported,0.65,"Truck backed toward AV, paused, backed again twice; AV never honked or backed up"
+30270-17486,0,SUV,rear,front,Property Damage. No Injured Reported,0.05,"Stopped AV, hazards on, rear-ended by wide-turning SUV; partial in-lane stop"
+30270-17487,2,Other Fixed Object,top,,Property Damage. No Injured Reported,1,AV chose to drive under carport; roof sensor hit visible stationary beam
+30270-17488,0,Heavy Truck,front,rear,Minor W/O Hospitalization,0.4,Truck had already backed toward AV; AV stopped close instead of more room/honk
+30270-17491,22,Animal,front right,,Property Damage. No Injured Reported,0.15,Dog darted into lane from right at night; little warning at 22 mph
+30270-17492,0,Heavy Truck,front,rear,Property Damage. No Injured Reported,0.4,"Truck w/ hazards in intersection hinted backing; AV stayed close, didn't retreat"
+30270-17493,3,"Other, see Narrative",front,unknown,Property Damage. No Injured Reported,0.25,Falling debris mostly unforeseeable; AV passed close by a working garbage truck
+30270-17513,5,Passenger Car,rear,front,Minor W/O Hospitalization,0.05,"AV slowed normally for SUV ahead; following car failed to stop, rear-ended AV"
+30270-17514,0,SUV,rear,front,Property Damage. No Injured Reported,0.1,AV properly yielded at stop sign; brief nudge-then-stop may have misled follower
+30270-17515,0,Passenger Car,rear left,left,Property Damage. No Injured Reported,0.1,AV pulled right and stopped; oncoming car misjudged gap; rear maybe not tucked
+30270-17516,27,Pickup Truck,right,front,Property Damage. No Injured Reported,0.5,"AV passed bus into intersection at 27 mph, view hidden; truck failed to yield"
+30270-17517,12,Van,right,front,Property Damage. No Injured Reported,0.65,AV squeezed past the nose of a van waiting to turn; its going was foreseeable
+30270-17518,44,Passenger Car,left,front right,Property Damage. No Injured Reported,0.2,Car ahead merged into AV's side; lane change visible but timing hard to foresee
+30270-17519,13,Van,rear right,front left,Property Damage. No Injured Reported,0.3,AV passed a van that had only just pulled over; van cutting back in was likely
+30270-17520,0,Passenger Car,rear left,front right,Property Damage. No Injured Reported,0,Stopped AV with hazards on was hit by a car U-turning from the far curb
+30270-17522,0,Pickup Truck,front,rear,Property Damage. No Injured Reported,0.6,"AV stopped right behind a trailer at a driveway, a likely backing setup"
+30270-17523,0,SUV,rear,front,Property Damage. No Injured Reported,0.1,Stopped AV hit in chain rear-end; unexplained in-lane stop adds slight blame
+30270-17524,0,Van,rear left,front right,Serious W/ Hospitalization,0,"AV stopped at red light, hit from behind by speeding van; no way to react"
+30270-17525,0,Passenger Car,front,rear left,Property Damage. No Injured Reported,0.05,AV stopped in queue; car ahead reversed into it; only a horn might have helped
+30270-17526,0,SUV,rear,front,Property Damage. No Injured Reported,0,"AV stopped in queue at red light, rear-ended by SUV; no room to react"
+30270-17527,18,SUV,front left,front left,Property Damage. No Injured Reported,0.25,"Oncoming SUV ran stop sign turning left; visible approach, AV at 18 mph"
+30270-17528,0,SUV,rear,front,Minor W/O Hospitalization,0,AV stopped normally in a traffic queue and was rear-ended by an SUV
+30270-17529,0,First Responder Vehicle,rear right,front left,Property Damage. No Injured Reported,0,AV stopped normally at yield sign; inactive ambulance behind rear-ended it
+30270-17531,0,SUV,front,rear,Property Damage. No Injured Reported,0.15,"SUV reversed into stopped AV; expert might honk or keep a gap, but SUV's doing"
+30270-17534,0,SUV,front left,rear,Property Damage. No Injured Reported,0.15,"AV stopped for dropoff, hit by SUV backing out; spot choice and honk add a bit"
+30270-17536,3,Other Fixed Object,front left,,Property Damage. No Injured Reported,0.9,AV tailgated through a one-car-per-cycle barrier gate; expert waits its turn
+30270-17538,0,Passenger Car,rear left,front right,Property Damage. No Injured Reported,0,AV stopped in queue; car behind sideswiped it squeezing into left-turn lane
+30270-17540,0,Bus,rear left,right,Property Damage. No Injured Reported,0.1,Stopped AV sideswiped by passing bus; only factor is stopping in the crosswalk
+30270-17541,0,Passenger Car,front,rear,Property Damage. No Injured Reported,0.1,"AV stopped at curb; car backed into it, though a honk might have stopped it"
+30270-17542,0,SUV,rear,front,Property Damage. No Injured Reported,0,"AV stopped at red arrow; SUV behind crept forward into its rear, nothing to do"
+30270-17543,0,SUV,front,rear,No Injured Reported,0,AV stopped in queue; SUV ahead reversed into it with no room to escape
+30270-17544,0,Passenger Car,rear left,left,Property Damage. No Injured Reported,0.25,Car squeezed past AV while it was stopped; AV's nudge forward mid-pass hurt
+30270-17545,8,"Other, see Narrative",bottom,unknown,Property Damage. No Injured Reported,0.85,"AV scraped visible raised pavement at driveway; slower, careful entry avoids it"
+30270-17546,0,SUV,rear left,unknown,Property Damage. No Injured Reported,0,Stopped AV hit by debris from a red-light runner's crash with another car
+30270-17547,6,Pickup Truck,front left,front right,Property Damage. No Injured Reported,0.35,"Truck towing trailer cut in from left lane; foreseeable, AV could have waited"
+30270-17548,0,SUV,rear left,front left,Property Damage. No Injured Reported,0.1,AV stopped to yield on narrow street; SUV misjudged clearance passing it
+30270-17549,12,Other Fixed Object,front,,Property Damage. No Injured Reported,1,AV tailgated through a one-car exit barrier; the arm closing was foreseeable
+30270-17550,1,Non-Motorist: Scooter - Skateboard,right,,Property Damage. No Injured Reported,0,AV near stop; doored scooterist from behind veered into it; no time to react
+30270-17551,0,Passenger Car,rear right,rear left,Property Damage. No Injured Reported,0.3,"AV stopped for dropoff right behind a car in a driveway, in its backing path"
+30270-17555,0,Bus,rear left,left,Property Damage. No Injured Reported,0.2,Bus swung wide on narrow road; AV yielded but rear corner was left in bus path
+30270-17557,0,Passenger Car,front left,front left,Minor W/O Hospitalization,0,Stopped AV in turn lane hit by car knocked into it by another car's collision
+30270-17571,4,Passenger Car,right,rear left,Property Damage. No Injured Reported,0.3,Car angled half into lot was a hint it might back out; AV passed close and slow
+30270-17572,2,SUV,rear right,front left,Property Damage. No Injured Reported,0.05,SUV merged from behind into slow-moving AV's rear; AV had no real way to evade
+30270-17573,3,"Other, see Narrative",right,right,Property Damage. No Injured Reported,1,"AV crept past a stationary, clearly seen boom lift and clipped it at low speed"
+30270-17576,0,Passenger Car,rear left,front right,Property Damage. No Injured Reported,0.1,Parked AV hit by car exiting lot; partial in-lane stop near exit adds a little
+30270-17577,0,SUV,front,front right,Property Damage. No Injured Reported,0,AV stopped at red; red-light runner swerved into it with no time to react
+30270-17578,50,Passenger Car,front right,left,Property Damage. No Injured Reported,0.15,"Lane-straddling SUV passing on right cut into AV; small warning, little room"
+30270-17579,0,Passenger Car,rear left,front right,Property Damage. No Injured Reported,0,"AV stopped at stop sign; passing car sideswiped it from behind, no way to react"
+30270-17580,0,SUV,front,rear,Property Damage. No Injured Reported,0.1,"Stopped AV hit by SUV reversing for bus; little warning, slight cue only"
+30270-17581,0,SUV,rear right,front left,Property Damage. No Injured Reported,0,AV stopped at red light before Keep Clear zone; SUV sideswiped it from behind
+30270-17582,0,Passenger Car,rear,front left,Property Damage. No Injured Reported,0,"AV stopped in traffic queue with signal on, rear-ended; no way to avoid"
+30270-17588,0,Pickup Truck,rear right,front left,Property Damage. No Injured Reported,0,AV stopped at red light; truck straddling bike lane sideswiped its rear right.
+30270-17589,4,Non-Motorist: Pedestrian,front left,,Minor W/ Hospitalization,0.8,AV crept into crosswalk while pedestrians it saw were poised to cross
+30270-17591,0,Passenger Car,front,rear,Property Damage. No Injured Reported,0.25,"Car rolled into stopped AV; expert could honk or back far off, avoiding repeats"
+30270-17639,0,Passenger Car,rear right,front left,Property Damage. No Injured Reported,0.1,AV stopped with hazards for debris; rear-ended. Steering around was possible.
+30270-17640,0,Passenger Car,front left,front left,Property Damage. No Injured Reported,0,"AV stopped at stop sign; turning SUV cut the corner into it, no chance to react"
+30270-17642,0,Heavy Truck,front left,rear right,Property Damage. No Injured Reported,0.2,Stopped AV clipped by slow truck trailer already over line; little room to evade
+30270-17643,0,Heavy Truck,front,rear,Property Damage. No Injured Reported,0.2,Stopped AV hit by reversing garbage truck; more gap might have avoided it
+30270-17644,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,"AV stopped, properly yielding at merge; car behind crept forward into its rear"
+30270-17646,1,Other Fixed Object,bottom,,Property Damage. No Injured Reported,1,"AV reversed onto a plainly visible curb, then did it again; no other party"
+30270-17662,3,"Other, see Narrative",front,unknown,Property Damage. No Injured Reported,1,"AV stopped for a downed line it had seen, then drove forward into it"
+30270-17663,2,Passenger Car,rear,front,Property Damage. No Injured Reported,0.05,AV crept on green yielding to red-arrow violators; follower rear-ended it
+30270-17665,0,Heavy Truck,rear left,right,Property Damage. No Injured Reported,0.3,AV stopped for dropoff partly in left lane; truck misjudged clearance passing
+30270-17666,0,Pickup Truck,rear right,front left,Property Damage. No Injured Reported,0,AV stopped for SUV blocking path; pickup crossed solid line passing on right
+30270-17667,0,Passenger Car,front right,rear left,Property Damage. No Injured Reported,0.15,Car reversed into AV after it stopped; expert might have kept more gap or honked
+30270-17668,65,Motorcycle,rear right,front left,Property Damage. No Injured Reported,0.05,"Faster motorcycle came from behind and veered into the AV, which stayed in lane"
+30270-17669,2,SUV,rear left,front right,Property Damage. No Injured Reported,0.05,AV slowing for crosswalk pedestrian; SUV from behind cut into its rear left
+30270-17670,0,Passenger Car,rear right,front left,Property Damage. No Injured Reported,0,AV stopped normally at stop sign; car partly in bike lane hit it from behind
+30270-17674,4,"Other, see Narrative",unknown,unknown,Unknown,0.25,AV slowed to near-stop on freeway for shoulder truck; following car hit SUV
+30270-17688,2,"Other, see Narrative",rear + bottom,unknown,Property Damage. No Injured Reported,1,"AV drove into a ditch, then reversed into the same ditch and hit a fixed culvert"
+30270-17697,1,SUV,rear,front,Property Damage. No Injured Reported,0.05,AV crept forward with the queue; SUV behind didn't keep its gap and rear-ended
+30270-17705,0,Van,right,rear left,Property Damage. No Injured Reported,0.25,AV stayed put as van slowly reversed toward it; could have honked or backed up
+30270-17706,15,Pickup Truck,rear left,rear right,Property Damage. No Injured Reported,0.3,"Truck backed out; AV going 15 mph in a lot, could have slowed or honked"
+30270-17707,0,Passenger Car,rear right,front left,Property Damage. No Injured Reported,0,AV was stopped in a queue; a pickup pushed a U-turning car into its rear
+30270-17708,25,SUV,front right,front left,Minor W/O Hospitalization,0.2,SUV cut across two lanes past solid line; slight chance expert anticipates it
+30270-17710,1,Passenger Car,rear,front,Property Damage. No Injured Reported,0,"AV slowed normally in queue for yellow light; rear-ended at 1 mph, no escape."
+30270-17712,13,"Other, see Narrative",front left + front right,unknown,Property Damage. No Injured Reported,0.75,Debris fell from truck while AV was yielding; AV entered anyway and hit it
+30270-17766,23,SUV,front left,front right,Property Damage. No Injured Reported,0.4,"SUV ahead slowed and merged in visibly; AV still at 23 mph, could've held back"
+30270-17792,25,Animal,front left,,Property Damage. No Injured Reported,0.15,Small cat darted from left at night; AV slowed; little time to avoid
+30270-17799,0,Heavy Truck,front left,rear right,Property Damage. No Injured Reported,0,AV legally parked at curb; passing truck's trailer swung right into it
 30610-7819,13,Passenger Car,front right,front left + left,Minor,0.15,"Parked car pulled out unsignaled right beside AV; little time, slight cue chance"
 30610-9963,0,Passenger Car,front left,left,No Injuries Reported,0.15,"Stopped, double-parked AV hit by slow U-turning car; could maybe have backed up"
 30610-10246,0,Passenger Car,rear,front,No Injuries Reported,0,"AV stopped at red light; distracted SUV driver rear-ended it, no chance to react"
@@ -2399,3 +2563,8 @@ reportID,speed,crashwith,svhit,cphit,severity,faultfrac,reasoning
 30610-17192,0,SUV,rear left,front right,Property Damage. No Injured Reported,0,AV was stopped in the curb lane with hazards on; a passing SUV swiped it
 30610-17194,0,Motorcycle,front left,right,Property Damage. No Injured Reported,0,"AV stopped at red light; motorcycle lane-split and swiped it, no way to react"
 30610-17196,0,SUV,front,rear,Property Damage. No Injured Reported,0,"AV stopped in traffic, honked; SUV ahead backed into it with no room to escape"
+30610-17770,0,Heavy Truck,front + front right,rear,Property Damage. No Injured Reported,0.2,"Stopped AV hit by reversing truck; AV honked, could maybe have backed away"
+30610-17771,0,SUV,rear left,right,Property Damage. No Injured Reported,0,AV stopped normally at stop sign; passing SUV swiped it; no chance to react
+30610-17773,0,SUV,rear left,front right,Property Damage. No Injured Reported,0.05,AV stopped properly to yield to cross traffic; rear-ended by following SUV
+30610-17774,4,Other Fixed Object,front left + front + front right,,Property Damage. No Injured Reported,1,"AV drove into visible chain barrier at driveway, then into a second one"
+30610-17778,0,Pickup Truck,rear left + rear + rear right,front,Property Damage. No Injured Reported,0.2,"AV began merging, then stopped for visible fast cross traffic; follower hit it"

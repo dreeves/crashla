@@ -3608,46 +3608,52 @@ function logUniformGrid(lo, hi, n) {
 // 2026-10-30): its ADS miles a day on the forecast date over
 // TESLA_MILES_PER_CAR_DAY; until 2026-10-31 it counted distinct customer cars.
 //
-// Tesla's weights (A 0.78, B 0.15, C 0.07) are fit to Manifold's "Will Tesla
-// have more autonomous vehicles providing ridehailing than Waymo on Dec 31
-// 2027?" at its price of 2026-11-02, 18.46% (0.184638, read from
-// https://api.manifold.markets/v0/slug/will-tesla-have-more-autonomous-veh-qLuQQPP6Cy
-// at 18:31 PST; 9 bettors, last trade Oct 23;
+// Tesla's weights (A 0.78, B 0.15, C 0.07) are judgment since 2026-12-16 (the
+// human: "drop the stale market presumably"), kept at their last fit's values
+// when A and B were rebuilt on the December 2026 pace (below). That fit, of
+// 2026-11-02 at the human's decision (open question 22(a)), matched Manifold's
+// "Will Tesla have more autonomous vehicles providing ridehailing than Waymo
+// on Dec 31 2027?" at 18.46% (0.184638; 9 bettors, last trade Oct 23, 2026;
 // https://manifold.markets/HillaryClinton/will-tesla-have-more-autonomous-veh-qLuQQPP6Cy):
 // the probability that Tesla's distinct cars (~1.3x its car-equivalents)
 // exceed Waymo's end-2027 fleet (log-normal, median ~14k, sigma 0.45, from
-// Manifold's "How many Waymo robotaxis at the end of 2027?") is 0.041 under A
-// and 0.641 under B, and C counts toward the market at ~0.8 (a world with
-// eyes-off FSD across the HW4 fleet is one where Tesla's ride-hail fleet
-// exceeds Waymo's). With C at its judged 0.07 (below), B = (0.1846 - 0.07 x
-// 0.8 - 0.93 x 0.041) / (0.641 - 0.041) = 0.151 and A the rest, 0.779; at two
-// decimals the mixture gives 18.38% (quals/tesla-forecast-inputs.qual.mjs
-// checks the fit). Refit 2026-11-02 at the human's decision (open question
-// 22(a)): the fit of 2026-10-29 (A 0.79, B 0.14, at the market's 18.5% then)
-// had B's high at the research's 60,000, under which B gave ~0.70; B's high
-// moved to 40,000 the same day without a refit, and those weights then gave
-// 17.8% (audit 2026-10-30, forecasts-comment-arithmetic). On the page's own
-// Waymo forecast in place of the market's log-normal these weights give 20.3%,
-// and a refit there B ~0.12 (forecasts-waymo-vs-cited-markets). C = 0.07 is a
-// judgment between the 2026 Level-3 market (3.9%) and the any-maker "read a
-// book while driving" market's 2027 bucket (31%), discounted by Tesla's
-// guidance (customer cars only inside its network, from ~Q2 2027) and its
-// record on this promise (end-2025, then Q4 2026, now Q2 2027). Checks: the
-// mixture puts ~0.74 on Tesla's cumulative miles reaching 100M before 2028 (A
-// ~0.67, B ~1.0, C ~0.93; ~0.94 from 2026-11-03 to 2026-11-04, with each C
-// component one band through its parts' summed edges, and ~0.93 until
-// 2026-11-03, with C on A alone and 600M eyes-off), against 0.50 for "Before
-// 2028" on Manifold's "When
-// will vision-only level 4 self-driving be widely deployed?" (2026-10-31;
-// https://manifold.markets/dreev/when-will-visiononly-level-4-selfdr), whose
-// FAQ defines widely deployed as "100 million autonomous miles, with zero
-// fatalities that are the fault of the AI", so the market asks for more than
-// the miles (this comment gave ~0.54 until 2026-10-31, when the mixture then
-// in place gave ~0.67); and ~0.25 on "driverless in 10+ US metros beyond
-// Austin by Aug 1, 2027" (0.27). Until 2026-10-29: A 0.71, B 0.24, C 0.05, fit
-// to the Jan-2-2027 market (since traded down to ~6%).
+// Manifold's "How many Waymo robotaxis at the end of 2027?", last trade Oct
+// 30, 2026) was 0.041 under the old A and 0.641 under the old B, and C counted
+// toward the market at ~0.8. Under the rebuilt bands it is 0.207 under A and
+// 0.959 under B, so the forecast prices the market at 24.9% with B at weight
+// 0: no weights fit a price set when Tesla drove about a fifth of its
+// mid-December miles a day (79,669 a day in the week to Oct 18, against the
+// 383,447 Tesla's counter states on Dec 15); a fit would have held A's
+// central to about 700,000 a day, 1.8 times December's pace, with about 3% on
+// B (computed 2026-12-16 by quals/tesla-forecast-inputs.qual.mjs's method of
+// then). With the judgment weights the forecast puts about 36% on Tesla's
+// distinct cars exceeding Waymo's end-2027 fleet. Until 2026-11-02 the
+// weights were the fit of 2026-10-29 (A 0.79, B 0.14, at the market's 18.5%,
+// with B's high at 60,000), and until 2026-10-29 A 0.71, B 0.24, C 0.05, fit
+// to the Jan-2-2027 market. C = 0.07 is a judgment between the 2026 Level-3
+// market (3.9%) and the any-maker "read a book while driving" market's 2027
+// bucket (31%), discounted by Tesla's guidance (customer cars only inside its
+// network, from ~Q2 2027) and its record on this promise (end-2025, then Q4
+// 2026, now Q2 2027). Until 2026-12-16 this comment also checked the old
+// bands against two markets (~0.74 on Tesla's cumulative miles reaching 100M
+// before 2028, against 0.50 for "Before 2028" on Manifold's "When will
+// vision-only level 4 self-driving be widely deployed?"); every edge of the
+// rebuilt bands passes 100M, so that check no longer tells anything.
 //
-// Anchors (Oct 2026): Tesla 465 car-equivalents in October, as FLEET_HISTORY
+// Anchors (Dec 2026), for the bands rebuilt 2026-12-16: Tesla's counter at
+// 383,447 no-monitor miles a day from Dec 15 (TESLA_COUNTER_LATEST), about
+// 2,130 car-equivalents; Texas's registry of Dec 16, 2,295 Tesla Robotaxi LLC
+// vehicles (1,561 Cybercab, 734 Model Y; 573 Cybercabs on Nov 16 and 1,224 on
+// Dec 4, so about 230 a week over the month and 200 a week since Dec 4, the
+// Model Ys flat since mid-November;
+// https://txmccs.txdmv.gov/truckstop/companies/81edcff1-8a6e-4ed0-be1f-60668515e223/automated-motor-vehicles);
+// 589 Florida titles (Dec 10, a Robotaxi Log graphic shared on X, not checked
+// at a registry); "over 1,000 Cybercabs in Texas" and eight cities, with Las
+// Vegas, Jacksonville and Phoenix next (@Tesla, Dec 3); "Highway operations
+// coming soon" (Musk on X, Dec 3); Cybercab capacity over 125,000 a year
+// (Q3-2026 deck). Waymo about 4,500 across 15 markets (Axios, Dec 3, as
+// corrected Dec 4).
+// Anchors (Oct 2026), of the bands of 2026-10-29: Tesla 465 car-equivalents in October, as FLEET_HISTORY
 // then had it (402 from 2026-11-17, on the camera estimate's miles, and 441
 // since 2026-12-04, on the split of Tesla's counter miles),
 // 1,080 registered in Texas (573 Cybercab, 507 Model Y; TxDMV, Oct 28),
@@ -3668,31 +3674,33 @@ function logUniformGrid(lo, hi, n) {
 // untagged components (Waymo's two modes) stay a single curve.
 //
 // Tesla's robotaxi scenarios A and B as daily robotaxi miles on the forecast
-// date. A: the Q4-2026 Cybercab surge fades and 2027 grows Waymo-like (~3x)
-// across 6-10 metros: 504k a day (2,800 car-equivalents) [162k: growth slowing
-// to ~2.5% a month from late November's ~117k a day (authored as ~3% a month
-// from late October's ~107k, the rate then in hand), through a pause or
-// demand saturation, so ~120k on Jan 1, 2027 and x1.35 through 2027 on the
-// path below; 1.44M, about 1.8 times Waymo's daily miles in October and
-// November 2026 (805k and 798k on data/vmt.csv's rows)]. B: ~20,000 cars at
-// ~135 miles a car-day on Cybercab deployment of 300-1,000 a week: 2.7M a day
-// [0.9M with deployment capped by regulators (NHTSA AQ26002, state
-// approvals); 7.2M, ~50,000 Cybercabs, the line's ~1,000 a week through
-// 2027]. (On the path below A's central reaches ~131k a day on Jan 1, 2027
-// and grows x3.8 through 2027.) Those path figures, and A's low edge of
-// 162k, are of the path that started at ~117k a day. The Dec 1, 2026 start
-// was 237,100 a day. The Jan 1, 2027 start is about 233,187 a day, from
-// Tesla's counter (TESLA_PATH_START below). A's low edge lies under the start
-// (about 0.69 of it), so along it the miles a day fall. A's central is
-// about 2.16 times the start; B's edges are all above
-// it. The bands have not been re-authored on the new rate: for the human
-// (the page's growth-tesla-path entry says so of A's low edge, and
+// date, rebuilt 2026-12-16 from the December 2026 pace (the human: "yes to
+// rebuilding tesla scenarios"; the bands of 2026-10-29, authored when Tesla
+// ran about 110,000 miles a day, were A 504k [162k, 1.44M] and B 2.7M [0.9M,
+// 7.2M], and on Dec 15 the robotaxi lane's 5th percentile, 943
+// car-equivalents, lay under December's observed low edge, 1,203:
+// fleet-forecast.qual.mjs's floor rule). A, a slow ramp: Cybercab additions
+// fall well under December's ~200-230 a week (demand saturating in the
+// launched metros, slow approvals in new ones, an incident), so Tesla's daily
+// miles grow about 2.6 times through 2027: 1.0M a day, ~5,600 car-equivalents
+// [340k, 0.89 of the Dec 15 pace: a pause or cutback that leaves the fleet a
+// little under December's; 3.0M: December's additions held through 2027,
+// ~16,700 car-equivalents]. B, an aggressive Cybercab scale-up: deployment
+// rising to ~1,300 a week by late 2027 as production nears the line's
+// capacity of over 125,000 a year and new metros and highways open: 7.2M a
+// day, ~40,000 car-equivalents [2.7M: the ramp stalling near 400 a week, or
+// utilization near 120 miles a car-day; 18M, ~100,000 car-equivalents: the
+// line's capacity deployed through most of 2027]. On the path below, from
+// 384,511 miles a day on Jan 1, 2027 (TESLA_PATH_START), A's low edge lies
+// under the start (0.88 of it), so along it the miles a day fall; A's central
+// is 2.60 times the start, and B's edges all lie above it (the page's
+// growth-tesla-path entry says so of A's low edge, and
 // quals/assumptions-list.qual.mjs holds that sentence to these constants).
 const TESLA_MILES_PER_CAR_DAY = 180;
 const TESLA_MILES_PER_CAR_DAY_RANGE = [120, 250];
 const TESLA_ROBOTAXI_SCENARIOS = [
-  { weight: 0.78, best: 504000,  lo: 162000, hi: 1440000 }, // A: slow ramp
-  { weight: 0.15, best: 2700000, lo: 900000, hi: 7200000 }, // B: aggressive Cybercab scale-up
+  { weight: 0.78, best: 1000000, lo: 340000,  hi: 3000000 },  // A: slow ramp
+  { weight: 0.15, best: 7200000, lo: 2700000, hi: 18000000 }, // B: aggressive Cybercab scale-up
 ];
 // Scenario C's eyes-off driving on customer HW4 cars, which C adds to each
 // robotaxi scenario's own band, A's and B's, in all three tables, quantile by
@@ -3772,8 +3780,9 @@ function teslaComponents(robotaxiBand, eyesOff) {
 // rate"): the day after data/vmt.csv's newest Tesla month, at that month's
 // late-month rate, so the cumulative takes no step at the month boundary.
 // On Jan 1, 2027, the start is December's projected cumulative and the
-// rate held through Dec 31: the counter's Dec 2 estimate (autonomous miles
-// per day) and December's 33,000 monitor-aboard miles over 31 days.
+// rate held through Dec 31: the pace Tesla's newest reading of its counter
+// states (TESLA_COUNTER_LATEST, Dec 15, 2026; until 2026-12-15 the Dec 2
+// base's own pace) and December's 33,000 monitor-aboard miles over 31 days.
 // Previously Dec 1, 2026, at late November's rate. Tesla's page ends at Oct 18, so
 // November's no-monitor miles are its part of the miles Tesla's counter
 // added from Oct 18 to Dec 2, split by day (data/README.md, Ghost months;
@@ -3799,14 +3808,22 @@ function teslaComponents(robotaxiBand, eyesOff) {
 // October's typical day (2,594,000 / 31, mid-October), so on Nov 1 every
 // scenario edge ran 8-20% under the late-October rate.
 const TESLA_COUNTER_PACE = 232122; // miles per day in Tesla's counter from Dec 2, 2026
-// Whole car-equivalents at that fixed pace, allowing only utilization to vary.
+// Tesla's newest reading of its counter (quals/tesla-camera-miles.qual.mjs
+// READINGS, rule 9): since Dec 14-15, 2026 the pages' script reads the
+// counter from an API, and the Wayback Machine's capture of its response of
+// Dec 16, 07:01 UTC gives the miles at the hour it names and the pace it
+// states from then (milesPerMs, here a day).
+const TESLA_COUNTER_LATEST = {hour: "2026-12-15T17:00:00Z", miles: 14641584.229,
+  pace: 0.004438040954034392 * 86400000};
+// Whole car-equivalents at that reading's fixed pace, allowing only
+// utilization to vary (until 2026-12-15 at the Dec 2 base's pace).
 const TESLA_COUNTER_CARS = {
-  lo: Math.ceil(TESLA_COUNTER_PACE / TESLA_MILES_PER_CAR_DAY_RANGE[1]),
-  best: Math.round(TESLA_COUNTER_PACE / TESLA_MILES_PER_CAR_DAY),
-  hi: Math.floor(TESLA_COUNTER_PACE / TESLA_MILES_PER_CAR_DAY_RANGE[0]),
+  lo: Math.ceil(TESLA_COUNTER_LATEST.pace / TESLA_MILES_PER_CAR_DAY_RANGE[1]),
+  best: Math.round(TESLA_COUNTER_LATEST.pace / TESLA_MILES_PER_CAR_DAY),
+  hi: Math.floor(TESLA_COUNTER_LATEST.pace / TESLA_MILES_PER_CAR_DAY_RANGE[0]),
 };
-const TESLA_PATH_START = {day: "2027-01-01", cumulative: 19403000,
-  milesPerDay: TESLA_COUNTER_PACE + 33000 / 31};
+const TESLA_PATH_START = {day: "2027-01-01", cumulative: 23391000,
+  milesPerDay: TESLA_COUNTER_LATEST.pace + 33000 / 31};
 // Tesla's cumulative robotaxi miles through the day before the forecast date
 // for a band of daily miles on the forecast date, edge by edge: each edge's
 // path grows its daily miles at a constant rate from the start's, on its day,
@@ -4373,7 +4390,7 @@ const FLEET_HISTORY = {
     {month: "2026-09", best: 186, lo: 132, hi: 294},
     {month: "2026-10", best: 441, lo: 307, hi: 709},
     {month: "2026-11", best: 1011, lo: 542, hi: 1622},
-    {month: "2026-12", best: 1297, lo: 601, hi: 2938, paceRange: TESLA_COUNTER_CARS,
+    {month: "2026-12", best: 2012, lo: 1203, hi: 3903, paceRange: TESLA_COUNTER_CARS,
       // https://txmccs.txdmv.gov/truckstop/companies/81edcff1-8a6e-4ed0-be1f-60668515e223/automated-motor-vehicles
       // https://x.com/WorldlyReviewer/status/2131058057215926534
       // Blah blah about how to estimate Tesla's fleet size:
@@ -4484,7 +4501,7 @@ const RIDES_HISTORY = {
     {month: "2026-09", best: 684000, lo: 483000, hi: 1059000},
     {month: "2026-10", best: 1081000, lo: 737000, hi: 1728000},
     {month: "2026-11", best: 1962000, lo: 1125000, hi: 3209000},
-    {month: "2026-12", best: 3130000, lo: 1560000, hi: 6340000},
+    {month: "2026-12", best: 3773000, lo: 2036000, hi: 7242000},
   ],
   // Waymo pinned to published cumulative milestones (rides-provenance.qual):
   // 10M paid trips May 20 2025 (CNBC/Google I/O), ~20M lifetime end-2025
@@ -6818,10 +6835,14 @@ const ASSUMPTIONS = [
   {id: "tesla-camera-drift", group: "tesla", values: {z: 1.96, drift: 0.07, mid: "2026-10-05", fDay: "2026-10-19", lDay: "2026-12-02", fLo: 0.74, fHi: 1.35, lLo: 0.71, lHi: 1.41, noLo: 0.5, noHi: 2},
     text: v => `Each such day's range then widens for drift since those weeks, in Robotaxi Tracker's Cybercab detector, its cameras or the ratio itself: ${v.z} × ${v.drift} on a log scale times the square root of the day's distance in months from the weeks' middle (the start of ${fmtDay(v.mid)}), combined with the first part as independent errors. That gives ${v.fLo.toFixed(2)} to ${v.fHi.toFixed(2)} times on ${fmtDay(v.fDay)} and ${v.lLo.toFixed(2)} to ${v.lHi.toFixed(2)} times on ${fmtDay(v.lDay)}. The ${v.drift} is the drift allowance of Zoox's ranges (below), an assumed number with no data behind it. Any day of the split after the last complete camera week uses that week's pace, with a range of ${v.noLo} to ${v.noHi} times its miles.`,
     where: [["quals/tesla-camera-miles.qual.mjs", "DRIFT, Z975, MONTH_DAYS, NO_DATA"]]},
-  {id: "tesla-counter-projection", group: "tesla", values: {covered: 369504, pace: TESLA_COUNTER_PACE, factor: 2},
-    text: v => `The split of the miles between Tesla's two counter updates assigns ${fmtWhole(v.covered)} no-monitor miles to December through 1 pm Austin time on Dec 2. For the remaining 29 days and 11 hours, the central holds the pace of ${fmtWhole(v.pace)} miles a day used by [Tesla's counter](https://www.tesla.com/robotaxi/safety) after the reset. Each later tick uses that same pace. Most of the uncertainty in December comes from those remaining weeks. Their pace could range from ${1 / v.factor} to ${v.factor} times the published pace. The counter's two published paces differed by a factor of 2.91. One reset gives little evidence about how wide the range should be.`,
+  // Until 2026-12-15 this entry held the Dec 2 update's pace for the rest of
+  // December (values covered, pace TESLA_COUNTER_PACE, factor).
+  {id: "tesla-counter-projection", group: "tesla", values: {covered: 369504, baseDay: "2026-12-02", basePace: TESLA_COUNTER_PACE,
+    readMiles: Math.round(TESLA_COUNTER_LATEST.miles), read: 4482489, readDay: "2026-12-15", readHour: 11, restDays: 16, restHours: 13,
+    pace: TESLA_COUNTER_LATEST.pace, factor: 2},
+    text: v => `The split of the miles between Tesla's first two counter updates assigns ${fmtWhole(v.covered)} no-monitor miles to December through 13:00 Austin time on ${fmtDay(v.baseDay)}. [Tesla's counter](https://www.tesla.com/robotaxi/safety) has since come from hourly readings that each state a pace, and the Wayback Machine's capture of the newest puts it at ${fmtWhole(v.readMiles)} miles at ${v.readHour}:00 Austin time on ${fmtDay(v.readDay)}, ${fmtWhole(v.read)} more than at that update, all counted in December. For the remaining ${v.restDays} days and ${v.restHours} hours, the central holds the ${fmtWhole(v.pace)} miles a day that reading states, ${Math.round(100 * (v.pace / v.basePace - 1))}% above the ${fmtWhole(v.basePace)} a day stated at the ${fmtDay(v.baseDay)} update, so it assumes that growth stops. Those days' pace could range from ${1 / v.factor} to ${v.factor} times it, a width set by judgment.`,
     covers: {Tesla: ["2026-12", "2026-12"], TeslaNoMonitor: ["2026-12", "2026-12"]},
-    where: [["quals/tesla-camera-miles.qual.mjs", "COUNTER, PACE_FACTOR"], ["data/vmt.csv", "teslanomonitor 2026-12 – 2026-12"], ["data/README.md", "Ghost months"]]},
+    where: [["quals/tesla-camera-miles.qual.mjs", "COUNTER, READINGS, PACE_FACTOR"], ["crashla.js", "TESLA_COUNTER_LATEST"], ["data/vmt.csv", "teslanomonitor 2026-12 – 2026-12"], ["data/README.md", "Ghost months"]]},
   {id: "tesla-oct-nov-ranges", group: "tesla", values: {gap: 0.066, months: {"2026-10": [2304000, 2600000], "2026-11": [5285000, 5531000]}},
     text: v => {
       const months = Object.entries(v.months).map(([month, [lo, hi]]) => `for ${fmtMonth(month)}, about ${fmtWhole(lo)} to ${fmtWhole(hi)} across the three splits and a top of ${fmtWhole(vmtRowAt("TeslaNoMonitor", month).vmtMax)} with the gap`);
@@ -6916,12 +6937,15 @@ const ASSUMPTIONS = [
   // --- How completely crashes are reported -----------------------------------
   // Since 2026-11-21 a month counts only when its reports are taken as all in
   // (reporting-month-rule and its two premises, reporting-five-day and
-  // reporting-earlier-months) or a company's own dated list covers it
-  // (reporting-tesla-list and the three entries after it, which describe the
-  // one kind of row that still counts a share of its miles). Until then the
-  // group opened with four entries on the estimated shares of NHTSA's newest
-  // month (reporting-receipt-share, -receipt-top, -incident-share, -pooled),
-  // which went with the estimate.
+  // reporting-earlier-months) or a company's own dated list covers it. Four
+  // entries described a list's row, the one kind of row that counts a share
+  // of its miles (reporting-tesla-list, reporting-tesla-list-complete,
+  // reporting-thinning, reporting-range-product); they went at the
+  // Dec-15-2026 release, which left no row on a list's coverage, as the first
+  // two's asserts asked (git history holds their text for a list that covers
+  // a row again). Until 2026-11-21 the group opened with four entries on the
+  // estimated shares of NHTSA's newest month (reporting-receipt-share,
+  // -receipt-top, -incident-share, -pooled), which went with the estimate.
   {id: "reporting-month-rule", group: "reporting", values: {},
     text: () => {
       const month = NHTSA_DATA_THROUGH_DATE.slice(0, 7);
@@ -6941,46 +6965,22 @@ const ASSUMPTIONS = [
   {id: "reporting-unfiled", group: "reporting", values: {},
     text: () => `Companies are taken to file every crash NHTSA requires; only when reports arrive is measured, and a crash never filed has no allowance anywhere.`,
     where: [["data/slurp.py", "MONTHLY_ARRIVAL_OBSERVATIONS"]]},
-  {id: "reporting-tesla-list", group: "reporting", values: {through: "2026-10-18", miles: 1179333},
-    text: v => {
-      const listed = vmtRows.filter(r => !isCompleteRow(r));
-      assert(JSON.stringify(listed.map(r => r.helmer).sort()) === JSON.stringify(["Tesla", "TeslaNoMonitor"]) &&
-        listed.every(r => r.month === v.through.slice(0, 7) && r.through === v.through),
-        "the assumptions entry reporting-tesla-list (crashla.js ASSUMPTIONS) reads the rows whose incidents run through its values' date, Tesla's two lines in that date's month: after a release or a new list update its values, or, when no row is on a list's coverage, remove it and reporting-tesla-list-complete, reporting-thinning and reporting-range-product",
-        {listed: listed.map(r => [r.helmer, r.month, r.through]), through: v.through});
-      const [all, noMonitor] = ["Tesla", "TeslaNoMonitor"].map(line => listed.find(r => r.helmer === line));
-      return `For Tesla's ${fmtMonth(v.through.slice(0, 7))}, its own list of the crashes it has reported, through ${fmtDay(v.through)}, is the source in place of NHTSA's file: the month counts the list's crashes over the miles driven through that date, a stated end date and a mileage Tesla measured (${fmtWhole(v.miles)} no-monitor miles). The share of each row's miles counted is those miles over the row's (${fmtPct1(noMonitor.coverage)} on the no-monitor line, ${fmtPct1(all.coverage)} on the all-modes line, whose monitor-aboard miles count as uncovered), with no range, and it scales the row's whole miles range although those miles are measured. A crash of that month that the list does not hold (a no-monitor crash in NHTSA's file that the list lacks, or any crash with a safety monitor aboard) is pending.`;
-    },
-    where: [["data/slurp.py", "PREPRINT_LIST, preprint_coverage"]]},
-  {id: "reporting-tesla-list-complete", group: "reporting", values: {onTime: 17, filed: 19},
-    text: v => {
-      const row = vmtRows.find(r => !isCompleteRow(r));
-      assert(row !== undefined, "the assumptions entry reporting-tesla-list-complete (crashla.js ASSUMPTIONS) reads a row on a list's coverage: when no row is on one, remove it and reporting-tesla-list, reporting-thinning and reporting-range-product");
-      return `That list is taken to lack a Monthly-track crash only as often as Tesla's Monthly reports have reached NHTSA late (${v.onTime} of ${v.filed} on time), so it holds ${fmtPct1(row.incCov)} of the month's Monthly-track crashes (${fmtPct1(row.incCovMin)} to ${fmtPct1(row.incCovMax)}). Five-day metrics take the list as complete.`;
-    },
-    where: [["data/slurp.py", "preprint_coverage"]]},
-  {id: "reporting-thinning", group: "reporting", values: {},
-    text: () => `On a row that a company's list covers, every Monthly-track metric (${METRIC_DEFS.filter(m => m.fiveDay !== true).map(m => m.cardLabel).join(", ")}) is thinned by that same share, as if the crashes the list lacks were a random sample of its span's Monthly-track crashes.`,
-    where: [["crashla.js", "monthSeriesData"]]},
-  {id: "reporting-range-product", group: "reporting", values: {},
-    text: () => `On such a row the thinned miles range pairs the low miles with the low share and the high miles with the high share, and is read as a 95% range, wider than the combined uncertainty would make it.`,
-    where: [["crashla.js", "monthSeriesData, windowVmtBand"]]},
 
   // --- Which crashes count, and fault ---------------------------------------
   {id: "incidents-operator-scope", group: "incidents", values: {n: 3},
     text: v => `A crash counts when the car was in a mode whose miles are in its company's denominator: for Tesla with or without a safety monitor aboard or a remote operator, and for Waymo and Zoox only with no safety driver aboard, remote help included. ${v.n} Waymo reports' operator codes are corrected from their narratives.`,
     where: [["data/slurp.py", "PUBLIC_SERVICE_OPERATOR_TYPES, EXCLUDED_OPERATOR_TYPES, OPERATOR_TYPE_OVERRIDE, SAFETY_DRIVER_EXEMPT_ENTITIES"]]},
-  {id: "incidents-remote-driving", group: "incidents", values: {n: 5, remote: 3, manual: 1},
+  {id: "incidents-remote-driving", group: "incidents", values: {n: 6, remote: 3, manual: 1},
     text: v => `The ${v.n} Tesla crashes in which a remote operator, not the software, was driving count on no line. The miles such operators drive stay in Tesla's denominators, taken as negligible since remote takeovers are low-speed recoveries. Reports that mention a remote operator or carry its operator code (${v.remote}), or mention manual driving (${v.manual}), count: on review the software was driving at contact.`,
     where: [["data/slurp.py", "TELEOP_DRIVEN_REPORTS, REMOTE_LANGUAGE_ADS_DRIVEN, SAFETY_DRIVER_LANGUAGE_ADS_DRIVEN"]]},
-  {id: "incidents-no-monitor-list", group: "incidents", values: {teleop: 3, additions: 0},
+  {id: "incidents-no-monitor-list", group: "incidents", values: {teleop: 3, additions: 14},
     text: v => `A Tesla crash counts on the Tesla (no safety monitor) line exactly when a remote operator was not driving (${v.teleop} on Tesla's list were, and count on no line) and either Tesla's own list of no-monitor crashes holds it or it is newer than that list and its narrative names no safety monitor (${v.additions} so far, each reviewed at the release that brings it until a list holds it; in a month the list covers, such a crash is pending until NHTSA's file is complete for the month). That second rule takes a narrative to name the monitor whenever one was aboard, as every in-scope Tesla narrative of 2026 has. Reports whose narratives put a monitor aboard count only on the all-modes line.`,
     where: [["data/slurp.py", "TESLA_NO_MONITOR_REPORTS, TESLA_NO_MONITOR_ADDITIONS, TESLA_MONITOR_ABOARD_REPORTS, SAFETY_MONITOR_PATTERN, TESLA_NO_MONITOR_FROM"]]},
   {id: "incidents-other-files", group: "incidents", values: {n: 1},
     text: v => `Only NHTSA's files for automated driving systems are counted, plus ${splur(v.n, "report")} found misfiled in its other files and the crashes on Tesla's own list that NHTSA has not yet published (below). A report in those other files with the operator type Consumer or In-Vehicle (Commercial / Test) is taken without review as a person's driving, and one of any other type is reviewed: among the first, Tesla's own-fleet reports in the driver-assistance file, though some from Austin and Dallas in 2026 cannot be ruled out as robotaxi trips, and an alleged fatality in Austin in July 2026 coded Consumer in its OTHER file.`,
     where: [["data/slurp.py", "MISFILED_ADS_REPORTS, NON_ADS_FILE_REVIEW_TYPES, NON_ADS_FILE_EXCLUDED"]]},
   {id: "incidents-preprints", group: "incidents", values: {through: "2026-10-18", operator: "None", type: "Preprint", version: "1",
-    blank: ["Incident Time (24:00)", "SV Pre-Crash Movement", "CP Pre-Crash Movement", "Were All Passengers Belted?", "Report Submission Date", "Narrative - CBI?"], published: 24},
+    blank: ["Incident Time (24:00)", "SV Pre-Crash Movement", "CP Pre-Crash Movement", "Were All Passengers Belted?", "Report Submission Date", "Narrative - CBI?"], published: 32},
     text: v => {
       const preprints = incidents.filter(r => r.preprint === true).length;
       return `Crashes on Tesla's own list of the no-monitor crashes it has reported (through ${fmtDay(v.through)}) that no NHTSA file holds yet count too, marked in the incident browser: ${fmtCount(preprints)} now. Each takes the list's fields as filed and leaves blank what the list does not give (${v.blank.map(c => `'${c}'`).join(", ")}); its operator type is '${v.operator}', from the list's own definition (no safety monitor in the vehicle), and its report type '${v.type}', version ${v.version}, which no count of NHTSA's arrivals reads. Each is checked and rated from the list's narrative, the list taken for what NHTSA will publish: each of the ${fmtCount(v.published)} crashes on it that NHTSA has published matches one of NHTSA's filings on every coded field and, word for word or nearly, in its narrative. NHTSA's row replaces a preprint when NHTSA publishes the report, and is rated afresh.`;
@@ -7153,12 +7153,15 @@ const ASSUMPTIONS = [
     },
     forecasts: [["FLEET_FORECAST", "Tesla"], ["MILES_FORECAST", "Tesla"], ["RIDES_FORECAST", "Tesla"]],
     where: [["crashla.js", "TESLA_ROBOTAXI_SCENARIOS"]]},
-  {id: "growth-tesla-weights", group: "growth", values: {price: 18.46, distinct: 1.3, waymo: 14000, cYes: 0.8},
+  // Until 2026-12-16 the weights were fit to the market this text names (values
+  // price, distinct, waymo and cYes, read from tesla-forecast-inputs.qual.mjs's
+  // fit, which went with it).
+  {id: "growth-tesla-weights", group: "growth", values: {price: 18.46, lastTrade: "2026-10-23"},
     text: v => {
       const [a, b] = TESLA_ROBOTAXI_SCENARIOS;
-      return `Their weights, A ${a.weight}, B ${b.weight} and C ${TESLA_EYES_OFF.weight}, are fit so the forecast matches one thinly traded Manifold market's price (${v.price}%) that Tesla will have more ride-hail cars than Waymo on Dec 31, 2027. The fit assumes ${v.distinct} distinct cars per car-equivalent, Waymo's end-2027 fleet near ${fmtWhole(v.waymo)} (another market) and a ${v.cYes} chance that C resolves it yes; C's weight is judged, and the price's own uncertainty is not carried. The Prediction Markets panel feeds no figure.`;
+      return `Their weights, A ${a.weight}, B ${b.weight} and C ${TESLA_EYES_OFF.weight}, are judgment. Until Dec 16, 2026 they were fit so the forecast matched one thinly traded Manifold market's price (${v.price}%) that Tesla will have more ride-hail cars than Waymo on Dec 31, 2027, but that price dates from its last trade on ${fmtDay(v.lastTrade)}, when Tesla drove about a fifth of its mid-December miles a day, and no weights fit it once A and B were rebuilt on the December pace. The weights' own uncertainty is not carried. The Prediction Markets panel feeds no figure.`;
     },
-    where: [["quals/tesla-forecast-inputs.qual.mjs", "MARKET_PRICE, DISTINCT_PER_CAR_EQUIVALENT, WAYMO_MEDIAN, C_COUNTS"], ["crashla.js", "TESLA_EYES_OFF"]]},
+    where: [["quals/tesla-forecast-inputs.qual.mjs", "C_WEIGHT"], ["crashla.js", "TESLA_ROBOTAXI_SCENARIOS, TESLA_EYES_OFF"]]},
   {id: "growth-eyes-off", group: "growth", values: {},
     text: () => {
       const e = TESLA_EYES_OFF;

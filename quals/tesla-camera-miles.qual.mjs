@@ -26,7 +26,8 @@
 // second) and entered by hand. The first base, 3,112,541 at the end of Oct
 // 18, is the safety page's total of miles with no safety monitor in the
 // vehicle, and both pages show the counter under the label the safety page
-// gives that total. (b) Tesla's safety page, as of Oct 18, 2026: its
+// gives that total. Since Dec 14-15 the script reads the counter from an
+// API, hourly readings with a pace (READINGS below; rule 9). (b) Tesla's safety page, as of Oct 18, 2026: its
 // no-monitor miles by week, in every city (TESLA_WEEKS) and in Austin
 // (AUSTIN_WEEKS), entered by hand. (c) Robotaxi Tracker's Camera watch
 // (https://robotaxitracker.com/cameras, credit Robotaxi Tracker,
@@ -34,11 +35,13 @@
 // Austin's public traffic cameras each UTC day. A person copies the page's
 // "Show data" table from a browser, and data/slurp.py's camera step saves
 // the copy in data/snapshots (robotaxitracker-cameras-YYYYMMDD.tsv; no
-// script fetches the site). CAMERA_WEEKS below is the mean of the newest
-// saved table's daily Cybercab rate over each whole Monday-Sunday week,
-// rounded to four decimals, read through quals/camera-table.mjs
-// (data/slurp.py's own reader, which stops on a file that is not such a
-// table).
+// script fetches the site). CAMERA_WEEKS below is the mean of the camera
+// series' daily Cybercab rate over each whole Monday-Sunday week, rounded to
+// four decimals, read through quals/camera-table.mjs (data/slurp.py's own
+// reader, which stops on a file that is not such a table; the series merges
+// the saved tables, each day from the newest that holds it, since a table
+// shows only its last 30 days since December 2026; until 2026-12-16 the
+// newest table alone, which then held every day from Sep 15).
 //
 // So a newer table whose whole weeks differ from the last one's in a week this
 // qual reads, a calibration week (AUSTIN_WEEKS) or one holding a day of the
@@ -49,8 +52,11 @@
 // week wholly after the span moves no row here. MONTHS must name every Tesla
 // month of data/vmt.csv from its first on (asserted below), and every day of
 // such a month must be accounted for exactly once. Past the second counter
-// base, its stated pace is held flat; only this extrapolated portion takes
-// the factor PACE_FACTOR, keeping the earlier portion's range intact.
+// base, Tesla's later readings are taken as read, and past the newest its
+// stated pace is held flat; only this extrapolated portion takes the factor
+// PACE_FACTOR, keeping the earlier portions' range intact (rule 9; until
+// 2026-12-15, before the readings, the second base's own pace was held from
+// the base on).
 //
 // The rule this qual recomputes (data/README.md, Ghost months):
 //   1. Tesla's no-monitor miles between the counter's two bases are the
@@ -137,11 +143,25 @@
 //      no-monitor central / central)^2).
 //   8. Figures are rounded to 1,000; cumulatives and their bands chain on the
 //      month before.
+//   9. After the second base (since 2026-12-15, the human's "yes" to redoing
+//      December on Tesla's new counter figures): Tesla's later readings of
+//      the counter (READINGS) are taken as rule 1 takes the bases, so the
+//      miles from the second base to the newest reading are their
+//      difference, all in that reading's month (asserted); they widen by the
+//      page/deck 0.066 with the month's split days (rule 5), and under the
+//      counter's other reading (rule 6) lose the monitor-aboard miles of
+//      their days. Past the newest reading its stated pace (milesPerMs) is
+//      held flat to the month's end, its days ranging from x1/PACE_FACTOR to
+//      xPACE_FACTOR that pace, and under rule 6's other reading the tail
+//      loses the monitor-aboard miles of its days too. The paces of the
+//      readings are not otherwise read: the average between two readings
+//      has run above both their paces (Dec 2-9, 302,272 a day against
+//      232,122 and 292,779; Dec 9-14, 392,203 against 292,779 and 367,620).
 //
 // Replicata/Expectata/Resultata are in each assertion's message.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { NEWEST_CAMERA_TABLE } from "./camera-table.mjs";
+import { CAMERA_SERIES } from "./camera-table.mjs";
 import { TESLA_PAGE_PART } from "./tesla-page-part.mjs";
 import { MONITOR_ABOARD, everyMode } from "./tesla-every-mode.mjs";
 
@@ -150,17 +170,33 @@ import { MONITOR_ABOARD, everyMode } from "./tesla-every-mode.mjs";
 // 12/02/2026 11:00:00 PT", 13:00 in Austin, so 13/24 of Dec 2 (share); pace
 // is the miles a day the counter adds from then (0.0026866 a millisecond).
 const COUNTER = { from: { day: "2026-10-18", miles: 3112541 }, to: { day: "2026-12-02", share: 13 / 24, miles: 10159095, pace: 232122 } };
+// Tesla's later readings of the counter (rule 9): since Dec 14-15, 2026 the
+// pages' script reads it from an API (/cuaverse/api/fsd/robotaxi-counter-params,
+// comment DWP-24315), which gives totalMiles as of the hour lastMileageHourUtc
+// and milesPerMs, the pace from then. The first is the script's fallback,
+// "the API response for 2026-12-09T00:00:00Z" (the Wayback capture of the
+// script of Dec 15, 08:10 UTC); the others are the API's responses in the
+// Wayback Machine's captures of Dec 15, 08:10 and Dec 16, 07:01 UTC. Entered
+// by hand, as the bases are.
+const READINGS = [
+  { hour: "2026-12-09T00:00:00Z", miles: 12035701.515, perMs: 0.003388646264880953 },
+  { hour: "2026-12-14T17:00:00Z", miles: 14274525.821, perMs: 0.004254858559854498 },
+  { hour: "2026-12-15T17:00:00Z", miles: 14641584.229, perMs: 0.004438040954034392 },
+];
+// Austin's clock in winter: Central Standard Time, UTC-6, from Nov 1, 2026
+// to Mar 14, 2027.
+const CST = { offsetMs: 6 * 3600000, from: "2026-11-01T07:00:00Z", to: "2027-03-14T08:00:00Z" };
 // Tesla's safety page as of Oct 18, 2026: no-monitor miles of the weeks both
 // series cover, in every city and in Austin.
 const TESLA_WEEKS = { "2026-09-21": 258043, "2026-09-28": 334281, "2026-10-05": 430621, "2026-10-12": 557694 };
 const AUSTIN_WEEKS = { "2026-09-21": 189713, "2026-09-28": 255101, "2026-10-05": 336748, "2026-10-12": 437800 };
-// The newest saved table's whole weeks (rule 2): each mean of seven days.
-const shortWeeks = Object.entries(NEWEST_CAMERA_TABLE.weeks).filter(([, w]) => w.days !== 7);
+// The camera series' whole weeks (rule 2): each mean of seven days.
+const shortWeeks = Object.entries(CAMERA_SERIES.weeks).filter(([, w]) => w.days !== 7);
 assert.deepEqual(shortWeeks, [],
-  `Replicata: read the whole Monday-Sunday weeks of the newest saved camera table (${NEWEST_CAMERA_TABLE.path}) through quals/camera-table.mjs.
+  `Replicata: read the whole Monday-Sunday weeks of the camera series (the saved tables through ${CAMERA_SERIES.newest}) through quals/camera-table.mjs.
 Expectata: each week's Cybercab mean taken over its seven days.
 Resultata: ${JSON.stringify(shortWeeks)}.`);
-const CAMERA_WEEKS = Object.fromEntries(Object.entries(NEWEST_CAMERA_TABLE.weeks).map(([monday, w]) => [monday, w.mean]));
+const CAMERA_WEEKS = Object.fromEntries(Object.entries(CAMERA_SERIES.weeks).map(([monday, w]) => [monday, w.mean]));
 // Tesla's page for the part of a month it has measured (Oct 1-18, 2026: 4
 // days of the week of Sep 28, then two weeks), from the one place that holds
 // the figure, which data/slurp.py's PREPRINT_LIST must equal
@@ -168,8 +204,9 @@ const CAMERA_WEEKS = Object.fromEntries(Object.entries(NEWEST_CAMERA_TABLE.weeks
 const MEASURED = TESLA_PAGE_PART;
 const MONTHS = ["2026-10", "2026-11", "2026-12"];
 const PAGE_DECK_GAP = 0.066, NO_DATA = [0.5, 2];
-// The unmeasured pace can fall or rise by a factor of two. The only
-// observed rebase changed it from 79,669 to 232,122 miles per day (2.91x).
+// The unmeasured pace can fall or rise by a factor of two. The first observed
+// rebase changed it from 79,669 to 232,122 miles per day (2.91x); the
+// readings since have stated 292,779, 367,620 and 383,447 (rule 9).
 const PACE_FACTOR = 2;
 // The drift term (rule 5): ln per square root of a month, at 1.96 for 95%,
 // over months of 30.44 days, as Zoox's band formula has them.
@@ -218,6 +255,28 @@ const SPAN = [];
 for (let d = spanStart; d <= spanEnd; d += DAY) SPAN.push([d, d === spanEnd ? COUNTER.to.share : 1]);
 const D = sum(SPAN.map(([, share]) => share));
 const COUNTED = COUNTER.to.miles - COUNTER.from.miles;
+// Rule 9's readings on Austin's clock (in ms, as this qual's days stand for
+// Austin's: an ISO day at 00:00 UTC is its start in Austin), each after the
+// one before it (the second base before the first), with more miles than it
+// and a pace above 0, all in Central Standard Time and in the second base's
+// month: a reading in a later month needs a rule for dividing its miles
+// among months.
+const reset = spanEnd + COUNTER.to.share * DAY;
+const READ = READINGS.map(r => ({ ...r, at: Date.parse(r.hour) - CST.offsetMs, pace: r.perMs * DAY }));
+{
+  const readProblems = [];
+  READ.forEach((r, i) => {
+    const before = i === 0 ? { hour: `the second base (${COUNTER.to.day})`, at: reset, miles: COUNTER.to.miles } : READ[i - 1];
+    if (!(r.hour >= CST.from && r.hour < CST.to)) readProblems.push(`${r.hour} is outside Central Standard Time (${CST.from} to ${CST.to})`);
+    if (!(r.at > before.at && r.miles > before.miles && r.pace > 0)) readProblems.push(`${r.hour}: ${r.miles} miles at ${r.pace} a day, against ${before.miles} at ${before.hour}`);
+    if (iso(r.at).slice(0, 7) !== COUNTER.to.day.slice(0, 7)) readProblems.push(`${r.hour} is not in ${COUNTER.to.day.slice(0, 7)}, the second base's month`);
+  });
+  assert.deepEqual(readProblems, [],
+    `Replicata: read READINGS, Tesla's counter readings after its second base (${COUNTER.to.day}), on Austin's clock.
+Expectata: each after the one before it, with more miles and a pace above 0, in Central Standard Time and in the second base's month (a reading in a later month needs a rule for dividing its miles among months: put it to the human).
+Resultata:\n  ${readProblems.join("\n  ")}`);
+}
+const LAST = READ.at(-1);
 // Austin's miles on each day of the span (rule 2): [miles, low factor, high factor].
 const austinDay = (d, share) => {
   const w = weekOf(iso(d)), covered = w in CAMERA_WEEKS;
@@ -324,32 +383,38 @@ const noMonitor = month => {
     `Replicata: read the part of ${month} Tesla's page measured (quals/tesla-page-part.mjs: through ${measured.through}) against the counter's span, which starts ${iso(spanStart)}.
 Expectata: the measured part ends before the span starts, so no day is counted twice (a page that has measured days inside the span replaces the split for them: restate this qual's rule with the human).
 Resultata: it runs through ${measured.through}.`);
-  // A reset can fall partway through a day. Allocate the recorded fraction
-  // once, then carry the stated pace for the exact balance of the month.
+  // A base or a reading can fall partway through a day. The split covers the
+  // days through the second base (its day for its share), the readings the
+  // time from the second base to the newest reading (rule 9), and the newest
+  // reading's stated pace is carried for the exact balance of the month.
   const end = first + daysIn(month) * DAY;
-  const reset = spanEnd + COUNTER.to.share * DAY;
-  const projectedDays = Math.max(0, (end - Math.max(reset, first)) / DAY);
+  const readDays = Math.max(0, (Math.min(end, LAST.at) - Math.max(reset, first)) / DAY);
+  const readMiles = readDays > 0 ? LAST.miles - COUNTER.to.miles : 0;
+  const projectedDays = Math.max(0, (end - Math.max(LAST.at, first)) / DAY);
   const inMonth = day => day.slice(0, 7) === month;
   const splitDays = sum(SPAN.filter(([d]) => inMonth(iso(d))).map(([, share]) => share));
   const pageDays = (Date.parse(measured.through) + DAY - first) / DAY;
-  assert.ok(Math.abs(pageDays + splitDays + projectedDays - daysIn(month)) < 1e-7,
-    `Tesla ${month}: measured, allocated and projected days must cover the month exactly once`);
-  const of = sp => measured.miles + sum(sp.days.filter(d => inMonth(d.day)).map(d => d.austin + d.others));
+  assert.ok(Math.abs(pageDays + splitDays + readDays + projectedDays - daysIn(month)) < 1e-7,
+    `Tesla ${month}: measured, allocated, read and projected days must cover the month exactly once`);
+  const of = sp => measured.miles + sum(sp.days.filter(d => inMonth(d.day)).map(d => d.austin + d.others)) + readMiles;
   const [c, a, b] = SPLITS.map(of);
   // Covered months always have allocated miles. A month entirely beyond the
   // reset requires new dated evidence before it can be projected.
   assert.ok(c > 0, `no counter or safety-page miles in ${month}`);
   const lo = c * Math.exp(-Math.hypot(Math.log(c / Math.min(c, a, b)), PAGE_DECK_GAP));
   const hi = c * Math.exp(Math.hypot(Math.log(Math.max(c, a, b) / c), PAGE_DECK_GAP));
-  const other = of(OTHER_READING);
-  const tail = projectedDays * COUNTER.to.pace;
+  // Under the counter's other reading (rule 6) its rises count every mode, so
+  // the monitor-aboard miles of the read time come off them, as of the tail.
+  const aboardRead = MONITOR_ABOARD * readDays / daysIn(month);
+  const other = of(OTHER_READING) - aboardRead;
+  const tail = projectedDays * LAST.pace;
   const aboardTail = MONITOR_ABOARD * projectedDays / daysIn(month);
   return {
     c: c + tail,
     lo: Math.min(lo + tail / PACE_FACTOR, other * Math.exp(-PAGE_DECK_GAP) + (tail - aboardTail) / PACE_FACTOR),
     hi: hi + tail * PACE_FACTOR,
     other: other + tail - aboardTail,
-    late: of(LATE_RISE) + tail - aboardTail,
+    late: of(LATE_RISE) - aboardRead + tail - aboardTail,
   };
 };
 // Each line: its name, its figures from the no-monitor line's (rule 7), and
@@ -376,13 +441,13 @@ for (const [line, est, aboard] of [["teslanomonitor", band => band, 0], ["tesla"
     }
   });
 }
-const summary = `K = ${whole(K)} Austin miles per unit of camera rate over ${n} weeks; Austin ${whole(sum(SPLITS[0].days.map(d => d.austin)))} of the counter's ${whole(COUNTED)} miles, the other cities' pace ${whole(OTHERS_START)} to ${whole(SPLITS[0].othersEnd)} a day; camera-covered days ${factorsAt(spanStart)} to ${factorsAt(lastCovered)}, the calibration term alone x${CAMERA[0].toFixed(3)} to x${CAMERA[1].toFixed(3)}; x${NO_DATA[0]} to x${NO_DATA[1]} past the camera week; after the counter reset the pace has a factor-of-${PACE_FACTOR} range; the counter's other reading leaves ${whole(COUNTED - ABOARD)} miles`;
+const summary = `K = ${whole(K)} Austin miles per unit of camera rate over ${n} weeks; Austin ${whole(sum(SPLITS[0].days.map(d => d.austin)))} of the counter's ${whole(COUNTED)} miles, the other cities' pace ${whole(OTHERS_START)} to ${whole(SPLITS[0].othersEnd)} a day; camera-covered days ${factorsAt(spanStart)} to ${factorsAt(lastCovered)}, the calibration term alone x${CAMERA[0].toFixed(3)} to x${CAMERA[1].toFixed(3)}; x${NO_DATA[0]} to x${NO_DATA[1]} past the camera week; after the second base, Tesla's ${READ.length} later readings through ${LAST.hour} (${whole(LAST.miles - COUNTER.to.miles)} miles), then their newest pace, ${whole(LAST.pace)} a day, with a factor-of-${PACE_FACTOR} range; the counter's other reading leaves ${whole(COUNTED - ABOARD)} miles`;
 assert.deepEqual(problems, [],
-  `Replicata: recompute Tesla's rows of ${MONTHS.join(" and ")} (both lines) from Tesla's counter, its four measured weeks, the weekly camera rates of Robotaxi Tracker's newest saved table (${NEWEST_CAMERA_TABLE.path}: ${Object.keys(CAMERA_WEEKS).length} whole weeks, through ${iso(Date.parse(lastCameraWeek) + 6 * DAY)}) and the rule in this qual's header, and compare with data/vmt.csv (miles, cumulative, cumulative low, cumulative high, miles low, miles high).
+  `Replicata: recompute Tesla's rows of ${MONTHS.join(" and ")} (both lines) from Tesla's counter, its four measured weeks, the weekly camera rates of Robotaxi Tracker's camera series (the saved tables through ${CAMERA_SERIES.newest}: ${Object.keys(CAMERA_WEEKS).length} whole weeks, through ${iso(Date.parse(lastCameraWeek) + 6 * DAY)}) and the rule in this qual's header, and compare with data/vmt.csv (miles, cumulative, cumulative low, cumulative high, miles low, miles high).
 Expectata: the rows equal the recomputation (${summary}).
 Resultata:\n  ${problems.join("\n  ")}`);
 assert.deepEqual(outside, [],
   `Replicata: take each Tesla line's miles of ${MONTHS.join(" and ")}, and its cumulative miles through each, under both readings of the counter's second base (miles with no safety monitor aboard, ${whole(COUNTED)} between the bases; every mode since launch, which leaves ${whole(COUNTED - ABOARD)}, split on rule 3's straight line and with the other cities' pace flat for ${(D - LATE_RISE.length).toFixed(1)} days and then rising to ${whole(LATE_RISE.end)} a day, the counter's pace less Austin's), and compare them with the ranges of data/vmt.csv's rows (miles low and high, cumulative low and high).
 Expectata: each inside its row's range, to half the rows' rounding (${unit / 2} miles a month): the ranges carry the question of which reading is Tesla's (the human, 2026-12-04: "make sure the error bars are wide enough to cover both possibilities").
 Resultata:\n  ${outside.join("\n  ")}`);
-console.log(`qual pass: Tesla's rows of ${MONTHS.join(" and ")} hold both readings of the counter inside their ranges and equal the split of Tesla's counter miles from ${NEWEST_CAMERA_TABLE.path}'s ${Object.keys(CAMERA_WEEKS).length} whole weeks (${summary})`);
+console.log(`qual pass: Tesla's rows of ${MONTHS.join(" and ")} hold both readings of the counter inside their ranges and equal the split of Tesla's counter miles from the camera series' ${Object.keys(CAMERA_WEEKS).length} whole weeks (through ${CAMERA_SERIES.newest}) (${summary})`);

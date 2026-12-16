@@ -77,9 +77,11 @@ export async function openPage(browser, url, contextOptions = {}, offlineDelayMs
 // 2026-11-24 the laptop's swap held 33 GB against 16 GB of memory). A wait
 // cut off by its limit does not show how long it needed, so each step doubles
 // the limit, which then stays within twice the longest wait the laptop has
-// needed: 60 s is the first step above 30 s. quals/browser-waits.qual.mjs
-// holds it.
-export const WAIT_LIMIT_MS = 60000;
+// needed: 60 s is the first step above 30 s. 120 s since 2026-12-16, when
+// quals/fragment-landing.qual.mjs's navigation to the page outran 60 s in a
+// suite run at a load average of about 400-445 (other projects' python jobs).
+// quals/browser-waits.qual.mjs holds it.
+export const WAIT_LIMIT_MS = 120000;
 
 // Loads `url` in `page` and waits for every view the page draws at load,
 // each wait on the page then and later limited to WAIT_LIMIT_MS. A page error

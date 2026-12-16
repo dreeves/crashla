@@ -152,15 +152,22 @@ PREPRINT_OPERATOR_TYPE = "None"
 # saved (robotaxitracker-cameras-YYYYMMDD.tsv; the human, 2026-11-20: "can you
 # remember to prompt me with that command line? actually can we make it part
 # of slurp.py?", the tables published with the repo by the human's choice).
-# camera_table_days() reads a table, stopping on any text that is not one, and
-# camera_week_means() averages its whole weeks; the quals read the newest
-# saved table through both (quals/camera-table.mjs).
+# camera_table_days() reads a table, stopping on any text that is not one;
+# camera_series() merges the saved tables, each day from the newest table that
+# holds it (since Dec 2026 a table shows only its last 30 days), and
+# camera_week_means() averages the series' whole weeks; the quals read the
+# series through them (quals/camera-table.mjs).
 #   url          the page, which the step opens and nothing here fetches
 #   prefix       the saved tables' prefix in data/snapshots
 #   instruction  what the person does on the page (as the command line the
 #                human ran on 2026-11-20 printed it)
 #   header       the table's first line: its columns, tab-separated
-#   caption      its last line, after the days
+#   captions     the lines the site has put under the table, after the days,
+#                one of them a table's last line: until December 2026 the
+#                first, over every day from Sep 15, 2026; by Dec 16, 2026 the
+#                second, over a rolling 30 complete UTC days (the human,
+#                2026-12-16, "yes", to reading the new form across the saved
+#                tables)
 #   dash         a day's value before its column's detector started
 #   rate         the column Tesla's estimate reads
 #   locale       the locale pbpaste reads the clipboard in (its output's
@@ -171,7 +178,7 @@ CAMERA_TABLE = {
     "prefix": "robotaxitracker-cameras",
     "instruction": 'Press "Show data" under "Over time", select the table, Cmd-C, then press Enter here.',
     "header": ("Day (UTC)", "Waymo", "Cybercab", "Robotaxi Model Y (est.)", "Zoox", "Avride"),
-    "caption": "A line starts the day its detector did.",
+    "captions": ("A line starts the day its detector did.", "Complete UTC days. Gaps indicate missing data."),
     "dash": "\u2014",   # an em dash
     "rate": "Cybercab",
     "locale": "en_US.UTF-8",
@@ -201,7 +208,7 @@ CAMERA_TABLE = {
 # Date, so a stale cutoff trips there). Monthly filings submitted within the
 # incident month itself are rare but real (Tesla files early; the Feb-2026
 # release held four JAN-2026 ones) and are consistent with the cutoff.
-NHTSA_DATA_THROUGH_DATE = "2026-10-15"
+NHTSA_DATA_THROUGH_DATE = "2026-11-16"
 # Which months count (2026-11-21; the human, on the partly reported newest
 # month: "maximum conservativeness, don't show things when they involve
 # arbitrary guesses", and, restated: "if we know when a helmer's crash reports
@@ -283,7 +290,10 @@ NHTSA_DATA_THROUGH_DATE = "2026-10-15"
 # SEP-2026, one OCT-2026) and Tesla's 13781-17193 (submitted OCT-2026); and
 # 2026-09 entered early in turn, because Waymo's August (20 on time, 23 late)
 # reads as a lag of 1 by the majority rule below while September already held
-# 62 Waymo Monthly-track reports (Tesla 3, Zoox 10). The recipe and its independent
+# 62 Waymo Monthly-track reports (Tesla 3, Zoox 10). Re-measured on the
+# Dec-15-2026 release, September gained one Waymo report a release late
+# (30270-17200, Atlanta, submitted OCT-2026) and none of Tesla's or Zoox's.
+# The recipe and its independent
 # recompute are in quals/monthly-arrival-lag.qual.mjs; re-measure on each
 # release. Measurable from Dec 2025 (the
 # oldest snapshot release holds data through Dec 2025), where Zoox's two
@@ -295,13 +305,13 @@ NHTSA_DATA_THROUGH_DATE = "2026-10-15"
 MONTHLY_ARRIVAL_OBSERVATIONS = {
     "Waymo": {"2026-01": (30, 0), "2026-02": (34, 1), "2026-04": (53, 1),
               "2026-05": (42, 0), "2026-06": (46, 0), "2026-07": (31, 0),
-              "2026-08": (20, 23), "2026-09": (62,)},
+              "2026-08": (20, 23), "2026-09": (62, 1)},
     "Tesla": {"2026-01": (4, 0), "2026-02": (0, 0), "2026-04": (1, 0),
               "2026-05": (2, 0), "2026-06": (2, 0), "2026-07": (1, 1),
-              "2026-08": (7, 1), "2026-09": (3,)},
+              "2026-08": (7, 1), "2026-09": (3, 0)},
     "Zoox": {"2026-01": (0, 0), "2026-02": (0, 3), "2026-04": (0, 3),
              "2026-05": (0, 0), "2026-06": (0, 2), "2026-07": (0, 2),
-             "2026-08": (3, 0), "2026-09": (10,)},
+             "2026-08": (3, 0), "2026-09": (10, 0)},
 }
 # Months whose arrivals cannot be measured, with the reason; every other month
 # from the first observation on must be observed (check_monthly_arrivals()).
@@ -327,7 +337,9 @@ MONTHLY_ARRIVAL_MONTHS_EXCLUDED = {
 # most), had arrived, so every lag stays 0. A month whose Monthly reports
 # arrive partly late has no model here: the lag is all or nothing, and
 # Waymo's August was counted 23 incidents short of its 89 for one release
-# (AGENTS.md, open question 36).
+# (AGENTS.md, open question 36). On the Dec-15-2026 release the newest
+# observed month is September (Waymo 62 on time, 1 late; Tesla 3, 0; Zoox 10,
+# 0), so every lag stays 0.
 MONTHLY_ARRIVAL_LAG = {"Waymo": 0, "Tesla": 0, "Zoox": 0}
 INCIDENT_JS = DATA_DIR / "incidents.js"
 VMT_JS      = DATA_DIR / "vmt.js"
@@ -683,6 +695,11 @@ VEHICLES_INVOLVED = {
     "30270-16803": (3, "All three vehicles involved sustained damage"),
     "30270-17027": (3, "All three vehicles sustained damage"),
     "30270-17066": (3, "All three vehicles involved sustained damage"),
+    # Dec-15-2026 release (data/README.md, Each NHTSA release: the qual after
+    # the slurp): narratives that count their vehicles
+    "30270-17173": (3, "All three vehicles sustained damage"),
+    "30270-17523": (3, "All three vehicles sustained damage"),
+    "30270-17557": (3, "All three vehicles sustained damage"),
 }
 
 # Tesla appends this disclaimer to the front of every redacted-update narrative.
@@ -894,6 +911,15 @@ SEVERITY_OVERRIDE = {
     # was pushed into it; "The driver of the passenger vehicle from the
     # original collision was transported to the hospital for unknown reason."
     "13781-17203": ("Unknown", "Minor W/ Hospitalization"),
+    # Added 2026-12-15 (Dec-15 NHTSA release), same convention. Waymo slowed
+    # in lane to yield to a pickup on the shoulder; a car rear-ended the SUV
+    # behind it (no contact with the Waymo; "The SUV and the passenger car
+    # sustained damage"); no injuries mentioned
+    "30270-17674": ("Unknown", "Property Damage. No Injured Reported"),
+    # Tesla stopped in traffic; a car rear-ended behind it was pushed into it
+    # (the other vehicle's airbag deployed, per the filed field); no injuries
+    # mentioned
+    "13781-17393": ("Unknown", "Property Damage. No Injured Reported"),
     # Added 2026-10-03 (audit finding #44), the 2026-08-22 convention for an
     # affirmative field the narrative contradicts: Zoox 30610-15722 (JUL-2026
     # Austin), field "Property Damage. No Injured Reported"; rear-ended while
@@ -1086,6 +1112,10 @@ PASSENGER_OVERRIDE = {
     # pickup; "The passenger in the Waymo AV was not belted at the time of
     # the collision as they were preparing to exit the vehicle"
     "30270-16828": (PAX_NO, "Subject Vehicle - Not Belted - see Narrative"),
+    # Waymo, OCT-2026 San Francisco, filed no passenger (Dec-15-2026 release):
+    # parked for a dropoff, a car reversed into it; "One of the passengers in
+    # the Waymo AV was not belted as they were preparing to exit the vehicle"
+    "30270-17448": (PAX_NO, "Subject Vehicle - Not Belted - see Narrative"),
     # Tesla: every in-scope report (the monitor is not a passenger); a
     # narrative that says nothing about who was aboard is stored as
     # (filed code, "Unknown") (the human, 2026-11-02, open question 18)
@@ -1130,17 +1160,36 @@ PASSENGER_OVERRIDE = {
     "13781-17193": (PAX_NO, PAX_NO),       # "had no riders in the vehicle"
     # Added 2026-11-18: the preprints of Tesla's Oct-18-2026 list
     # (PREPRINT_LIST). The list has no belt field, so each entry's filed value
-    # is blank; when NHTSA's file holds the report, its filed code stops the
-    # run here for a re-read (data/README.md, Each NHTSA release, step 7).
-    "13781-17203": ("", PAX_BELT_UNSTATED),  # "had one rider present in the vehicle"
-    "13781-17299": ("", PAX_BELT_UNSTATED),  # "had two passengers in the vehicle"
-    "13781-17300": ("", PAX_BELT_UNSTATED),  # "had three passengers in the vehicle"
-    "13781-17301": ("", PAX_BELT_UNSTATED),  # "had two passengers in the vehicle"
+    # was blank (the first four stored PAX_BELT_UNSTATED); NHTSA's Dec 15, 2026
+    # release published all eight, and each entry was re-read against NHTSA's
+    # filed code and narrative (the same words as the list's): every filed
+    # code agrees with its narrative, so each stores it, as 13781-17015 does.
+    "13781-17203": (PAX_BELTED, PAX_BELTED),  # "had one rider present in the vehicle"
+    "13781-17299": (PAX_BELTED, PAX_BELTED),  # "had two passengers in the vehicle"
+    "13781-17300": (PAX_BELTED, PAX_BELTED),  # "had three passengers in the vehicle"
+    "13781-17301": (PAX_BELTED, PAX_BELTED),  # "had two passengers in the vehicle"
     # "had two passengers in the vehicle. The right passenger was unbuckled"
-    "13781-17302": ("", "Subject Vehicle - Not Belted - see Narrative"),
-    "13781-17303": ("", PAX_NO),           # "had no passengers in the vehicle"
-    "13781-17304": ("", PAX_NO),           # "had no passengers in the vehicle"
-    "13781-17305": ("", PAX_NO),           # "There were no passengers in the vehicle"
+    "13781-17302": ("Subject Vehicle - Not Belted - see Narrative",
+                    "Subject Vehicle - Not Belted - see Narrative"),
+    "13781-17303": (PAX_NO, PAX_NO),       # "had no passengers in the vehicle"
+    "13781-17304": (PAX_NO, PAX_NO),       # "had no passengers in the vehicle"
+    "13781-17305": (PAX_NO, PAX_NO),       # "There were no passengers in the vehicle"
+    # Added 2026-12-15 (Dec-15-2026 NHTSA release): Tesla's reports newer than
+    # its Oct-18-2026 list
+    "13781-17393": (PAX_BELTED, PAX_BELTED), # "had one passenger in the vehicle"
+    "13781-17421": (PAX_NO, PAX_NO),         # "had no passengers in the vehicle"
+    "13781-17554": (PAX_NO, PAX_NO),         # "had no passengers in the vehicle"
+    "13781-17641": (PAX_NO, PAX_NO),         # "had no passengers in the vehicle"
+    "13781-17779": (PAX_NO, PAX_NO),         # "There were no passengers in the vehicle"
+    "13781-17781": (PAX_NO, "Unknown"),      # the narrative does not say who was aboard
+    "13781-17782": (PAX_BELTED, PAX_BELTED), # "had two passengers in the vehicle"
+    "13781-17783": (PAX_BELTED, PAX_BELTED), # "had three passengers in the vehicle"
+    "13781-17784": (PAX_NO, PAX_NO),         # "There were no passengers in the vehicle"
+    "13781-17785": (PAX_BELTED, PAX_BELTED), # "had two passengers in the vehicle"
+    "13781-17786": (PAX_BELTED, PAX_BELTED), # "had one passenger in the vehicle"
+    "13781-17787": (PAX_BELTED, PAX_BELTED), # "had two passengers in the vehicle"
+    "13781-17788": (PAX_BELTED, PAX_BELTED), # "had two passengers in the vehicle"
+    "13781-17789": (PAX_NO, PAX_NO),         # "had no passengers in the vehicle"
 }
 
 # Narrative wording that says whether anyone was aboard the AV itself, named by
@@ -2817,6 +2866,10 @@ TELEOP_DRIVEN_REPORTS = {
     "13781-15395": "As the remote assistance operator continued to recover the vehicle, they made contact with a hidden tree stump",
     "13781-16678": "The remote support operator remotely took control and while moving forward",
     "13781-16679": "The remote support operator was in control of the vehicle",
+    # Dec-15-2026 release (OCT-2026, Austin, coded Remote): leaving a parking
+    # lot at about 2 mph, the right side met a utility pole
+    "13781-17780": "A Remote Support operator was turning right and was applying "
+                   "the accelerator pedal when exiting a parking lot",
 }
 # In-scope reports that trip the tripwire below (remote-human language, or
 # the "Remote (Commercial / Test)" code itself) but in which the ADS was
@@ -2861,7 +2914,10 @@ REMOTE_LANGUAGE_ADS_DRIVEN = {
 # (Commercial / Test)" code is what makes them trip check_teleop_classified().
 # Widened on the Nov-16-2026 release for Zoox's "teleguidance" (30610-17194,
 # the one report version in data/snapshots that uses the word; listed in
-# REMOTE_LANGUAGE_ADS_DRIVEN).
+# REMOTE_LANGUAGE_ADS_DRIVEN). Re-checked on the Dec-15-2026 release on the
+# latest filing of every report in a mode its company's miles hold: it
+# matches the six TELEOP_DRIVEN_REPORTS (13781-17780 the new one, also coded
+# Remote) and 30610-17194, and nothing else.
 TELEOP_PATTERN = re.compile(
     r"tele-?operat|tele-?guid|remote\s+assist\w*|remote\s+(support\s+)?(operator|driver|pilot)|"
     r"supported\s+remotely|"
@@ -2951,7 +3007,34 @@ TESLA_NO_MONITOR_REPORTS = frozenset({
 # filing's Report ID), so a crash Tesla files after that date is on no list
 # of that date, whatever the crash's own date: Tesla files some late
 # (13781-17193, an Aug 22 crash, in October).
-TESLA_NO_MONITOR_ADDITIONS = {}
+TESLA_NO_MONITOR_ADDITIONS = {
+    # Added 2026-12-15 (Dec-15-2026 NHTSA release, data through Nov 16): no
+    # narrative names a safety monitor, and Tesla's page still links its
+    # Oct-18-2026 list (Wayback capture of Dec 16, 2026, 07:01 UTC)
+    "13781-17393": ("The ADS had one passenger in the vehicle", "2026-11-16"),
+    "13781-17421": ("The ADS had no passengers in the vehicle", "2026-11-16"),
+    "13781-17554": ("The ADS had no passengers in the vehicle", "2026-11-16"),
+    "13781-17641": ("The ADS had no passengers in the vehicle", "2026-11-16"),
+    "13781-17779": ("There were no passengers in the vehicle", "2026-11-16"),
+    # no sentence says who was aboard: the whole narrative
+    "13781-17781": ("The ADS was turning left at an intersection with green "
+                    "circular traffic lights that is intended to yield for "
+                    "crosswalk traffic. During the turn, a pedestrian from the "
+                    "right sidewalk approached the crosswalk. The ADS slowed in "
+                    "response, reducing vehicle speed to a less than 1MPH as the "
+                    "pedestrian began crossing in the crosswalk. As the ADS was "
+                    "slowing down, a pickup truck that was turning behind the ADS "
+                    "rear-ended the ADS.",
+                    "2026-11-16"),
+    "13781-17782": ("The ADS had two passengers in the vehicle", "2026-11-16"),
+    "13781-17783": ("The ADS had three passengers in the vehicle", "2026-11-16"),
+    "13781-17784": ("There were no passengers in the vehicle", "2026-11-16"),
+    "13781-17785": ("The ADS had two passengers in the vehicle", "2026-11-16"),
+    "13781-17786": ("The ADS had one passenger in the vehicle", "2026-11-16"),
+    "13781-17787": ("The ADS had two passengers in the vehicle", "2026-11-16"),
+    "13781-17788": ("The ADS had two passengers in the vehicle", "2026-11-16"),
+    "13781-17789": ("The ADS had no passengers in the vehicle", "2026-11-16"),
+}
 # TESLA_MONITOR_ABOARD_REPORTS: a safety monitor aboard (in-scope Tesla
 # reports from TESLA_NO_MONITOR_FROM on); the words name the monitor. None is
 # on Tesla's list, and list_rows() stops on a list that holds one. (Until
@@ -3469,12 +3552,10 @@ def camera_table_days(text, saved_on, source):
     before <saved_on> and less than a year before it (which gives its year,
     and so every day's: each label's weekday is checked against it); each
     value a plain decimal (digits, then a point and digits or nothing) or the
-    dash, a column's dashes only on its oldest days (its days before its
-    detector started, as the caption says: a dash after a day with a value,
-    a detector that stopped or a day the site left out, has no rule here);
-    and the caption as the last line, with nothing after it (not even a line
-    end). A table read from a file keeps its bytes: a carriage return is no
-    line end."""
+    dash, a column's dashes only on its oldest days (check_camera_dashes());
+    and one of CAMERA_TABLE's captions as the last line, with nothing after
+    it (not even a line end). A table read from a file keeps its bytes: a
+    carriage return is no line end."""
     t = CAMERA_TABLE
     lines = text.split("\n")
     must(lines[0] == "\t".join(t["header"]),
@@ -3482,11 +3563,13 @@ def camera_table_days(text, saved_on, source):
          "Tracker has changed its table, CAMERA_TABLE in data/slurp.py and the "
          "quals that read it change with the human)",
          line=lines[0], header="\t".join(t["header"]))
-    must(len(lines) > 2 and lines[-1] == t["caption"],
-         f"{source}: it does not end with the line under the table, or holds no "
-         "day before that line; copy the table again, from its header down "
-         "through that line",
-         copy_ends_with=lines[-1], table_ends_with=t["caption"], lines_copied=len(lines))
+    must(len(lines) > 2 and lines[-1] in t["captions"],
+         f"{source}: it does not end with a line the site has put under the "
+         "table, or holds no day before that line; copy the table again, from "
+         "its header down through that line (if that line is new, Robotaxi "
+         "Tracker has changed it, and CAMERA_TABLE's captions in data/slurp.py "
+         "and the quals that read it change with the human)",
+         copy_ends_with=lines[-1], captions=list(t["captions"]), lines_copied=len(lines))
     rows = [line.split("\t") for line in lines[1:-1]]
     for i, row in enumerate(rows):
         must(len(row) == len(t["header"]),
@@ -3516,8 +3599,17 @@ def camera_table_days(text, saved_on, source):
                  line=i + 2, day=row[0], column=column, value=cell)
         days.append((day, {column: None if cell == t["dash"] else float(cell)
                            for column, cell in cells.items()}))
-    # Newest first, a column's days with a value come before its dashes, and
-    # none after them.
+    check_camera_dashes(days, source)
+    return days
+
+
+def check_camera_dashes(days, source):
+    """Stops where, in <days> newest first (camera_table_days()' form), a
+    column's dash comes after a day with a value in that column: a column's
+    dashes mark its days before its detector started, its oldest, and a dash
+    after a value (a detector that stopped, or a day the site left out) has no
+    rule here. <source> names the days in the stop."""
+    t = CAMERA_TABLE
     for column in t["header"][1:]:
         valued = [values[column] is not None for _day, values in days]
         must(valued == sorted(valued, reverse=True),
@@ -3525,7 +3617,6 @@ def camera_table_days(text, saved_on, source):
              f"a value (a column's {t['dash']} marks its days before its detector "
              "started, its oldest)",
              column=column, dashes=[day.isoformat() for day, values in days if values[column] is None])
-    return days
 
 
 def camera_week_means(days):
@@ -3542,10 +3633,10 @@ def camera_week_means(days):
             for monday, rates in weeks.items() if len(rates) == 7 and None not in rates}
 
 
-def newest_camera_table():
-    """The newest Camera watch table saved in data/snapshots, by the date in its
-    name: (its path, that date, its text, its days: camera_table_days()).
-    Stops on a saved table whose name is not <prefix>-YYYYMMDD.tsv."""
+def saved_camera_tables():
+    """The Camera watch tables saved in data/snapshots, oldest first by the
+    date in their names: [(path, that date)]. Stops on none, and on a saved
+    table whose name is not <prefix>-YYYYMMDD.tsv."""
     paths = sorted(SNAPSHOT_DIR.glob(f"{CAMERA_TABLE['prefix']}-*.tsv"))
     must(paths,
          "no camera table saved in data/snapshots (data/README.md, Snapshot "
@@ -3557,10 +3648,38 @@ def newest_camera_table():
          "a saved camera table is not named for the date it was saved "
          f"({CAMERA_TABLE['prefix']}-YYYYMMDD.tsv), so which is the newest is not "
          "known", names=odd)
-    path = paths[-1]
-    saved_on = datetime.datetime.strptime(named.fullmatch(path.name)[1], "%Y%m%d").date()
+    return [(path, datetime.datetime.strptime(named.fullmatch(path.name)[1], "%Y%m%d").date())
+            for path in paths]
+
+
+def newest_camera_table():
+    """The newest Camera watch table saved in data/snapshots, by the date in its
+    name (saved_camera_tables()): (its path, that date, its text, its days:
+    camera_table_days())."""
+    path, saved_on = saved_camera_tables()[-1]
     text = path.read_bytes().decode("utf-8")
     return path, saved_on, text, camera_table_days(text, saved_on, relpath(path))
+
+
+def camera_series(extra=()):
+    """Robotaxi Tracker's camera series: every Camera watch table saved in
+    data/snapshots (saved_camera_tables(), each read by camera_table_days()),
+    then each table's days in <extra> (a copy the step checks before it saves
+    it), merged, each day's values from the last of them that holds it: the
+    newest table's days and, before them, the older tables'. Since December
+    2026 a table shows only its last 30 days, so the series keeps what the
+    newest one no longer shows. Newest first, in camera_table_days()' form. A
+    day no table holds is not in the series, and a week holding such a day is
+    no whole week (camera_week_means()). Stops as camera_table_days() does on
+    a saved table, and on a dash after a day with a value in the series
+    (check_camera_dashes())."""
+    merged = {}
+    for days in [*(camera_table_days(path.read_bytes().decode("utf-8"), saved_on, relpath(path))
+                   for path, saved_on in saved_camera_tables()), *extra]:
+        merged.update(days)
+    days = sorted(merged.items(), reverse=True)
+    check_camera_dashes(days, "the camera series (the saved tables, each day from the newest that holds it)")
+    return days
 
 
 def camera_table_step(terminal, run, ask, which, today):
@@ -3580,12 +3699,16 @@ def camera_table_step(terminal, run, ask, which, today):
     request). It then opens the page with macOS's open, waits for Enter once
     the person has copied the table (any other answer stops), reads the
     clipboard with pbpaste in CAMERA_TABLE's locale, checks it (UTF-8, and
-    camera_table_days()) and saves its bytes as
-    data/snapshots/<prefix>-YYYYMMDD.tsv only when they differ from the newest
-    saved table, and never over a saved table (a different copy the same day
-    stops). It then prints the days whose values changed or that are gone,
-    and the whole weeks whose mean is new, changed or gone: Austin's days in
-    Tesla's rows of data/vmt.csv from October 2026 on rest on those means."""
+    camera_table_days(), and camera_series() with the copy merged after the
+    saved tables) and saves its bytes as data/snapshots/<prefix>-YYYYMMDD.tsv
+    only when they differ from the newest saved table, and never over a saved
+    table (a different copy the same day stops). It then prints, against the
+    series before the copy, the days whose values the copy changes and the
+    whole weeks whose mean is new, changed or gone: Austin's days in Tesla's
+    rows of data/vmt.csv from October 2026 on rest on those means. (A day the
+    copy no longer shows stays in the series, from the older tables; until
+    2026-12-16 the step compared the copy with the newest saved table alone
+    and named such days as gone.)"""
     t = CAMERA_TABLE
     target = SNAPSHOT_DIR / f"{t['prefix']}-{today:%Y%m%d}.tsv"
     print(f"\nRobotaxi Tracker's camera table ({t['url']}; data/README.md, Ghost months):")
@@ -3641,24 +3764,32 @@ def camera_table_step(terminal, run, ask, which, today):
          "table is never replaced (copy the table again another day); nothing was "
          "saved",
          today=today.isoformat(), saved=relpath(previous))
+    # The series with the copy merged after the saved tables, checked before
+    # anything is written (a stop here saves nothing).
+    old_days, new_days = camera_series(), camera_series([days])
     target.write_bytes(raw)
-    # What moved: each day of the saved table whose line differs in the new one
-    # (the site can reprocess its days) or is gone from it, and each whole week
-    # whose mean is new, changed or gone.
-    old_lines = {line.split("\t")[0]: line for line in previous_text.split("\n")[1:-1]}
-    new_lines = {line.split("\t")[0]: line for line in text.split("\n")[1:-1]}
-    changed = [f"{old_lines[day]} -> {new_lines.get(day, '(no longer in the table)')}".replace("\t", "  ")
-               for day in old_lines if new_lines.get(day) != old_lines[day]]
-    old_weeks, new_weeks = camera_week_means(previous_days), camera_week_means(days)
+    # What moved in the series: each day whose values the copy changes (the
+    # site can reprocess its days), and each whole week whose mean is new,
+    # changed or gone.
+    old_values, new_values = dict(old_days), dict(new_days)
+
+    def cell(value):
+        return t["dash"] if value is None else f"{value:g}"
+    changed = [f"{camera_day_label(day)}: " + "; ".join(
+                   f"{column} {cell(old_values[day][column])} -> {cell(new_values[day][column])}"
+                   for column in t["header"][1:] if new_values[day][column] != old_values[day][column])
+               for day in sorted(old_values, reverse=True) if new_values[day] != old_values[day]]
+    old_weeks, new_weeks = camera_week_means(old_days), camera_week_means(new_days)
 
     def mean(weeks, monday):
         return f"{weeks[monday][0]:.4f}" if monday in weeks else "none"
     weeks = [f"week of {monday}: {mean(old_weeks, monday)} -> {mean(new_weeks, monday)}"
              for monday in sorted(set(old_weeks) | set(new_weeks))
              if old_weeks.get(monday) != new_weeks.get(monday)]
-    print(f"  Saved {relpath(target)} ({days[-1][0]} to {days[0][0]}), against "
-          f"{relpath(previous)} ({previous_days[-1][0]} to {previous_days[0][0]}).")
-    print("  Days whose values changed: " + ("".join("\n    " + line for line in changed) or "none"))
+    print(f"  Saved {relpath(target)} ({days[-1][0]} to {days[0][0]}), beside "
+          f"{relpath(previous)} ({previous_days[-1][0]} to {previous_days[0][0]}); the camera "
+          f"series runs {new_days[-1][0]} to {new_days[0][0]}.")
+    print("  Days whose values the copy changes: " + ("".join("\n    " + line for line in changed) or "none"))
     print(f"  Whole Monday-Sunday weeks whose {t['rate']} mean is new, changed or gone: "
           + ("; ".join(weeks) or "none"))
     print("  Austin's days in Tesla's rows of data/vmt.csv from October 2026 on rest "
@@ -3667,7 +3798,7 @@ def camera_table_step(terminal, run, ask, which, today):
           "week holding a day of the counter's span is new, changed or gone. "
           "quals/tesla-camera-miles.qual.mjs recomputes them (the months in its MONTHS, "
           "which must name each) and fails until they match; "
-          "quals/assumptions-list.qual.mjs reads the newest table too (crashla.js "
+          "quals/assumptions-list.qual.mjs reads the series too (crashla.js "
           "ASSUMPTIONS' counter and camera entries).")
 
 

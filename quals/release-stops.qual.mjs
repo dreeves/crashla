@@ -29,8 +29,11 @@ const ALL = "all";
 const NO_STEP = {
   // the tables' own form, checked when slurp.py is loaded, before any row is read
   "<module>": ALL,
-  // the camera step, after main() has written its files (the README's step 8 says how it runs)
-  camera_table_days: ALL, newest_camera_table: ALL, camera_table_step: ALL,
+  // the camera step, after main() has written its files (the README's step 8 says how it runs),
+  // and the reader of the tables it saves (since 2026-12-16 the saved tables'
+  // listing and the dash order are functions of their own, the series' reader
+  // calling both; until then newest_camera_table held the listing's stops)
+  camera_table_days: ALL, check_camera_dashes: ALL, saved_camera_tables: ALL, camera_table_step: ALL,
   // a file that is not in its own form: the archive file's columns, a missing
   // snapshot (an offline read), a response with no Last-Modified header
   _normalize_archive_row: ALL, newest_snapshot_rows: ALL, modified_date_from_last_modified: ALL,

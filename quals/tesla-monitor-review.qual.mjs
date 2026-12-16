@@ -189,13 +189,16 @@ recs = every(full)
 all_records = full['incidents'] + full['pending']
 runs['entries'] = brief(full)
 runs['entries']['records'] = of(recs, ALL)
-runs['entries']['offLine'] = sorted(rid for rid, r in recs.items() if 'TeslaNoMonitor' in r['series'] and rid not in LISTED | set(adds))
+# The additions are the release's own reviewed entries and the newest
+# snapshots' (ADD, which next_release() keeps beside them: since the
+# Dec-15-2026 release ADD is not empty)
+runs['entries']['offLine'] = sorted(rid for rid, r in recs.items() if 'TeslaNoMonitor' in r['series'] and rid not in LISTED | set(ADD) | set(adds))
 runs['entries']['flagged'] = sorted(rid for rid, r in recs.items() if 'preprint' in r)
 runs['entries']['listMonthLine'] = sorted(rid for rid, r in recs.items()
                                           if r['counted'] and 'TeslaNoMonitor' in r['series'] and r['month'] == L)
 runs['entries']['listMonthWant'] = sorted({r['Report ID'] for r in LISTED_ROWS
                                            if slurp.nhtsa_month_to_iso(r['Incident Date']) == L and r['Report ID'] not in slurp.TELEOP_DRIVEN_REPORTS}
-                                          | {rid for rid in adds if recs[rid]['month'] == L})
+                                          | {rid for rid in set(ADD) | set(adds) if recs[rid]['month'] == L})
 runs['entries']['rows'] = rows_of(full, (L, N))
 runs['entries']['second'] = second_of(full)
 # (c) later lists lacking the additions: through their cutoff; through the end

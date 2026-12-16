@@ -20,9 +20,11 @@
 //     Sep 15, 2026, each value a number or, for "—", none; and its whole
 //     Monday-Sunday weeks' Cybercab means (camera_week_means) are the eight the
 //     camera qual held by hand until 2026-11-20, each from seven days. It
-//     accepts the same table saved on its newest day and 364 days after it. A
-//     table across a year's end reads its days' years right, and a whole week
-//     with a day before its rate's detector started is no whole week of rates.
+//     accepts the same table saved on its newest day and 364 days after it,
+//     and under the caption the site has used since December 2026 ("Complete
+//     UTC days. Gaps indicate missing data."). A table across a year's end
+//     reads its days' years right, and a whole week with a day before its
+//     rate's detector started is no whole week of rates.
 //  2. It rejects, with an AssertionError naming what is wrong: a changed
 //     header, a column missing or added, a line short of a cell or with one
 //     more, days out of order, a gap, a day twice, a blank line or the header
@@ -36,6 +38,12 @@
 //  3. newest_camera_table() reads the newest saved table by the date in its
 //     name, whatever order the files were written in, and stops, naming it,
 //     on a saved table whose name is not robotaxitracker-cameras-YYYYMMDD.tsv.
+//     camera_series() merges every saved table, each day from the newest that
+//     holds it (since December 2026 a table shows only its last 30 days):
+//     an older table's days the newer one no longer shows stay in the series,
+//     a newer table's value wins on a day both hold, a day no table holds is
+//     missing and its week no whole week, and a dash after a day with a value
+//     in the merged series stops it, naming the column and the day.
 //  4. Without a terminal (stdin or stdout not one: an agent's or a script's
 //     run) the step prints how a person saves the table (python3
 //     data/slurp.py in a terminal, or a one-line command that reads a line
@@ -51,12 +59,17 @@
 //     It saves the clipboard's bytes as robotaxitracker-cameras-YYYYMMDD.tsv
 //     (the step's date) only when they differ from the newest saved table,
 //     never over a saved table: a different copy the same day stops. After
-//     saving it prints the days whose values changed or are gone (any
-//     column's value) and the whole weeks whose Cybercab mean is new, changed
-//     or gone, with data/vmt.csv's Tesla rows and the camera qual named as
-//     what they move. A rejected table (2), a table that ends before the
-//     newest saved one, a saved table dated today or later, a clipboard that
-//     is not UTF-8, or open or pbpaste missing stops with nothing written.
+//     saving it prints, against the camera series before the copy, the days
+//     whose values the copy changes (any column's value) and the whole weeks
+//     whose Cybercab mean is new, changed or gone, with data/vmt.csv's Tesla
+//     rows and the camera qual named as what they move; a day the copy no
+//     longer shows stays in the series and is named as nothing (until
+//     2026-12-16 the step compared the copy with the newest saved table alone
+//     and named such days, and their weeks, as gone). A rejected table (2), a
+//     table that ends before the newest saved one, a saved table dated today
+//     or later, a copy that would put a dash after a value in the series, a
+//     clipboard that is not UTF-8, or open or pbpaste missing stops with
+//     nothing written.
 //  6. main() never calls the step: data/slurp.py's `if __name__ ==
 //     "__main__":` block runs main() and then the step, wired to the real
 //     terminal test, subprocess.run, input, shutil.which and today's date;
@@ -104,7 +117,8 @@ STARTED.clear()
 const py = GUARD + SLURP_OFFLINE_PY + String.raw`
 import ast, contextlib, hashlib, os
 out = {'guardTest': GUARD_TEST}
-NEEDED = ('CAMERA_TABLE', 'camera_day_label', 'camera_table_days', 'camera_week_means', 'newest_camera_table', 'camera_table_step')
+NEEDED = ('CAMERA_TABLE', 'camera_day_label', 'camera_table_days', 'camera_week_means', 'newest_camera_table', 'camera_table_step',
+          'saved_camera_tables', 'camera_series', 'check_camera_dashes')
 out['missing'] = [n for n in NEEDED if not hasattr(slurp, n)]
 FIRST = pathlib.Path('data/snapshots/robotaxitracker-cameras-20261120.tsv')
 out['firstHash'] = hashlib.sha256(FIRST.read_bytes()).hexdigest() if FIRST.exists() else None
@@ -137,6 +151,10 @@ out['labels'] = [slurp.camera_day_label(D(2026, 11, 19)), slurp.camera_day_label
 out['accept'] = read(T0, '2026-11-20')
 out['acceptOnItsDay'] = read(T0, '2026-11-19')
 out['accept364'] = read(T0, '2027-11-18')
+# The caption under the site's table since December 2026, over a rolling 30
+# complete UTC days (this qual's own copy of the words).
+NEW_CAP = 'Complete UTC days. Gaps indicate missing data.'
+out['acceptNewCaption'] = read(table(DAYS, cap=NEW_CAP), '2026-11-20')
 YEAR_END = [label(D(2027, 1, 2) - datetime.timedelta(days=i)) + '\t1.0\t2.0\t—\t0.1\t0.2' for i in range(6)]
 out['yearEnd'] = read(table(YEAR_END), '2027-01-03')
 # Mon Nov 2 to Sun Nov 15, 2026, the Cybercab detector starting on Thu Nov 5:
@@ -218,6 +236,30 @@ out['newest'] = {
     'a name with no date': newest({'robotaxitracker-cameras-20261120.tsv': T0, 'robotaxitracker-cameras-2026-11-23.tsv': T0}),
 }
 
+# 3b. The series of the saved tables
+def series(seed):
+    def f(d):
+        days = slurp.camera_series()
+        return {'n': len(days), 'newest': days[0][0].isoformat(), 'oldest': days[-1][0].isoformat(),
+                'values': {day.isoformat(): values for day, values in days},
+                'weeks': {w: list(x) for w, x in slurp.camera_week_means(days).items()}}
+    result, stop, _files = in_dir(seed, f)
+    return {'result': result, 'stop': stop}
+def index(day_label): return next(i for i, r in enumerate(DAYS) if r.startswith(day_label + '\t'))
+# The newer table: Nov 19 back to Oct 21 (30 days, the new caption), its Nov 1
+# Cybercab value edited; the older one: Nov 5 back to Sep 15 (old caption).
+NEWER30 = DAYS[:index('Wed, Oct 21 (UTC)') + 1]
+OLDER = DAYS[index('Thu, Nov 5 (UTC)'):]
+out['series'] = {
+    'two overlapping': series({'robotaxitracker-cameras-20261120.tsv': table(edit(NEWER30, 'Sun, Nov 1 (UTC)', 'Cybercab', '9.99'), cap=NEW_CAP),
+                               'robotaxitracker-cameras-20261106.tsv': table(OLDER)}),
+    'a gap between them': series({'robotaxitracker-cameras-20261120.tsv': table(DAYS[:index('Sun, Nov 1 (UTC)') + 1], cap=NEW_CAP),
+                                  'robotaxitracker-cameras-20261026.tsv': table(DAYS[index('Sun, Oct 25 (UTC)'):])}),
+    'a dash after a value across them': series({'robotaxitracker-cameras-20261120.tsv': table(edit(DAYS[:index('Thu, Nov 12 (UTC)') + 1], 'Thu, Nov 12 (UTC)', 'Cybercab', '—')),
+                                                'robotaxitracker-cameras-20261113.tsv': T_OLD}),
+}
+out['seriesWant'] = {'cybercabNov1Older': float(OLDER[index('Sun, Nov 1 (UTC)') - index('Thu, Nov 5 (UTC)')].split('\t')[2])}
+
 # 4-5. The step, its processes stubbed, in a temporary snapshots directory
 FIRST_NAME = FIRST.name
 T_EDIT = table(edit(DAYS, 'Sun, Nov 15 (UTC)', 'Cybercab', '3.33'))
@@ -286,6 +328,10 @@ out['steps'] = {
     'a saved table dated after today': step({'robotaxitracker-cameras-20261125.tsv': T0}, T_NEW, '2026-11-23'),
     # the em dash as Mac Roman writes it (0xD1), the form pbpaste gives under a non-UTF-8 locale
     'not UTF-8': step(S1, T0.encode('utf-8').replace('—'.encode('utf-8'), b'\xd1'), '2026-11-21'),
+    # Nov 22 back to Nov 12, its Cybercab value on Nov 12 a dash: its own oldest
+    # day, but the saved table holds values on the days before it.
+    'a copy that breaks the series': step(S1, table(NEW_ROWS + edit(DAYS[:index('Thu, Nov 12 (UTC)') + 1], 'Thu, Nov 12 (UTC)', 'Cybercab', '—'), cap=NEW_CAP), '2026-11-23'),
+    'a 30-day copy under the new caption': step(S1, table(NEW_ROWS + DAYS[:27], cap=NEW_CAP), '2026-11-23'),
 }
 out['badSteps'] = {name: step(S1, text, saved) for name, (text, saved, _n) in BAD.items()}
 out['expect'] = {'T0': T0, 'T_OLD': T_OLD, 'T_EDIT': T_EDIT, 'T_NEW': T_NEW, 'T_WAYMO': T_WAYMO, 'T_SHORT': T_SHORT, 'FIRST': FIRST_NAME}
@@ -320,7 +366,7 @@ Expectata: the guard stops each before it reaches a socket.
 Resultata: ${JSON.stringify(S.guardTest)}.`);
 assert.ok(S.missing.length === 0 && S.firstHash === "d448dffba9a55ac0a00e465e595d569f350ffd2aa649457b7020b42fc732a384",
   `Replicata: read data/slurp.py's camera table names and data/snapshots/robotaxitracker-cameras-20261120.tsv.
-Expectata: data/slurp.py defines CAMERA_TABLE, camera_day_label, camera_table_days, camera_week_means, newest_camera_table and camera_table_step, and the first table is the bytes the human saved on 2026-11-20 (sha256 d448dffb...a384).
+Expectata: data/slurp.py defines CAMERA_TABLE, camera_day_label, camera_table_days, camera_week_means, newest_camera_table, camera_table_step, saved_camera_tables, camera_series and check_camera_dashes, and the first table is the bytes the human saved on 2026-11-20 (sha256 d448dffb...a384).
 Resultata: missing ${JSON.stringify(S.missing)}; the first table's sha256 ${S.firstHash === null ? "(no such file)" : S.firstHash}.`);
 
 // The guard caught nothing: no stub was bypassed.
@@ -350,6 +396,9 @@ assert.ok(same(S.acceptOnItsDay, ACCEPT) && same(S.accept364, ACCEPT),
   `Replicata: read the first table as if saved on Nov 19, 2026, its newest day (a copy after 00:00 UTC that day, in the evening in Austin), and on Nov 18, 2027, 364 days after it.
 Expectata: both read as when saved on Nov 20, 2026.
 Resultata: ${JSON.stringify([S.acceptOnItsDay, S.accept364]).slice(0, 1500)}.`);
+assert.deepEqual(S.acceptNewCaption, ACCEPT, `Replicata: read the first saved table's days under the caption the site has used since December 2026 ("Complete UTC days. Gaps indicate missing data."), saved 2026-11-20.
+Expectata: read as under the first caption (camera_table_days accepts either).
+Resultata: ${JSON.stringify(S.acceptNewCaption).slice(0, 1500)}.`);
 assert.ok(S.yearEnd.newest === "2027-01-02" && S.yearEnd.oldest === "2026-12-28" && S.yearEnd.n === 6,
   `Replicata: read a table of Jan 2, 2027 back to Dec 28, 2026, saved Jan 3, 2027. Expectata: its days' years read right across the year's end. Resultata: ${JSON.stringify(S.yearEnd)}.`);
 assert.deepEqual(S.detectorStart.weeks, { "2026-11-09": [2.3, 7] },
@@ -372,6 +421,28 @@ Resultata: ${JSON.stringify(badDirect, null, 1).slice(0, 3000)}.`);
     `Replicata: call newest_camera_table with the snapshots directory a temporary one holding (a) tables saved 2026-11-13, 2026-11-20 and 2026-11-06, written in that order, and (b) the first table beside a copy named robotaxitracker-cameras-2026-11-23.tsv.
 Expectata: (a) the table of 2026-11-20 (66 days, newest 2026-11-19), the newest by the date in its name; (b) a stop naming robotaxitracker-cameras-2026-11-23.tsv, a name that is not prefix-YYYYMMDD.tsv.
 Resultata: (a) ${JSON.stringify(three)}; (b) ${JSON.stringify(odd)}.`);
+}
+
+// --- 3b. The series of the saved tables ---------------------------------------
+{
+  const two = S.series["two overlapping"], gap = S.series["a gap between them"], dash = S.series["a dash after a value across them"];
+  const problems = [];
+  if (!(two.stop === "" && two.result.n === 66 && two.result.newest === "2026-11-19" && two.result.oldest === "2026-09-15"))
+    problems.push(`two overlapping tables (Nov 19-Oct 21 saved 2026-11-20, Nov 5-Sep 15 saved 2026-11-06): want 66 days, Nov 19 back to Sep 15, every older day kept; got ${JSON.stringify({ stop: two.stop, n: two.result?.n, newest: two.result?.newest, oldest: two.result?.oldest })}`);
+  if (!(two.stop === "" && two.result.values["2026-11-01"].Cybercab === 9.99 && S.seriesWant.cybercabNov1Older !== 9.99))
+    problems.push(`a day both tables hold (Nov 1, Cybercab 9.99 in the newer, ${S.seriesWant.cybercabNov1Older} in the older): want the newer's value; got ${JSON.stringify(two.result?.values?.["2026-11-01"])}`);
+  if (!(two.stop === "" && same(Object.keys(two.result.weeks).sort(), Object.keys(EIGHT).sort()) &&
+        Object.entries(EIGHT).every(([w, m]) => w === "2026-10-26" || same(two.result.weeks[w], [m, 7])) && two.result.weeks["2026-10-26"][0] !== EIGHT["2026-10-26"]))
+    problems.push(`the overlapping series' whole weeks: want the eight of the first table, each from seven days, the week of Oct 26 (holding the edited Nov 1) changed; got ${JSON.stringify(two.result?.weeks)}`);
+  if (!(gap.stop === "" && gap.result.n === 60 && !("2026-10-28" in gap.result.values) && !("2026-10-26" in gap.result.weeks) &&
+        Object.entries(EIGHT).every(([w, m]) => w === "2026-10-26" || same(gap.result.weeks[w], [m, 7]))))
+    problems.push(`two tables with Oct 26-31 in neither: want 60 days, Oct 26-31 missing and the week of Oct 26 no whole week, the other seven weeks as the first table's; got ${JSON.stringify({ stop: gap.stop, n: gap.result?.n, weeks: gap.result?.weeks })}`);
+  if (!(/^AssertionError/.test(dash.stop) && dash.stop.includes("Cybercab") && dash.stop.includes("2026-11-12")))
+    problems.push(`a newer table's dash on its oldest day (Nov 12, Cybercab) where the older table holds values before it: want a stop naming Cybercab and 2026-11-12; got ${JSON.stringify(dash)}`);
+  assert.deepEqual(problems, [],
+    `Replicata: call camera_series with the snapshots directory a temporary one holding two tables each time: overlapping, the newer under the new caption with an edited Nov 1; with six days in neither; and the newer holding a dash on its oldest day after the older's values.
+Expectata: as this qual's header (3) says.
+Resultata:\n  ${problems.join("\n  ")}`);
 }
 
 // --- 4-5. The step ------------------------------------------------------------
@@ -428,10 +499,25 @@ want("two saved, the older copied again", stops(st["two saved, the older copied 
     "the table saved as robotaxitracker-cameras-20261121.tsv, Sun, Nov 15 (UTC) named as changed (Waymo 3.89 to 3.91) and no week's Cybercab mean named");
 }
 {
+  // Restated 2026-12-16 (the human's "yes" to reading the tables as one
+  // series): a copy without the oldest days leaves them in the series, from
+  // the older table, so it names no day and no week. Until then the step
+  // named the ten days and the week of Sep 21 as gone.
   const r = st["the oldest days gone"];
   want("the oldest days gone", r.stop === "" && same(r.files, { [FIRST]: T0, "robotaxitracker-cameras-20261121.tsv": T_SHORT }) &&
-    ["Tue, Sep 15 (UTC)", "Thu, Sep 24 (UTC)", "2026-09-21", "0.9747"].every(x => r.printed.includes(x)) && !r.printed.includes("Fri, Sep 25 (UTC)"),
-    "the table saved as robotaxitracker-cameras-20261121.tsv, the ten days it no longer holds (Sep 15-24) named as gone and Sep 25 not, and the week of Sep 21 (0.9747) named as gone");
+    ["Tue, Sep 15 (UTC)", "Thu, Sep 24 (UTC)", "Fri, Sep 25 (UTC)", "0.9747", "2026-09-21"].every(x => !r.printed.includes(x)),
+    "the table saved as robotaxitracker-cameras-20261121.tsv, and no day (Sep 15-24, which the series keeps from the older table, or Sep 25) and no week (Sep 21, 0.9747) named");
+}
+{
+  const r = st["a copy that breaks the series"];
+  want("a copy that breaks the series", stops(r, "Cybercab", "2026-11-12") && kept(r) && same(r.calls, [OPEN, PASTE]),
+    "a stop naming Cybercab and 2026-11-12 (a dash in the copy after values the saved table holds), after open and one pbpaste, nothing written");
+}
+{
+  const r = st["a 30-day copy under the new caption"];
+  want("a 30-day copy under the new caption", r.stop === "" && Object.keys(r.files).includes("robotaxitracker-cameras-20261123.tsv") &&
+    r.printed.includes("2026-11-16") && !r.printed.includes("Tue, Sep 15 (UTC)") && !r.printed.includes("0.9747"),
+    "the copy (Nov 22 back to Oct 24) saved as robotaxitracker-cameras-20261123.tsv, the week of Nov 16 named as new, and no older day or week (Sep 15, 0.9747) named");
 }
 want("the same day", stops(st["the same day"], FIRST) && kept(st["the same day"]) && same(st["the same day"].calls, [OPEN, PASTE]),
   `a stop naming the table already saved that day (${FIRST}) after the clipboard is read, nothing written: a saved table is never replaced`);
@@ -515,4 +601,4 @@ assert.equal(S.mainRun, "",
 Expectata: main() completes (it never calls the step, and reaches no process, browser or server).
 Resultata: stopped: ${JSON.stringify(S.mainRun)}.`);
 
-console.log(`qual pass: data/slurp.py reads the first camera table (66 days, the eight weekly means) and rejects ${Object.keys(S.bad).length} malformed forms; newest_camera_table reads the newest by name; the step, with every process stubbed, opens nothing and reads nothing without a terminal, and in one asks before it opens ${S.url}, reads the clipboard once and saves only a changed table, never over a saved one, naming changed days and weeks; main() never calls it`);
+console.log(`qual pass: data/slurp.py reads the first camera table (66 days, the eight weekly means) and rejects ${Object.keys(S.bad).length} malformed forms, under either caption; newest_camera_table reads the newest by name, and camera_series merges the saved tables, each day from the newest that holds it; the step, with every process stubbed, opens nothing and reads nothing without a terminal, and in one asks before it opens ${S.url}, reads the clipboard once and saves only a changed table, never over a saved one, naming changed days and weeks; main() never calls it`);

@@ -185,11 +185,17 @@ for (const p of fleetHistory.Tesla.filter(q => q.month >= PER_DAY_FROM)) {
   // from the one place that holds them (quals/tesla-page-part.mjs; until
   // 2026-11-21 October's was a literal here); a month the page measured no
   // part of has its estimate here (the name dates from the camera rule).
-  // The Dec 2 reset was at 13:00 Central. Its explicitly published pace is
-  // more precise than subtracting a partial month from a row rounded to 1k.
+  // December's first stretch runs to Tesla's newest reading of its counter,
+  // 11:00 Central on Dec 15 (quals/tesla-camera-miles.qual.mjs READINGS,
+  // rule 9): the split's 369,504 miles through the Dec 2 reset (13:00
+  // Central) and the reading's 14,641,584.229 less the reset's 10,159,095;
+  // the reading's stated pace (milesPerMs 0.004438040954034392, here a day)
+  // runs the rest, more precise than subtracting a partial month from a row
+  // rounded to 1k. Until 2026-12-15 the stretch ended at the reset, at its
+  // pace of 232,122 a day.
   const cameraEstimated = {
     "2026-11": {through: 29, miles: 5190000},
-    "2026-12": {through: 1 + 13 / 24, miles: 369504, pace: 232122},
+    "2026-12": {through: 14 + 11 / 24, miles: 369504 + 14641584.229 - 10159095, pace: 0.004438040954034392 * 86400000},
   };
   const twice = Object.keys(cameraEstimated).filter(m => m in TESLA_PAGE_PART);
   assert.deepEqual(twice, [],
@@ -314,7 +320,13 @@ Resultata: none on <circle${a}>.`);
     const ticks = new Map([...html.matchAll(/<text class="month-tick" x="[^"]+" y="([\d.]+)" text-anchor="end">([^<]+)<\/text>/g)]
       .map(m => [m[2], Number(m[1]) - 4]));
     const y = v => ticks.get("1,000") + Math.log10(v / 1000) * (ticks.get("10,000") - ticks.get("1,000"));
-    const [lo, hi] = [929, 1934].map(y);
+    // The whole cars Tesla's newest counter pace takes at the app's highest
+    // and lowest miles a car-day (until 2026-12-15 the literals 929 and 1,934,
+    // the Dec 2 pace's).
+    const pace = plain(vm.runInContext("TESLA_COUNTER_LATEST", ctx)).pace;
+    const perCar = plain(vm.runInContext("TESLA_MILES_PER_CAR_DAY_RANGE", ctx));
+    const cars = [Math.ceil(pace / perCar[1]), Math.floor(pace / perCar[0])];
+    const [lo, hi] = cars.map(y);
     const coords = [...paceBars[0][1].matchAll(/[\d.]+/g)].map(m => Number(m[0]));
     const [left, , right] = coords;
     const expected = [left, lo, right, x, lo, hi, left, hi, right];
@@ -322,7 +334,7 @@ Resultata: none on <circle${a}>.`);
     if (!/^M [\d.]+ [\d.]+ H [\d.]+ M [\d.]+ [\d.]+ V [\d.]+ M [\d.]+ [\d.]+ H [\d.]+$/.test(paceBars[0][1]) ||
         !(left < x && x < right && Math.abs((left + right) / 2 - x) < 0.02) ||
         !expected.every((v, i) => Math.abs(v - coords[i]) < 0.02) || paceBars[0][2] !== color)
-      problems.push(`fleet: the dated pace range should be capped in Tesla's colour at x=${x}, y=${lo} to ${hi} (929 to 1,934 cars). Saw ${paceBars[0][0]}`);
+      problems.push(`fleet: the dated pace range should be capped in Tesla's colour at x=${x}, y=${lo} to ${hi} (${cars.join(" to ")} cars). Saw ${paceBars[0][0]}`);
   }
   const paths = [...html.matchAll(/<path d="([^"]*)" style="stroke:(#[0-9a-f]{6});stroke-width:2;fill:none(;stroke-dasharray:6 4)?"><\/path>/g)]
     .map(m => ({ d: m[1], color: m[2], dashed: m[3] !== undefined }));

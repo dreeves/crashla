@@ -1,39 +1,31 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import vm from "node:vm";
 import { appScript, dataScript } from "./load-app.mjs";
-import { parseCsv } from "./csv-parse.mjs";
-import { TESLA_PAGE_PART } from "./tesla-page-part.mjs";
 
-// Tesla's growth forecasts (for GROWTH_FORECAST_DATE; Jan 1, 2027 until
-// 2026-10-29, Jan 1, 2028 since) may not sit below what Tesla's own October
-// 2026 measurements already imply (2026-10-23: the forecasts of 2026-09-04/26
-// had scenario A reach 5.5M cumulative miles and 240 vehicles by Jan 1, both
-// overtaken by mid-October once tesla.com/robotaxi/safety published weekly
-// miles).
-// - Miles: the robotaxi lane's median is at least the cumulative through Oct
-//   18 (data/vmt.csv's end-September cumulative plus Tesla's 1,179,333
-//   no-monitor miles for Oct 1-18) plus the week to Oct 18 (557,694 miles)
-//   held flat through the day before the forecast date. A median below that
-//   assumes a decline no data show (weekly miles grew 12-30% every week from
-//   June to October).
-// - Fleet: the robotaxi lane's median is at least the week to Oct 18's
-//   79,669 miles a day over the ~180 miles per vehicle-day Tesla's fleet ran
-//   in Q2 2026 (5-6k miles per vehicle-month), ~442 vehicles in service.
-// Tesla's page figure for Oct 1-18 is read from the one place that holds it
-// (quals/tesla-page-part.mjs; until 2026-11-21 a literal here).
-const octPart = TESLA_PAGE_PART["2026-10"];
-assert.ok(octPart !== undefined && octPart.through === "2026-10-18",
-  `Replicata: read October 2026's entry of quals/tesla-page-part.mjs (TESLA_PAGE_PART).
-Expectata: Tesla's page's no-monitor miles of Oct 1-18, 2026, the stretch this qual's floor starts from.
-Resultata: ${JSON.stringify(octPart)}.`);
-const OCT_1_18 = octPart.miles, WEEK_TO_OCT_18 = 557694, MILES_PER_VEHICLE_DAY = 180;
-
-const raw = parseCsv(fs.readFileSync("data/vmt.csv", "utf8"));
-const sepRow = raw.find(p => p[0] === "tesla" && p[1] === "2026-09");
-assert.ok(sepRow, "data/vmt.csv has a tesla 2026-09 row");
-const fleetFloor = WEEK_TO_OCT_18 / 7 / MILES_PER_VEHICLE_DAY;
-
+// Tesla's growth forecasts (for GROWTH_FORECAST_DATE) may not sit below what
+// Tesla's newest measurements already imply: the path's start held flat. The
+// start (TESLA_PATH_START) is the day after data/vmt.csv's newest Tesla month,
+// that month's cumulative and its late-month rate, since 2026-12-16 the pace
+// Tesla's newest counter reading states plus the month's monitor-aboard
+// miles a day (quals/growth-ghost-month.qual.mjs holds it to the rows, and
+// quals/assumptions-list.qual.mjs its reading to the camera qual's newest).
+// - Miles: the robotaxi lane's median is at least the start's cumulative plus
+//   its daily miles held flat through the day before the forecast date. A
+//   median below that assumes a decline no data show.
+// - Fleet: the robotaxi lane's median is at least the start's daily miles
+//   over TESLA_MILES_PER_CAR_DAY, the cars driving on a typical day at that
+//   pace.
+// The floors follow each newer reading or month, so a forecast that falls
+// behind the data turns this red until it is re-authored. Since 2026-12-16,
+// when Tesla's scenarios were rebuilt on the December 2026 pace (the human:
+// "yes to rebuilding tesla scenarios"). From 2026-10-23 to 2026-12-16 the
+// floors rested on October 2026's measurements: the cumulative through Oct 18
+// (data/vmt.csv's end-September cumulative plus Tesla's 1,179,333 no-monitor
+// miles for Oct 1-18) plus the week to Oct 18 (557,694 miles) held flat, and
+// that week's 79,669 miles a day over ~180 miles per vehicle-day, ~442
+// vehicles (2026-10-23: the forecasts of 2026-09-04/26 had scenario A reach
+// 5.5M cumulative miles and 240 vehicles by Jan 1, both overtaken by
+// mid-October once tesla.com/robotaxi/safety published weekly miles).
 const ctx = vm.createContext({
   console, Math, Number, Float64Array, Map, Object,
   document: {
@@ -44,14 +36,17 @@ const ctx = vm.createContext({
 vm.runInContext(dataScript, ctx, { filename: "data.js" });
 vm.runInContext(appScript, ctx, { filename: "crashla.js" });
 vm.runInContext("vmtRows = parseVmtCsv(VMT_CSV_TEXT);", ctx);
-// The driving days after Oct 18, 2026 (the last day the page had measured)
-// that the forecast's cumulative covers: Oct 19 through the day before the
-// forecast date, read from the app (74 for Jan 1, 2027, the forecast date
-// until 2026-10-29; 439 for Jan 1, 2028). From 2026-10-29 to 2026-10-31 this
-// counted from Oct 18 and so took in one day too many (75, then 440).
 const FORECAST_DATE = vm.runInContext("GROWTH_FORECAST_DATE", ctx);
-const DAYS_TO_FORECAST = (Date.parse(FORECAST_DATE) - Date.parse("2026-10-19")) / 86400000;
-const milesFloor = +sepRow[3] + OCT_1_18 + WEEK_TO_OCT_18 / 7 * DAYS_TO_FORECAST;
+const start = JSON.parse(vm.runInContext("JSON.stringify(TESLA_PATH_START)", ctx));
+const PER_CAR_DAY = vm.runInContext("TESLA_MILES_PER_CAR_DAY", ctx);
+// The days from the start through the day before the forecast date, whole.
+const DAYS_TO_FORECAST = (Date.parse(FORECAST_DATE) - Date.parse(start.day)) / 86400000;
+assert.ok(Number.isInteger(DAYS_TO_FORECAST) && DAYS_TO_FORECAST > 0 && start.cumulative > 0 && start.milesPerDay > 0 && PER_CAR_DAY > 0,
+  `Replicata: read TESLA_PATH_START, TESLA_MILES_PER_CAR_DAY and GROWTH_FORECAST_DATE in crashla.js.
+Expectata: a start before the forecast date by whole days, with a positive cumulative and daily miles, and a positive miles a car-day.
+Resultata: ${JSON.stringify(start)}, ${PER_CAR_DAY}, ${FORECAST_DATE}.`);
+const milesFloor = start.cumulative + start.milesPerDay * DAYS_TO_FORECAST;
+const fleetFloor = start.milesPerDay / PER_CAR_DAY;
 // The robotaxi lane is read, never assumed (until 2026-11-06 a metric
 // without one stopped this qual on a TypeError naming nothing). assert is
 // crashla.js's, which throws its message with the details appended.
@@ -65,7 +60,7 @@ const med = JSON.parse(vm.runInContext(`JSON.stringify(Object.fromEntries(["mile
 const fmt = n => Math.round(n).toLocaleString("en-US");
 assert.ok(med.miles >= milesFloor && med.fleet >= fleetFloor,
   `Replicata: read Tesla's robotaxi-lane medians for cumulative miles and fleet size on the forecast date (${FORECAST_DATE}).
-Expectata: miles median >= ${fmt(milesFloor)} (cumulative through Oct 18 plus the week to Oct 18 held flat for the ${DAYS_TO_FORECAST} days from Oct 19 through the day before the forecast date); fleet median >= ${fmt(fleetFloor)} (the week to Oct 18's daily miles at ${MILES_PER_VEHICLE_DAY} miles per vehicle-day).
+Expectata: miles median >= ${fmt(milesFloor)} (TESLA_PATH_START's cumulative, ${fmt(start.cumulative)} on ${start.day}, plus its ${fmt(start.milesPerDay)} miles a day held flat for the ${DAYS_TO_FORECAST} days through the day before the forecast date); fleet median >= ${fmt(fleetFloor)} (those daily miles at ${PER_CAR_DAY} miles a car-day).
 Resultata: miles median ${fmt(med.miles)}, fleet median ${fmt(med.fleet)}.`);
 
-console.log(`qual pass: Tesla's ${FORECAST_DATE} medians (${fmt(med.miles)} miles, ${fmt(med.fleet)} vehicles) sit at or above what its October 2026 mileage implies (miles floor ${fmt(milesFloor)} over ${DAYS_TO_FORECAST} days; fleet floor ${fmt(fleetFloor)})`);
+console.log(`qual pass: Tesla's ${FORECAST_DATE} medians (${fmt(med.miles)} miles, ${fmt(med.fleet)} car-equivalents) sit at or above its path's start held flat (miles floor ${fmt(milesFloor)} over ${DAYS_TO_FORECAST} days from ${start.day}; fleet floor ${fmt(fleetFloor)})`);

@@ -464,22 +464,27 @@ assert.ok(parsed.n === vmtRowsNow.length && JSON.stringify(parsed.dates.sort()) 
 Expectata: each parsed row carries its date as "through" (${JSON.stringify(wantDates)}); the bad date stops the page.
 Resultata: ${parsed.n} rows with dates ${JSON.stringify(parsed.dates)}; the bad date ${badDate === "" ? "parsed" : "stopped: " + JSON.stringify(badDate)}.`);
 
-// A partial month's note names the row's own date.
+// A partial month's note names the row's own date, and a complete row has
+// none (since the Dec-15-2026 release no row of the newest analysis month is
+// on a list's coverage, so every one of its rows is complete).
 const notes = appRun(`(() => {
   incidents = INCIDENT_DATA; vmtRows = parseVmtCsv(VMT_CSV_TEXT); faultData = buildFaultDataFromIncidents(INCIDENT_DATA);
   const full = monthSeriesData(), point = full.points[full.points.length - 1];
-  const live = ADS_SERIES.filter(h => point.helmers[h]).map(h => ({helmer: h, through: point.helmers[h].through, note: partialCountLine(point.helmers[h], false)}));
+  const live = ADS_SERIES.filter(h => point.helmers[h]).map(h => ({helmer: h, through: point.helmers[h].through,
+    complete: isCompleteRow(vmtRows.find(r => r.helmer === h && r.month === point.month)), note: partialCountLine(point.helmers[h], false)}));
   const synthetic = partialCountLine({coverage: 0.5, coverageMin: 0.5, incCov: 0.9, incCovMin: 0.7, through: "2031-01-09"}, false);
   return {live, synthetic, month: point.month};
 })()`);
-const noteProblems = notes.live.filter(n => !(n.note.includes(n.through) && wantDates.filter(d => d !== n.through).every(d => !n.note.includes(d))))
-  .map(n => `${n.helmer}: date ${n.through}, note ${JSON.stringify(n.note)}`);
+const noteProblems = notes.live.filter(n => n.complete
+    ? n.note !== ""
+    : !(n.note.includes(n.through) && wantDates.filter(d => d !== n.through).every(d => !n.note.includes(d))))
+  .map(n => `${n.helmer}: date ${n.through}, ${n.complete ? "complete" : "partly received"}, note ${JSON.stringify(n.note)}`);
 const wantThrough = Object.fromEntries(vmtRowsNow.filter(r => r.month === notes.month).map(r => [r.helmer.toLowerCase(), r.incidents_through]));
 const throughProblems = notes.live.filter(n => n.through !== wantThrough[n.helmer.toLowerCase()]).map(n => `${n.helmer}: ${n.through}, data/vmt.js says ${wantThrough[n.helmer.toLowerCase()]}`);
 assert.ok(notes.live.length > 0 && noteProblems.length === 0 && throughProblems.length === 0
     && notes.synthetic.includes("2031-01-09") && notes.synthetic.includes("45%") && notes.synthetic.includes("35%"),
   `Replicata: for each line's row of the newest analysis month (${notes.month}), read the note under its incident count (partialCountLine); and call it on a made-up row received 50% with incident coverage 0.9 [0.7], through 2031-01-09.
-Expectata: each note names its own row's date, as data/vmt.js gives it, and no other row's; the made-up row's note names 2031-01-09, 45% and 35%.
+Expectata: a partly received row's note names its own row's date, as data/vmt.js gives it, and no other row's, and a complete row has no note; the made-up row's note names 2031-01-09, 45% and 35%.
 Resultata: ${JSON.stringify([...noteProblems, ...throughProblems], null, 1)}; the made-up row's note ${JSON.stringify(notes.synthetic)}.`);
 
 // The incident browser marks a preprint's row.

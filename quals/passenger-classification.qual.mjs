@@ -31,7 +31,7 @@ vm.runInContext(appScript, ctx, { filename: "crashla.js" });
 const none = new Set(vm.runInContext("[...PAX_NONE]", ctx));
 const present = new Set(vm.runInContext("[...PAX_PRESENT]", ctx));
 const unknown = new Set(vm.runInContext("[...PAX_UNKNOWN]", ctx));
-const dataVals = vm.runInContext("[...new Set(INCIDENT_DATA.map(r => r.belted))]", ctx);
+const dataVals = vm.runInContext("[...new Set(INCIDENT_DATA.concat(PENDING_INCIDENT_DATA).map(r => r.belted))]", ctx);
 
 // --- COVERAGE: every belted value in the data is classified ----------------
 for (const v of dataVals) {
@@ -73,7 +73,7 @@ Resultata: not in PAX_NONE.`);
 const SAYS_NONE = /\bno (?:passengers?|riders?)\b|\bdid not have any passengers?\b/i;
 const SAYS_RIDER = /\b(?:one|two|three|a) (?:passengers?|riders?)\b(?! (?:vehicle|car))|\bmonitor and (?:(?:a|one|two|three) )?passengers?\b/i;
 // JSON round-trip: arrays built in the vm realm fail deepStrictEqual.
-const tesla = JSON.parse(vm.runInContext(`JSON.stringify(INCIDENT_DATA.filter(r => r.helmer === "Tesla").map(r => ({id: r.reportId, belted: r.belted, narrative: r.narrative})))`, ctx));
+const tesla = JSON.parse(vm.runInContext(`JSON.stringify(INCIDENT_DATA.concat(PENDING_INCIDENT_DATA).filter(r => r.helmer === "Tesla").map(r => ({id: r.reportId, belted: r.belted, narrative: r.narrative})))`, ctx));
 // What a narrative says about riders and what a code says, on one scale. A
 // narrative that says nothing about who was aboard agrees only with an Unknown
 // code, which the reviewed map stores for it (the human, 2026-11-02, open
@@ -113,8 +113,13 @@ import csv, glob, importlib.util, json, pathlib, re, tempfile
 spec = importlib.util.spec_from_file_location('slurp_pax', 'data/slurp.py')
 slurp = importlib.util.module_from_spec(spec); spec.loader.exec_module(slurp)
 text = open('data/incidents.js').read()
-start = text.index('/* INCIDENT_DATA_START */') + len('/* INCIDENT_DATA_START */')
-incidents = json.loads(text[start:text.index('/* INCIDENT_DATA_END */')])
+# The in-scope incidents slurp's checks read, counted and pending alike (its
+# main() runs them before it splits the two; since the Dec-15-2026 release a
+# pending Tesla report carries a PASSENGER_OVERRIDE entry)
+def _records(name):
+    start = text.index(f'/* {name}_START */') + len(f'/* {name}_START */')
+    return json.loads(text[start:text.index(f'/* {name}_END */')])
+incidents = _records('INCIDENT_DATA') + _records('PENDING_INCIDENT_DATA')
 tesla = sorted(r['reportId'] for r in incidents if r['helmer'] == 'Tesla')
 def raises(fn, *a):
     try: fn(*a); return False
@@ -231,7 +236,7 @@ const {trips, passes, unclassified, flagged, listedNotFlagged, reviewedKept, mai
 // the map covers (every in-scope Tesla report, above), those data/incidents.js
 // counts with a passenger are exactly those whose stored code the map makes a
 // passenger code, and every covered report stores the map's code.
-const stored = JSON.parse(vm.runInContext(`JSON.stringify(INCIDENT_DATA.map(r => ({id: r.reportId, helmer: r.helmer, belted: r.belted})))`, ctx));
+const stored = JSON.parse(vm.runInContext(`JSON.stringify(INCIDENT_DATA.concat(PENDING_INCIDENT_DATA).map(r => ({id: r.reportId, helmer: r.helmer, belted: r.belted})))`, ctx));
 const storedById = new Map(stored.map(r => [r.id, r]));
 const mapDisagrees = Object.entries(paxMap).filter(([id, [, applied]]) => storedById.get(id)?.belted !== applied)
   .map(([id, [, applied]]) => `${id}: map ${JSON.stringify(applied)}, stored ${JSON.stringify(storedById.get(id)?.belted)}`);
@@ -323,7 +328,7 @@ const OCC_PRESENT = /\boccupied\s+(?:Zoox|Waymo)\b|\bnot\s+belted\b|\bunbelted\b
 // passengers (30270-11224: "The passenger in the moving Waymo AV was not
 // belted", the stopped Waymo's own code Unknown), under the passenger code
 // its reviewed entry gives; the report's own record is read.
-const others = JSON.parse(vm.runInContext(`JSON.stringify(INCIDENT_DATA.filter(r => r.helmer !== "Tesla" && r.secondOf === undefined).map(r => ({id: r.reportId, helmer: r.helmer, belted: r.belted, narrative: r.narrative})))`, ctx));
+const others = JSON.parse(vm.runInContext(`JSON.stringify(INCIDENT_DATA.concat(PENDING_INCIDENT_DATA).filter(r => r.helmer !== "Tesla" && r.secondOf === undefined).map(r => ({id: r.reportId, helmer: r.helmer, belted: r.belted, narrative: r.narrative})))`, ctx));
 const occMismatch = [];
 let occStated = 0;
 for (const r of others.filter(r => !reviewedKept.includes(r.id))) {

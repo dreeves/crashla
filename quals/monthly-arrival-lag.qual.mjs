@@ -198,13 +198,25 @@ def sources_under(lags):
     finally:
         slurp.MONTHLY_ARRIVAL_LAG = saved
     before = [(line, month) for line, month in vmt if month < D]
+    lagged = lagged_months(lags)
+    # A lagged month the company's own list covers takes the list as its
+    # source (month_sources(): a month NHTSA's file does not complete is
+    # counted from the list when the list covers it); the rest are pending.
+    # Since the Dec-15-2026 release the list's month (2026-10) is before the
+    # data-through month, so raising Tesla's lag by one lags exactly it.
+    listed = [k for k in lagged if tuple(k.split('|')) in list_cov]
     return {'pending': sorted(f'{line}|{month}' for line, month in before if (line, month) not in sources),
             'other': sorted({sources[key] for key in before if key in sources}),
-            'want': lagged_months(lags)}
+            'want': [k for k in lagged if k not in listed],
+            'listed': listed,
+            'listedSources': sorted({sources.get(tuple(k.split('|'))) or 'none' for k in listed})}
 out['lagged'] = lagged_months(slurp.MONTHLY_ARRIVAL_LAG)
 out['liveSources'] = sources_under(dict(slurp.MONTHLY_ARRIVAL_LAG))
 out['raised'] = {h: sources_under({**slurp.MONTHLY_ARRIVAL_LAG, h: slurp.MONTHLY_ARRIVAL_LAG[h] + 1}) for h in slurp.MONTHLY_ARRIVAL_LAG}
-out['listCompanies'] = sorted({slurp.SERIES_COMPANY[line] for line, _month in list_cov})
+# The companies whose own list covers the data-through month (until the
+# Dec-15-2026 release this read every company with a list, whose list then
+# covered the data-through month)
+out['listCompanies'] = sorted({slurp.SERIES_COMPANY[line] for line, month in list_cov if month == D})
 
 # --- 3. slurp stops on inconsistent inputs -----------------------------------
 inc_text = pathlib.Path('data/incidents.js').read_text()
@@ -393,13 +405,16 @@ Expectata: no source (pending) for exactly each helmer's lagged months on each o
 Resultata: ${JSON.stringify(r.liveSources)}.`);
 // A helmer whose list covers the data-through month cannot take a lag (a
 // pending month before a counted one stops the run: quals/pending-months.qual.mjs
-// (5d)); every other helmer's raised lag leaves its extra month pending.
+// (5d)); every other helmer's raised lag leaves its extra month pending, or
+// counted from its own list where the list covers that month (month_sources()).
 const raisedProblems = Object.entries(r.raised).filter(([helmer, got]) => r.listCompanies.includes(helmer)
   ? !(typeof got.stop === "string" && got.stop.includes(dataThroughMonth))
-  : !(got.stop === undefined && got.want.length > r.lagged.length && JSON.stringify(got.pending) === JSON.stringify(got.want) && JSON.stringify(got.other) === JSON.stringify(["nhtsa"])));
+  : !(got.stop === undefined && got.want.length + got.listed.length > r.lagged.length && JSON.stringify(got.pending) === JSON.stringify(got.want)
+      && JSON.stringify(got.other) === JSON.stringify(got.listed.length > 0 ? ["list", "nhtsa"] : ["nhtsa"])
+      && got.listedSources.every(source => source === "list")));
 assert.deepEqual(raisedProblems, [],
   `Replicata: call slurp.month_sources() on data/vmt.csv with each helmer's lag raised by one release in turn.
-Expectata: that helmer's lines have no source in one more month before ${dataThroughMonth} (the month is pending: no analysis row, no counted incident), and nothing else changes; for a helmer whose own list covers ${dataThroughMonth} (${JSON.stringify(r.listCompanies)}) the run stops instead, naming ${dataThroughMonth}, since a pending month would precede a counted one.
+Expectata: that helmer's lines have no source in one more month before ${dataThroughMonth} (the month is pending: no analysis row, no counted incident), or, where the helmer's own list covers that month, take the list as its source; nothing else changes; for a helmer whose own list covers ${dataThroughMonth} (${JSON.stringify(r.listCompanies)}) the run stops instead, naming ${dataThroughMonth}, since a pending month would precede a counted one.
 Resultata: ${JSON.stringify(raisedProblems)}.`);
 // data/vmt.js: every analysis row before the data-through month is complete,
 // and no lagged month has one.
