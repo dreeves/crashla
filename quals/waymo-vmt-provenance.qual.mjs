@@ -44,13 +44,21 @@ import { execFileSync } from "node:child_process";
 // locations. Metros with rider-only service but no county benchmark are
 // left out until one exists — Atlanta (rider-only from Jan 30, 2025) was
 // absent from the 96M/127M/170.7M totals and entered whole (5.379M lifetime)
-// at 220.6M; Santa Clara entered at 170.7M; Miami, Dallas, Houston, San
-// Antonio, Orlando and Nashville are still out at 220.6M. The repo's series is
+// at 220.6M; Santa Clara entered at 170.7M; Miami-Dade, Dallas, Harris,
+// Bexar, Orange and Davidson (Miami, Dallas, Houston, San Antonio, Orlando and
+// Nashville) were out through the 271.3M of June 2026 and entered whole
+// (16.486M lifetime) in the release of Dec 16, 2026. The repo's series is
 // US-wide (its incident numerator already includes those metros), so each
 // pin is hub + E, where E is the estimated rider-only mileage of the excluded
 // metros at that date (data/README.md, Waymo anchor table; lo/best/hi). When
 // the hub adds a metro, set that metro's share of E to 0 at that anchor and
-// re-chain data/vmt.csv.
+// re-chain data/vmt.csv; once the hub gives a metro's lifetime, its share of
+// an earlier anchor's E is that lifetime shared out by the metro's in-scope
+// reports (since 2026-12-17: the six of Dec 16, 2026 at the March and June
+// 2026 anchors; quals/waymo-vmt-model.qual.mjs recounts the reports). From
+// the September 2026 anchor, California is on CPUC's basis (the rows' filed
+// CPUC miles times the Q2 ratio, 1.0576), not the hub's four counties', so E
+// also holds California's CPUC-basis miles beyond those counties since June.
 //
 // Atlanta D, withdrawn: from 2026-09-25 to 2026-09-29 each pin also
 // subtracted D, the Atlanta miles the hub's detail file (CSV4) appeared to
@@ -102,14 +110,25 @@ const KNOTS = [
   ["2025-09", 127158000, 127158000, 127158000, [1300000, 2000000, 3100000], 0.001],
   // Hub CSV1 202512: 170.712M (county basis, Santa Clara now in); Atlanta ~3.5M, Miami, DAL/HOU/SAT/ORL excluded
   ["2025-12", 170712000, 170712000, 170712000, [3000000, 3700000, 4600000], 0.001],
-  // Hub CSV1 202603: 220.613M (Atlanta now in); Miami-Dade, Dallas, Harris, Bexar, Orange, Davidson excluded
-  ["2026-03", 220613000, 220613000, 220613000, [1200000, 2000000, 3300000], 0.001],
-  // Hub CSV1 202606 (Sep 24, 2026): 271.329M, same eight counties; E best =
-  // the carried monthly E (2.0M thru Mar + 1.4/1.45/1.8M Apr-Jun). E lo/hi =
-  // the crash proxy on the 41 unbenchmarked-county crashes Jan-Jun at the
-  // young-market rate (Travis + Atlanta pooled, 6.61/M), Poisson-widened:
-  // 4.0M / 10.2M.
-  ["2026-06", 271329379, 271329379, 271329379, [4000000, 6650000, 10200000], 0.001],
+  // Hub CSV1 202603: 220.613M (Atlanta now in); Miami-Dade, Dallas, Harris,
+  // Bexar, Orange, Davidson excluded. E = their 16.486M lifetime through
+  // September 2026 (the Dec-16 release) times 14 of their 83 in-scope reports
+  // (all from 2026), the share's 95% Wilson interval for lo/hi, to 1,000
+  // (until 2026-12-17: 1.2M / 2.0M / 3.3M by a crash proxy at 6.6 per M mi).
+  ["2026-03", 220613000, 220613000, 220613000, [1701000, 2781000, 4344000], 0.001],
+  // Hub CSV1 202606 (Sep 24, 2026): 271.329M, same eight counties. E = the
+  // same lifetime times 41 of the 83 reports, Wilson for lo/hi (until
+  // 2026-12-17: 4.0M / 6.65M / 10.2M, the carried monthly E and the crash
+  // proxy at the young-market 6.61 per M mi, Poisson-widened).
+  ["2026-06", 271329379, 271329379, 271329379, [6414000, 8144000, 9882000], 0.001],
+  // The hub's release of Dec 16, 2026 (data through Sep 2026, eleven areas):
+  // CSV4's county totals sum to 339,101,659 (CSV1's All Locations reads
+  // 339.098M; its Miami-Dade 4.017M against CSV4's 4.020M). E = California's
+  // CPUC-basis Q3 miles beyond the hub's four counties' (36,582,376 less
+  // 32,047,324; within the rows' +/-3%) plus Denver, Las Vegas and Tampa,
+  // which the hub does not benchmark (6 in-scope Q3 reports at the six's
+  // miles per report; exact Poisson intervals): 5,726,787 [3.79M, 8.89M].
+  ["2026-09", 339101659, 339101659, 339101659, [3790000, 5726787, 8890000], 0.001],
 ];
 
 for (const [month, figure, low, high, [eLo, eBest, eHi], tol] of KNOTS) {

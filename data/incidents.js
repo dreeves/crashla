@@ -82068,13 +82068,14 @@ const INCIDENT_DATA = /* INCIDENT_DATA_START */
     "svHit": "left",
     "cpHit": "front right",
     "fault": {
-      "faultfrac": 0.0,
-      "reasoning": "AV lawfully stopped for flashing red HAWK beacon, rear-ended by following car"
+      "faultfrac": 0.3,
+      "reasoning": "AV paced heavy truck in dual left turn; truck likely swung into AV lane"
     },
     "vehiclesInvolved": 2,
     "series": [
       "Waymo"
-    ]
+    ],
+    "narrativeOf": "30270-17431"
   },
   {
     "reportId": "30270-17487",

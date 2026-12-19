@@ -11,7 +11,8 @@ OPERATOR_TYPE_OVERRIDE, TELEOP_DRIVEN_REPORTS, and the narrative tripwires
 beside them), keeps one report per Same Incident ID (a reviewed table says
 which when two are filed: SUPERSEDED_REPORTS, SPLIT_SAME_INCIDENT_REPORTS),
 adds a record for the second AV of each crash one report files for two of a
-helmer's AVs (SECOND_INVOLVEMENTS), reads beside NHTSA's files the reports a
+helmer's AVs (SECOND_INVOLVEMENTS), marks a report filed with another report's
+narrative (NARRATIVE_COPIES), reads beside NHTSA's files the reports a
 company has published that NHTSA's files do not hold yet (preprints:
 PREPRINT_LIST),
 joins in the in-repo VMT master (data/vmt.csv) and fault inputs
@@ -505,6 +506,48 @@ SUPERSEDED_REPORTS = {
     # from the initial report submitted on October [XXX], 2021 [Report ID #
     # 30270-1535-1]" (Chandler, OCT-2021, Same Incident ID 6f2cffa37c36b66)
     "30270-1535": "30270-1583",
+}
+
+# Reports filed with another report's narrative: {the report: the report whose
+# narrative it carries}, both by Report ID (since 2026-12-18). A narrative
+# copy is a crash report whose narrative is, word for word, that of a report
+# of a different crash: its coded fields describe its own crash and its
+# narrative the other one. Its record keeps its own fields and the narrative
+# as filed, and carries `narrativeOf`, the other report's ID, so that the
+# incident browser can mark the narrative as not this crash's (crashla.js
+# RECORD_MARKS); the fault raters get its coded fields and no narrative
+# (data/faultrate.py NO_NARRATIVE). The human, 2026-12-18: "ok", to an entry
+# and a stop here, a re-rating of the report on its coded fields alone and a
+# label on its narrative in the incident browser.
+# check_narrative_copies() stops the run on a narrative that reports of two
+# different crashes carry and no entry covers (read both reports: the
+# narrative belongs to the one whose coded time, place, crash partner and
+# movements it fits, and the other takes an entry naming it), and on an entry
+# whose two reports no longer share a narrative (the copy was re-filed with a
+# narrative of its own: the entry goes, and data/faultrate.py then rates the
+# report on it). A listed report takes no entry in a table that rests on its
+# report's own words (reviewed_quotes(), SECOND_INVOLVEMENTS,
+# SECOND_AV_REVIEWED): it has none. The narrative tripwires still read the
+# narrative it was filed with. Until 2026-12-18 nothing read one report's
+# narrative against another's: the page showed 30270-17431's narrative under
+# 30270-17432's crash, and the raters, told to go with the narrative where a
+# field contradicts it, rated 30270-17431's crash for it (0, 0, 0; audit
+# finding A5 of 2026-12-17 had taken the report for a city mismatch).
+NARRATIVE_COPIES = {
+    # 30270-17432 (Waymo, v1, a Monthly report submitted NOV-2026; OCT-2026):
+    # coded Scottsdale, 16:14, an intersection, the Waymo making a left turn
+    # at 19 mph, a heavy truck making a left turn, contact on the Waymo's left
+    # and the truck's front right, Investigating Agency "Salt River PD". Its
+    # narrative is 30270-17431's, the report numbered before it in the same
+    # batch, all 1,037 characters: "at 7:17 PM MST, a Waymo Autonomous
+    # Vehicle a ("Waymo AV") operating in Phoenix, Arizona was in a collision
+    # involving a passenger car ... the front of the passenger car made
+    # contact with the rear of the stationary Waymo AV", which fits
+    # 30270-17431's own fields (Phoenix, 19:17, Passenger Car, Stopped, 0
+    # mph, rear against front) and none of this report's. The two rows differ
+    # in 15 of 116 columns; NHTSA's file of Dec 15, 2026 holds one version of
+    # each.
+    "30270-17432": "30270-17431",
 }
 
 # Manual overrides for number of vehicles involved, keyed by Report ID (by
@@ -1356,10 +1399,11 @@ SECOND_AV_REVIEWED = {
 # when it links data files of any other month: a new release then cannot
 # pass unnoticed, and nobody has to remember to look (the human, 2026-12-04,
 # of waiting for Waymo to link its September 2026 file: "do we have a
-# plan-to-forget for this?").
+# plan-to-forget for this?"). It fired on Dec 15, 2026 for the release
+# through September 2026, on which the rows rest since 2026-12-17.
 WAYMO_HUB = {
     "url": "https://waymo.com/safety/impact/",
-    "through": "202606",
+    "through": "202609",
     "link": r"""safety-impact-data/CSV\d[^"'<>\s]*?202009-(\d{6})""",
 }
 
@@ -2061,6 +2105,15 @@ def filed_incident_rows(rows):
             r["Same Incident ID"].strip() and r["Incident Date"].strip()]
 
 
+def incident_key(row):
+    """The crash a filed row reports, as every count keys it: its Same
+    Incident ID, or its own Report ID for a report
+    SPLIT_SAME_INCIDENT_REPORTS lists (a distinct crash under a Same Incident
+    ID it shares)."""
+    rid = row["Report ID"]
+    return rid if rid in SPLIT_SAME_INCIDENT_REPORTS else row["Same Incident ID"]
+
+
 def latest_filings(rows):
     """{Report ID: its highest Report Version's row} over the filed rows <rows>."""
     by_rid = {}
@@ -2101,7 +2154,7 @@ def public_service_incidents(rows):
         rid = r["Report ID"]
         if not is_public_service_incident(r) or rid in replaced:
             continue
-        iid = rid if rid in SPLIT_SAME_INCIDENT_REPORTS else r["Same Incident ID"]
+        iid = incident_key(r)
         incumbent = by_incident.setdefault(iid, r)
         must(incumbent is r,
              "two in-scope reports share one Same Incident ID (read both: if "
@@ -3442,6 +3495,44 @@ def check_superseded_reviewed(rows):
          entries=bad)
 
 
+def check_narrative_copies(rows):
+    """Stop the run unless NARRATIVE_COPIES accounts for every narrative that
+    reports of different crashes share. Read: the latest filing of each
+    report by Waymo, Tesla or Zoox among the filed rows <rows>, in scope or
+    not; its narrative, with every run of whitespace as one space; its crash
+    (incident_key()). An entry holds while both its reports are filed, their
+    narratives are the same and they are different crashes. With the listed
+    copies set aside, no narrative may be told by reports of two crashes."""
+    latest = latest_filings([r for r in rows if r["Reporting Entity"].strip() in HELMER_SHORT])
+    text = lambda rid: " ".join(latest[rid]["Narrative"].split())
+    stale = sorted((copy, owner) for copy, owner in NARRATIVE_COPIES.items()
+                   if copy not in latest or owner not in latest or text(copy) != text(owner)
+                   or incident_key(latest[copy]) == incident_key(latest[owner]))
+    must(not stale,
+         "a NARRATIVE_COPIES entry in data/slurp.py no longer holds: one of "
+         "its two reports is not filed, their latest narratives differ, or "
+         "the two are one crash (the report was re-filed with a narrative of "
+         "its own, or is gone: read the newest snapshot, drop the entry, and "
+         "run python3 data/faultrate.py, which then rates the report on its "
+         "narrative: data/README.md, Each NHTSA release, step 6)",
+         entries=stale)
+    told = {}   # {narrative: {crash: its reports}}, the listed copies aside
+    for rid in latest.keys() - NARRATIVE_COPIES.keys():
+        told.setdefault(text(rid), {}).setdefault(incident_key(latest[rid]), []).append(rid)
+    uncovered = sorted(sorted(rid for rids in by_crash.values() for rid in rids)
+                       for by_crash in told.values() if len(by_crash) > 1)
+    must(not uncovered,
+         "no NARRATIVE_COPIES entry in data/slurp.py covers a narrative that "
+         "reports of different crashes carry (one was filed with another "
+         "report's narrative: read each in the newest snapshot; the narrative "
+         "belongs to the report whose coded time, place, crash partner and "
+         "movements it fits, and each other report takes an entry naming "
+         "that one; then run python3 data/faultrate.py, which rates a listed "
+         "report on its coded fields: data/README.md, Each NHTSA release, "
+         "step 6)",
+         reports=uncovered)
+
+
 def reviewed_quotes():
     """{table name: {Report ID: the narrative words the entry quotes}} for the
     reviewed tables whose entries rest on a report's own words: which reports
@@ -3475,6 +3566,16 @@ must(all(isinstance(words, str) and words
          for table in reviewed_quotes().values() for words in table.values()),
      "a reviewed entry must quote its report's narrative words (a non-empty "
      "string: an empty one is in every narrative)")
+must(all(isinstance(copy, str) and isinstance(owner, str) and copy and owner and copy != owner
+         for copy, owner in NARRATIVE_COPIES.items())
+     and not set(NARRATIVE_COPIES) & set(NARRATIVE_COPIES.values()),
+     "NARRATIVE_COPIES entries must be {a Report ID: another Report ID}, and "
+     "no report both a copy and the report a copy's narrative belongs to")
+must(not set(NARRATIVE_COPIES) & (set(SECOND_INVOLVEMENTS) | set(SECOND_AV_REVIEWED)
+                                  | {rid for table in reviewed_quotes().values() for rid in table}),
+     "a NARRATIVE_COPIES report has an entry in a table that rests on its "
+     "report's own narrative words (reviewed_quotes(), SECOND_INVOLVEMENTS, "
+     "SECOND_AV_REVIEWED): the narrative it was filed with is another crash's")
 
 
 def check_reviewed_quotes(rows):
@@ -3840,8 +3941,8 @@ def hub_watch_step(read):
          "Waymo's hub does not link data files through the month Waymo's rows rest on and no "
          "other. If it links a newer month, Waymo has published a release: re-anchor Waymo's "
          "rows on it, add its knot to quals/waymo-vmt-provenance.qual.mjs, then set WAYMO_HUB's "
-         "through (data/README.md, Each NHTSA release, step 9, and Waymo anchors; AGENTS.md, "
-         "open question 45, on what to check in it first). If it links none this step can "
+         "through (data/README.md, Each NHTSA release, step 9, and Waymo anchors, which "
+         "say what to read in it first). If it links none this step can "
          "read, or a mix of months, open the page and see what changed",
          url=h["url"], hub_links=months or "no data file found", rows_rest_on=h["through"])
     print(f"  It links data files through {h['through']}, the files Waymo's rows rest on. "
@@ -3949,6 +4050,7 @@ def main():
     rows = valid_rows
     check_superseded_reviewed(rows)
     check_reviewed_quotes(rows)
+    check_narrative_copies(rows)
 
     # Deduplicate by Report ID over every filed row, filter the surviving
     # versions to each entity's public-service operator types (see
@@ -3959,13 +4061,17 @@ def main():
     # (SECOND_INVOLVEMENTS; decision #47). An entry's "_crash" is the report
     # whose crash-level fields and overrides its record takes, its "_fields"
     # what the record adds: `preprint` on a company list's row (PREPRINT_LIST),
-    # `secondOf` on a second AV. The Monthly-report arrival counts read
-    # NHTSA's filings themselves (they measure when reports arrive).
+    # `secondOf` on a second AV, `narrativeOf` on a report filed with another
+    # report's narrative (NARRATIVE_COPIES: the other report's ID). The
+    # Monthly-report arrival counts read NHTSA's filings themselves (they
+    # measure when reports arrive).
     in_scope = public_service_incidents(rows)
     by_incident = {r["Report ID"]: {
         "_row": r, "_crash": r["Report ID"],
         "_fields": {"preprint": True} if r["Report Type"].strip() == PREPRINT_REPORT_TYPE else {}}
         for r in in_scope.values()}
+    for rid in NARRATIVE_COPIES.keys() & by_incident.keys():
+        by_incident[rid]["_fields"]["narrativeOf"] = NARRATIVE_COPIES[rid]
     for rid, second in second_involvement_rows(in_scope.values()).items():
         by_incident[second["Report ID"]] = {"_row": second, "_crash": rid,
                                             "_fields": {"secondOf": rid}}

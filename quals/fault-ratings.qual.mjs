@@ -19,6 +19,13 @@
 //   1. The instrument's parts are what this header says (model, effort,
 //      number of raters, the 80-character reason, the call's arguments, the
 //      empty folder, the masking, what a case shows and hides, the median).
+//      The case of a report filed with another report's narrative
+//      (data/slurp.py NARRATIVE_COPIES; quals/narrative-copies.qual.mjs)
+//      shows its coded fields and, where the narrative goes, NO_NARRATIVE,
+//      and none of the filed narrative, which describes another crash (since
+//      2026-12-18, the human's "ok" to rating such a report on its coded
+//      fields alone: until then the raters, told to go with the narrative
+//      where a field contradicts it, rated the other report's crash).
 //   2. Its identity, instrument_id(), changes with the criterion's text.
 //   3. data/fault-ratings.csv holds every rating: reportID, rater, faultfrac,
 //      reasoning, instrument, case. Every rating was made by the current
@@ -75,7 +82,16 @@ row = {
 quote = "The second Waymo AV was struck."
 text = f.CRITERION.read_text()
 blind = f.blind_dir()
+# The same report under another Report ID, first as any report and then
+# listed as filed with another report's narrative (slurp.NARRATIVE_COPIES).
+copy_row = dict(row, **{"Report ID": "99999-5678"})
+copy_plain = f.case_text(copy_row, "")
+copies = getattr(f.slurp, "NARRATIVE_COPIES", None)
+f.slurp.NARRATIVE_COPIES = dict(copies or {}, **{"99999-5678": "99999-1234"})
+copy_case = f.case_text(copy_row, "")
+f.slurp.NARRATIVE_COPIES = copies
 print(json.dumps({
+    "copyPlain": copy_plain, "copyCase": copy_case, "noNarrative": getattr(f, "NO_NARRATIVE", None), "hasCopies": copies is not None,
     "id": f.instrument_id(text), "idOther": f.instrument_id(text + " x"),
     "model": f.MODEL, "effort": f.EFFORT, "raters": f.RATERS, "reasonMax": f.REASON_MAX, "schema": f.SCHEMA,
     "masked": f.mask(row["Narrative"]),
@@ -118,6 +134,16 @@ if (inst) {
     "build the case text for a synthetic report.",
     `it shows ${JSON.stringify(shown)} and hides ${JSON.stringify(hidden)}.`,
     `missing: ${JSON.stringify(shown.filter(s => !inst.case.includes(s)))}; leaked: ${JSON.stringify(hidden.filter(s => inst.case.includes(s)))}`);
+  const fields = shown.slice(0, -1), told = ["met a pickup", "car braked", "were near", "was struck"];
+  check(inst.hasCopies && typeof inst.noNarrative === "string" && inst.noNarrative.trim() !== "" && !/waymo|tesla|zoox|acme/i.test(inst.noNarrative)
+    && told.every(s => inst.copyPlain.includes(s))
+    && fields.every(s => inst.copyCase.includes(s)) && inst.copyCase.includes(inst.noNarrative)
+    && told.every(s => !inst.copyCase.includes(s)) && hidden.every(s => !inst.copyCase.includes(s)),
+    "build the case text for the same synthetic report under another Report ID, then again with that Report ID listed in slurp.NARRATIVE_COPIES (a report filed with another report's narrative).",
+    `unlisted, the case tells the narrative (${JSON.stringify(told)}); listed, it shows the fields (${JSON.stringify(fields)}) and NO_NARRATIVE, a line naming no company, and none of the narrative.`,
+    JSON.stringify({ hasCopies: inst.hasCopies, noNarrative: inst.noNarrative, unlistedMissing: told.filter(s => !inst.copyPlain.includes(s)),
+      listedMissing: fields.filter(s => !inst.copyCase.includes(s)), listedTells: told.filter(s => inst.copyCase.includes(s)),
+      listedLeaks: hidden.filter(s => inst.copyCase.includes(s)) }));
   check(inst.caseSecond.includes("The second Acme AV was struck.") && inst.caseSecond.length > inst.case.length
     && inst.caseSecond.split("The second Acme AV was struck.").length === 3,
     "build the case text for the second AV of a two-AV report (its quote given).",

@@ -2396,7 +2396,7 @@ reportID,speed,crashwith,svhit,cphit,severity,faultfrac,reasoning
 30270-17425,0,SUV,rear left,left,Property Damage. No Injured Reported,0.1,AV stopped; SUV misjudged gap passing it on left; AV's prior moves only add room
 30270-17428,1,Passenger Car,front right,front left,Property Damage. No Injured Reported,0.35,AV turned through a gap in stopped traffic; a queued car pulled forward into it
 30270-17431,0,Passenger Car,rear,front,Property Damage. No Injured Reported,0,AV stopped normally for HAWK flashing red; rear-ended with no means to avoid
-30270-17432,19,Heavy Truck,left,front right,Property Damage. No Injured Reported,0,"AV lawfully stopped for flashing red HAWK beacon, rear-ended by following car"
+30270-17432,19,Heavy Truck,left,front right,Property Damage. No Injured Reported,0.3,AV paced heavy truck in dual left turn; truck likely swung into AV lane
 30270-17433,8,Other Fixed Object,front left,,Property Damage. No Injured Reported,0.6,"Gate arms close after each car; lowering arm visible at 8 mph, mostly stoppable"
 30270-17434,1,SUV,front,rear,Property Damage. No Injured Reported,0.1,SUV stopped in queue reversed into nearly stopped AV; little chance to react
 30270-17435,0,Pickup Truck,rear left,front right,Property Damage. No Injured Reported,0,AV stopped normally in queue; pickup swerving into turn lane clipped its rear

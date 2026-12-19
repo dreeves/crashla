@@ -199,8 +199,12 @@ assert template_from, ("Replicata: find, in the newest snapshots' latest filings
                        "('None') Zoox report of 2025, filed once, whose narrative says 'unoccupied Zoox'. "
                        "Expectata: at least one, the template of this qual's synthetic report with a belted passenger. Resultata: none.")
 template = min(template_from, key=lambda r: r['Report ID'])
+# (with a closing sentence of its own: since 2026-12-18 slurp stops, before
+# the tripwire, on a narrative that reports of two crashes carry:
+# NARRATIVE_COPIES, quals/narrative-copies.qual.mjs)
 synth = dict(template, **{'Report ID': 'synthetic-occupancy', 'Same Incident ID': 'synthetic-occupancy',
-                          'Were All Passengers Belted?': belted})
+                          'Were All Passengers Belted?': belted,
+                          'Narrative': template['Narrative'] + ' (A synthetic copy of the report.)'})
 headers = {slurp.NHTSA_ADS_CSV_URL: ('Tue, 15 Sep 2026 12:00:00 GMT', None), slurp.NHTSA_ADS_ARCHIVE_URL: ('Tue, 15 Sep 2026 12:00:00 GMT', None)}
 slurp.fetch_nhtsa_csv = lambda stamp: (rows + [synth], headers)
 slurp.sync_fault_csvs = lambda master_rows: None

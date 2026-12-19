@@ -78,9 +78,9 @@ KNOTS = [
     ("2025-06", 96665000, 96365000, 97265000),
     ("2025-09", 129158000, 128458000, 130258000),
     ("2025-12", 174412000, 173712000, 175312000),
-    ("2026-03", 222613000, 221813000, 223913000),
+    ("2026-03", 223394000, 222314000, 224957000),
     # Context for the final interval's slope; Q2's authored rows stay intact.
-    ("2026-06", 277979761, 275329379, 281529379),
+    ("2026-06", 279473761, 277743379, 281211379),
 ]
 # Lifetime floors inside an interval: they bound its months' cumulative ranges
 # without splitting the interval. Waymo on X, Jun 18, 2024: "Over 14.8M

@@ -400,7 +400,7 @@ const humanSsi = metricDef("seriousInjury").humanMPI.HumansAV;
 assert.ok(
   humanSsi && humanSsi.lo >= 1800000 && humanSsi.hi <= 12000000 && humanSsi.lo < humanSsi.hi,
   `Replicata: inspect humanMPI for seriousInjury metric.
-Expectata: SSI+ human benchmark within [1.8M, 12M], spanning the Waymo hub per-city range ~2.53M (SF 0.395 IPMM) to ~9.71M (Phoenix 0.103 IPMM), blended ~0.213 (repinned 2026-10-27, thru Jun 2026; human-benchmark-provenance.qual pins the exact edges).
+Expectata: SSI+ human benchmark within [1.8M, 12M], spanning the Waymo hub per-area range ~2.43M (SF 0.412 IPMM) to ~8.06M (Phoenix 0.124 IPMM), blended ~0.225 (repinned 2026-12-17, thru Sep 2026; human-benchmark-provenance.qual pins the exact edges).
 Resultata: ${JSON.stringify(humanSsi)}.`,
 );
 

@@ -203,7 +203,11 @@ The slurp pipeline is:
    teleoperator narrative tripwire, the safety-driver narrative tripwire
    (`check_safety_driver_classified`: a Waymo or Zoox narrative that puts a
    human in the driver's seat) and the second-AV narrative tripwire
-   (`check_second_av_classified`, step 5); any surprise stops the run. The
+   (`check_second_av_classified`, step 5); any surprise stops the run. So
+   does, once every row is validated, a narrative that reports of two
+   different crashes by Waymo, Tesla or Zoox carry and no reviewed entry
+   covers (`check_narrative_copies`, `NARRATIVE_COPIES`: a report filed with
+   another report's narrative; "Each NHTSA release", step 6). The
    rows that file no crash are skipped by their Report Type
    (`NEGATIVE_FILING_TYPES`: "No New or Updated Incident Reports", in older
    files "Monthly - No Incident"); a Waymo, Tesla or Zoox crash report with a
@@ -448,12 +452,13 @@ step. The first four are the constants every release needs:
    in progress on release day), and a re-read of the previous ghost month's
    rows, which become the new data-through month's (pending, unless a list
    covers the month) and of the rows of the month before it, which enter the
-   rates now. A release can also bring a late Waymo report of July, August
-   or September 2026, whose counts by metro split San Diego's miles out of
-   Waymo's rows from July on ("Waymo anchors"): `quals/waymo-vmt-model.qual.mjs`
+   rates now. A release can also bring a late Waymo report of January to
+   September 2026 in the six metros the hub added on Dec 16, 2026 or in
+   Denver, Las Vegas or Tampa, whose counts by quarter share those metros'
+   miles out over 2026 ("Waymo anchors"): `quals/waymo-vmt-model.qual.mjs`
    recounts them from the regenerated `data/incidents.js` and goes red on a
-   changed count or an unlisted place, until the split and the rows it moves
-   are redone. The run also stops on an
+   changed count or an unlisted place, until the knots and the rows they
+   move are redone. The run also stops on an
    incident month newer than the master's newest month, and on an incident
    on a line with no row for its month (a new month with no `teslanomonitor`
    row).
@@ -489,7 +494,13 @@ Then what the release brings:
    its three, and its reasoning is the median rater's line (at most 80
    characters, which the output schema enforces). Nobody edits a value. A
    second AV's case (Report ID + "-B") carries that AV's own fields and
-   quotes the narrative's sentence that names it. The script reads the
+   quotes the narrative's sentence that names it. A report filed with
+   another report's narrative (`NARRATIVE_COPIES`, step 6) is rated on its
+   coded fields alone: its case shows `NO_NARRATIVE` where the narrative
+   goes (since 2026-12-18: until then the raters, told to go with the
+   narrative where a field contradicts it, rated the other report's crash;
+   Waymo's 30270-17432 read 0, 0 and 0 on 30270-17431's narrative, and reads
+   0.3, 0.35 and 0.3 on its own fields). The script reads the
    filings from the newest snapshot, which the stopped slurp run has saved,
    and a stopped rating run resumes.
 
@@ -553,7 +564,19 @@ Then what the release brings:
    in-scope reports, or a helmer's out-of-scope re-filing, under one Same
    Incident ID (`SUPERSEDED_REPORTS` / `SPLIT_SAME_INCIDENT_REPORTS`), and
    an in-scope report whose first filing is of no known track (a re-filing
-   under a new Report ID that `SUPERSEDED_REPORTS` does not list yet); an
+   under a new Report ID that `SUPERSEDED_REPORTS` does not list yet); a
+   narrative that reports of two different crashes carry (`NARRATIVE_COPIES`,
+   since 2026-12-18: one of them was filed with another report's narrative,
+   as Waymo's 30270-17432, OCT-2026, was with 30270-17431's. Read each in
+   the newest snapshot: the narrative belongs to the report whose coded
+   time, place, crash partner and movements it fits, and each other report
+   takes an entry naming that one. Then run `faultrate.py`, which rates a
+   listed report on its coded fields, step 5. Its record keeps its own
+   fields and the narrative as filed and carries `narrativeOf`, and the
+   incident browser labels the narrative), or a listed entry that no longer
+   holds (its report was re-filed with a narrative of its own, or one of the
+   two is gone: drop the entry and run `faultrate.py`, which then rates the
+   report on its narrative); an
    in-scope incident filed severity "Unknown" (a `SEVERITY_OVERRIDE` entry
    from its narrative, the 2026-07-15 convention: a hospital transport is
    "Minor W/ Hospitalization", an injury without one "Minor W/O
@@ -735,13 +758,14 @@ Then what the release brings:
    data: every run by hand ends by reading https://waymo.com/safety/impact/
    and stops, with its files already written, when the page links data
    files of another month than `WAYMO_HUB`'s `through` in `slurp.py` (now
-   202606, the files the newest anchor rests on; a page it cannot read, or
-   one whose links it cannot find, stops too). On a newer month: before
-   using its county totals, read its crash list (CSV2) for Waymo's Zeekr
-   vans, whose driverless miles CPUC counts and the hub may not (AGENTS.md,
-   open question 45); then re-anchor Waymo's rows on it ("Waymo anchors"
-   below), add its knot to `quals/waymo-vmt-provenance.qual.mjs` and set
-   `through`, which that qual holds to the newest knot. Until all three are
+   202609, the files the newest anchor rests on; a page it cannot read, or
+   one whose links it cannot find, stops too). It first fired on Dec 15,
+   2026, for the release through September 2026, and the rows were
+   re-anchored on it on 2026-12-17 ("Waymo anchors"). On a newer month: read
+   its crash list (CSV2) and county totals (CSV1, CSV4) first; then
+   re-anchor Waymo's rows on it ("Waymo anchors" below), add its knot to
+   `quals/waymo-vmt-provenance.qual.mjs` and set `through`, which that qual
+   holds to the newest knot. Until all three are
    done the stop returns at each run, which is the point. Files can sit on
    Waymo's server before the page links them (the September 2026 CSV1 did,
    from Nov 18): the watch is for the link, the release itself.
@@ -1363,8 +1387,10 @@ ledger, 2026-10-27 (later)):
   Waymo's Oct 27 expansion, https://waymo.com/blog/shorts/more-places/);
   band ×e^-(0.17 + 0.028k) to ×e^(0.15 + 0.02k), k being the months from
   the end of the latest quarter both CPUC and the hub have measured to the
-  end of the month (k = 4:
-  ×0.75-1.26), from four-month-ahead backtests on CPUC's monthly California
+  end of the month (since 2026-12-17 counted from September 2026: k = 1, 2
+  and 3 for October to December, ×0.82-1.19, ×0.80-1.21 and ×0.78-1.23;
+  until then from June 2026, October's k = 4, ×0.75-1.26), from k-month-ahead
+  backtests on CPUC's monthly California
   miles and the hub's quarterly county miles. Alphabet's Q3 remarks of Oct
   28, 2026, "more than 300 million fully autonomous miles"
   (https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q3-2026/),
@@ -1375,7 +1401,8 @@ ledger, 2026-10-27 (later)):
   checked by its cumulative chain alone): September's estimate before its
   weather deduction at its per-day rate for the month's days, plus the
   month's entry in the qual's `OPENINGS` and less its entry in `PAUSES`, in
-  the band above with k counted from June 2026. A month with no entry in both
+  the band above with k counted from September 2026 (from June 2026 until
+  2026-12-17). A month with no entry in both
   stops the qual, so each new month's row comes with its two entries (an
   empty one where nothing is put on or taken off).
   November 2026 takes nothing off for Waymo's halt of freeway driving (its
@@ -1402,16 +1429,19 @@ ledger, 2026-10-27 (later)):
   9 a.m. Nov 19. [Waymo](https://waymo.com/blog/shorts/sfbasevereweather/)
   paused again at 4 a.m. Nov 23 and began restoring service at 5 p.m.
   Nov 25. The [Waymo Safety Impact files](https://waymo.com/safety/impact/)
-  give 67.078 million Bay Area rider-only miles through March and 82.421
-  million through June, a gain of 15.343 million over 91 days. The 22 and
-  61 hours at this hourly rate give 583,000 miles, rounded to the thousand.
+  give 82.421 million Bay Area rider-only miles through June and 99.105
+  million through September, a gain of 16.684 million over 92 days (until
+  2026-12-17 Q2's 15.343 million over 91 days, from 67.078 million through
+  March, which gave 583,000). The 22 and 61 hours at this hourly rate give
+  627,000 miles, rounded to the thousand.
   The assumption uses average service mileage in every hour. [A Waymo
   spokesperson](https://www.sfgate.com/news/bayarea/article/thursday-afternoon-news-roundup-22540671.php)
   said empty cars moved to charge during the first pause, and the second
   restart was gradual. Miles during each pause and restart are unknown.
-  November's five-month band gives 23,935,000 [17,555,000, 30,733,000].
-  December starts from the unpaused September rate, (24,037,656 + 100,000)
-  × 31 / 30. The earlier openings add 250,000 × 31 / 30, rounded to 260,000.
+  November's two-month band gives 24,201,000 [19,306,000, 29,266,000]
+  (23,935,000 [17,555,000, 30,733,000] on the five-month band until
+  2026-12-17). December starts from the unpaused September rate, (24,348,500
+  + 100,000) × 31 / 30 (24,037,656 until 2026-12-17). The earlier openings add 250,000 × 31 / 30, rounded to 260,000.
   The existing service-area additions contribute 130,000 × 31 / 30. On Dec 8
   [Waymo added over 230 square miles in Texas and Florida](https://waymo.com/blog/shorts/holidays-expansion-26/).
   Allow another 130,000 × 230 / 250 × 24 / 30 for those 24 days, assuming
@@ -1420,18 +1450,21 @@ ledger, 2026-10-27 (later)):
   The [Denver Gazette](https://www.denvergazette.com/2026/12/08/waymo-service-paused-denver-snow/)
   observed Denver service paused Dec 4–7 and running Dec 8. Denver had one of
   the 22 September SGO reports in newer metros outside San Diego. At equal
-  crashes per mile the four days cost 2,508,000 / 22 × 4 / 30, rounded to
-  15,000. In its 11:50 a.m. PT Dec 1 report the [Los Angeles Times](https://www.latimes.com/california/live/southern-california-flash-flooding-2026)
+  crashes per mile the four days cost 3,800,025 / 22 × 4 / 30, rounded to
+  23,000 (the newer metros' September miles since the re-anchor of
+  2026-12-17; 2,508,000 and 15,000 until then). In its 11:50 a.m. PT Dec 1 report the [Los Angeles Times](https://www.latimes.com/california/live/southern-california-flash-flooding-2026)
   found Waymo's app paused. Its 2:06 p.m. Dec 2 update said it had found
   the app working at 12:30 p.m. that day. Neither check timed the start
   or restart. Assume 12 hours, about half the interval between the checks.
-  In Q2 Waymo's Los Angeles rider-only miles rose from 51.816 million to
-  67.098 million. Across 91 days this averages 167,934 a day, giving a
-  deduction of 84,000 for half a day. A full day would deduct 168,000.
+  In Q3 Waymo's Los Angeles rider-only miles rose from 67.098 million to
+  82.461 million. Across 92 days this averages 166,989 a day, giving a
+  deduction of 83,000 for half a day (Q2's 167,934 a day gave 84,000 until
+  2026-12-17). A full day would deduct 167,000.
   [KPBS](https://www.kpbs.org/news/public-safety/2026/12/01/flood-watch-in-effect-as-strong-storm-rolls-through-san-diego)
   reported the Southern California pause in San Diego. No separate duration
   there is known. Only Los Angeles and Denver have estimated deductions.
-  The six-month band gives 25,333,000 [18,068,000, 33,186,000].
+  The three-month band gives 25,647,000 [19,895,000, 31,641,000] (the
+  six-month band gave 25,333,000 [18,068,000, 33,186,000] until 2026-12-17).
 - Zoox: California (CPUC driverless miles × 1.19 for the DMV-reported miles
   CPUC misses) grown e^0.05 (about 5.1%) a calendar month from its last CPUC
   month, and the rest at the smooth path's Las Vegas rate (since 2026-11-03
@@ -1497,8 +1530,36 @@ it covers.
 | Jun 2025 | 95.965M | PHX, SF, LA, ATX | 0.4 / 0.7 / 1.3M | Atlanta (rider-only Jan 30, public Jun 24, 2025); Santa Clara / Mountain View |
 | Sep 2025 | 127.158M | PHX, SF, LA, ATX | 1.3 / 2.0 / 3.1M | Atlanta; Santa Clara |
 | Dec 2025 | 170.712M | Maricopa, SF, San Mateo, Santa Clara (newly counted), LA, Travis | 3.0 / 3.7 / 4.6M | Atlanta (~3.5M lifetime); Miami (rider-only Nov 18); Dallas, Houston, San Antonio, Orlando (Dec) |
-| Mar 2026 | 220.613M | + Fulton, DeKalb (Atlanta, 5.379M lifetime) | 1.2 / 2.0 / 3.3M | Miami-Dade, Dallas, Harris, Bexar, Orange, Davidson |
-| Jun 2026 | 271.329M | same eight counties (Atlanta 8.624M lifetime) | 4.0 / 6.65 / 10.2M | Miami-Dade, Dallas, Harris, Bexar, Orange, Davidson; plus employee rider-only Denver, Las Vegas, San Diego, Tampa from ~Jul |
+| Mar 2026 | 220.613M | + Fulton, DeKalb (Atlanta, 5.379M lifetime) | 1.701 / 2.781 / 4.344M (1.2 / 2.0 / 3.3M until 2026-12-17) | Miami-Dade, Dallas, Harris, Bexar, Orange, Davidson |
+| Jun 2026 | 271.329M | same eight counties (Atlanta 8.624M lifetime) | 6.414 / 8.144 / 9.882M (4.0 / 6.65 / 10.2M until 2026-12-17) | Miami-Dade, Dallas, Harris, Bexar, Orange, Davidson; employee rider-only Denver, Las Vegas, San Diego, Tampa from ~Jul |
+| Sep 2026 | 339.102M (CSV4's county totals; CSV1's All Locations reads 339.098M, its Miami-Dade 4.017M against CSV4's 4.020M) | + Miami-Dade, Dallas, Harris, Bexar, Orange, Davidson (16.486M lifetime) | 3.79 / 5.727 / 8.89M | Denver, Las Vegas, Tampa (1.192M); California's CPUC-basis Q3 miles beyond the hub's four counties (4.535M) |
+
+The hub's release of Dec 16, 2026 (data through September 2026, eleven
+benchmarked areas; `slurp.py`'s hub watch stopped on it the night of Dec 15)
+added the six counties above at their lifetime miles, so their part of the
+earlier anchors' E is no longer a crash-rate estimate. Since 2026-12-17 the
+March and June 2026 anchors' E is the six's 16.486M lifetime miles through
+September (the release's CSV4) shared out by their in-scope reports in
+`data/incidents.js`: 14 of 83 through March and 41 through June (none
+before 2026), each share's 95% Wilson interval giving E's lo and hi. Q2's
+months take 27 of the 83 and Q3's 42, each quarter split by the prior
+monthly shape within ±10%. That rate, 5.03 reports per million miles, is
+constant through 2026 by construction: the months' miles are shared out by
+the very reports they divide. The earlier estimate, at a young-market rate
+(6.6 per million, Austin's and Atlanta's), put 6.65M through June, inside the
+new range. Denver, Las Vegas and Tampa, which the hub does not benchmark,
+take the same miles per report (6 in Q3: 1.192M), their range the exact
+Poisson intervals of their 6 reports and the six's 83. Maricopa, Travis and
+Atlanta take the hub's measured Q3 increments (10.004M, 5.847M and 3.388M;
+until then extrapolated as 12.35M, 5.70M and 4.05M), split by the prior
+monthly shape within ±10%, as Q2's were. The September knot is the hub's
+total plus E, less the offset: E is Denver's, Las Vegas's and Tampa's miles
+plus California's CPUC-basis Q3 miles beyond the hub's four counties (below).
+`quals/waymo-vmt-model.qual.mjs` recounts the reports and recomputes the
+knots, the July-September rows and the months carried from September;
+`quals/waymo-vmt-provenance.qual.mjs` pins the knots. Through September the
+cumulative rose 1.36M (343.265M to 344.624M); the six's miles moved 1.49M
+from Q3 into January-June.
 
 Atlanta D (applied 2026-09-25, withdrawn 2026-09-29). The hub's thru-Mar and
 thru-Jun 2026 per-cell detail files ("CSV4 - Miles and Benchmark Crashes for
@@ -1514,7 +1575,18 @@ figures stand; no D.
 
 Hub-vs-CPUC California (2026-09-25). The hub's four California counties ran
 1.040x CPUC's statewide TotalVMTZEV (deployment + pilot) in Q1 2026 and
-1.058x in Q2, cause unknown. Until 2026-11-19 the months after June, built
+1.058x in Q2, cause unknown, and 0.9265x in Q3 (32.047M against 34.590M
+filed). The rows keep CPUC's basis (the human's choice of 2026-12-17; AGENTS.md
+open question 45 until then): CPUC counts every driverless mile under
+California's deployment and pilot permits, the miles the crash counts hold,
+and CPUC's Q3 growth was mostly empty driving (its Period 1: 7.39M in Q2,
+11.11M in Q3) that the hub's county totals appear not to hold; the hub's crash
+list (CSV2) holds all 29 in-scope Zeekr reports of January-September 2026, so
+the vans' crashes are in its counts, and San Diego's Q3 miles are in CPUC's
+statewide filing alone. The rows' Q3 California (36.582M, CPUC's filed miles
+times 1.0576) exceeds the hub's four counties' 32.047M by 4.535M, which the
+September 2026 knot carries in E within the rows' ±3%; the hub's own figure
+lies outside that range on purpose. Until 2026-11-19 the months after June, built
 from a projected CPUC-basis California estimate, multiplied it by 1.058
 [1.040, 1.076]; no row uses that bracketed band now. October and November
 2026 still carry the ratio itself (September's filed daily rate times
@@ -1527,47 +1599,13 @@ the four California counties' rider-only miles between Waymo's
 [March CSV4](https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/CSV4%20-%20Miles%20and%20Benchmark%20Crashes%20for%20Dynamic%20Benchmark%20202009-202603-2022benchmark.csv)
 and [June CSV4 v2](https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/CSV4%20-%20Miles%20and%20Benchmark%20Crashes%20for%20Dynamic%20Benchmark%20202009-202606-2022benchmark_v2.csv).
 
-The filing includes San Diego passenger service. The older newer-metro
-subtotal also included San Diego, and the public filing gives no monthly
-mileage for that city. For July, August and September, San Diego accounted
-for 0 of 12, 0 of 14 and 3 of 25 in-scope reports in those metros in the
-November 16 NHTSA release (Miami includes Miami Beach). Assuming the same
-reported crashes per mile across those metros, the September subtraction
-is 3/25 × 2.85M = 342,000 miles, leaving 2.508M. The original 2.85M was
-estimated before September's reports were available. The reports apportion
-that subtotal and also enter the safety comparison.
-
-The uncertainty in this split has two parts. Let `s` be San Diego's share
-of reported crashes and `r` its reported crashes per mile relative to its
-peers. Its share of miles is `m = s / (s + r × (1 − s))`. Take the endpoints
-of the two-sided 95% Clopper–Pearson interval for `s` and allow `r` to
-range from 4.5/6.6 to 9.5/6.6 using the young-market rates below. The 95%
-confidence level applies to the crash share under the binomial model. The
-crash interval and rate range give modeled mileage shares of 0–34.5% in
-July, 0–30.7% in August and 1.8–40.0% in September. Multiply the original subtotal's low edge by `1 − m_high`
-and its high edge by `1 − m_low`. [Waymo's Q3 CPUC narrative, p. 6 (deployment ZIP)](https://www.cpuc.ca.gov/-/media/cpuc-website/divisions/consumer-protection-and-enforcement-division/documents/tlab/av-programs/waymo-deployment-2026q3.zip)
-documents August demo rides for San Diego community organizations ("Provided
-demo rides for several San Diego community organizations", under its Los
-Angeles Area heading; it does not say where the rides were given), so even a
-month with zero reports allows for overlap. October
-and November carry September's disjoint components at their daily rates
-and retain the existing adjustments for subsequent openings, expansion
-and weather.
-
-`quals/waymo-vmt-model.qual.mjs` recounts the split's reports from
-`data/incidents.js` at every run (since 2026-11-21; until then this section
-asked for a recheck "if later NHTSA filings change the September counts",
-which nothing made): each of the three months' in-scope Waymo reports by
-place, every place listed in the qual as one of the hub's counties' or a
-newer metro's. It goes red when a count differs from the one its row was
-written for (a late report of July, August or September is enough) and on a
-place it does not list. Then redo the month's share and its Clopper–Pearson
-endpoints in the qual, the rows it recomputes, their rationales and the
-figures above ("Each NHTSA release", step 4).
-When Waymo publishes Q3 county miles, compare the counties it covers with
-the statewide CPUC geography. If San Diego still lacks a hub benchmark, its
-miles belong in the newer-metro subtotal when building the hub-based U.S.
-anchor. The statewide CPUC total already includes its passenger service.
+San Diego. From 2026-11-19 to 2026-12-17 the July-September rows took San
+Diego's estimated share out of the newer metros' subtotal (0 of 12, 0 of 14
+and 3 of 25 of their in-scope reports; each share's Clopper-Pearson endpoints,
+with a San Diego rate of 4.5 to 9.5 against 6.6 per million miles), since
+CPUC's statewide filing holds San Diego's passenger service. Since the
+re-anchor the newer metros are the six counties and Denver, Las Vegas and
+Tampa, and San Diego's reports count toward none of them.
 
 Pre-series offset (a range since 2026-10-31, decision #49b of the 2026-10-04
 audit). The series starts in July 2021, NHTSA's SGO reporting floor, so
@@ -1626,8 +1664,9 @@ Diego's estimated share above; lo/hi in the row bands). The Jun
 unbenchmarked-county crashes of Jan-Jun 2026 at the young-market rate
 (Travis 114 crashes / 17.839M + Atlanta 61 / 8.624M = 6.6 per M mi), with
 the 4.5-9.5 per M range and Poisson noise folded in. The Sep 24, 2026 update
-added no metro; the next (data through Sep 2026) is expected ~mid/late Dec
-2026.
+added no metro. For the six counties this was superseded on 2026-12-17 (above):
+the release of Dec 16, 2026 gives their lifetime miles, and their reports
+share it out.
 
 ### Waymo monthly allocation
 

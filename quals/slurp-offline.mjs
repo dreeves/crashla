@@ -29,6 +29,12 @@
 //                       so a copy under new IDs is an ordinary new report
 //   clone(row, rid, **fields)
 //                       that copy, with Report ID and Same Incident ID rid
+//                       and, unless <fields> gives a Narrative, a narrative
+//                       of its own: the row's with a closing sentence that
+//                       names the copy (since 2026-12-18: slurp stops on a
+//                       narrative that reports of two crashes carry,
+//                       NARRATIVE_COPIES, and a new report of another crash
+//                       has its own)
 export const SLURP_OFFLINE_PY = String.raw`
 import collections, csv, datetime, importlib.util, io, json, pathlib, tempfile
 from email.utils import format_datetime
@@ -117,6 +123,15 @@ def template(month):
 def clone(row, rid, **fields):
     c = dict(row)
     c.update({'Report ID': rid, 'Same Incident ID': rid})
+    if 'Narrative' not in fields:
+        own = row['Narrative'] + f' (Synthetic report {rid}.)'
+        # The closing sentence trips no narrative tripwire the row does not (a
+        # Report ID that holds a tripwire's word would stop the copy's run for
+        # a reason no qual means: give such a copy its Narrative).
+        assert _trips(dict(row, Narrative=own)) == _trips(row), (
+            f"Replicata: copy report {row['Report ID']} as {rid} (quals/slurp-offline.mjs clone()). Expectata: the copy's closing "
+            f"sentence, which names it, trips no narrative tripwire of data/slurp.py. Resultata: it trips one.")
+        c['Narrative'] = own
     c.update(fields)
     return c
 `;

@@ -1,8 +1,10 @@
 // Pins the AV-cities human benchmark bands for injury / airbag / serious-injury+
-// to Waymo's LIVE Safety Impact hub per-city benchmark rates (data through
-// Jun 2026, five areas: Phoenix, SF Bay Area, LA, Austin, Atlanta; retrieved 2026-10-27
-// from CSV3 v2, the corrected file of Waymo's Oct-2-2026 release notes, whose
-// rates the hub displays; previously the Sep-24 file's values of 2026-09-25
+// to Waymo's LIVE Safety Impact hub per-area benchmark rates (data through
+// Sep 2026, eleven areas: Phoenix, SF Bay Area, LA, Austin and Atlanta, and,
+// added by the release of Dec 16, 2026, Miami, Dallas, Houston, San Antonio,
+// Orlando and Nashville; retrieved 2026-12-17 from the CSV3 the hub links,
+// Last-Modified Dec 15, 2026 22:53:27 GMT; previously, thru Jun 2026 over five
+// areas, CSV3 v2 of 2026-10-27 and the Sep-24 file's values of 2026-09-25,
 // and the thru-Mar-2026 values of 2026-08-22 — supersedes the Kusano &
 // Scanlon 56.7M paper pin: same methodology family, updated denominators and
 // city set). The rates are Waymo's DYNAMIC benchmarks (CSV3 rows without the
@@ -37,13 +39,16 @@ Resultata: none; the metrics are ${JSON.stringify(vm.runInContext("METRIC_DEFS.m
   return def.humanMPI;
 };
 
-// Waymo Safety Impact hub, per-city human benchmark IPMM (thru Jun 2026):
-// hiRate = the highest-rate city (SF Bay Area for injury/SSI+, Atlanta for airbag),
-// loRate = the lowest-rate city (Phoenix for injury/SSI+, LA for airbag).
+// Waymo Safety Impact hub, per-area human benchmark IPMM (thru Sep 2026),
+// to three significant figures: hiRate = the highest-rate area (SF Bay Area
+// for injury/SSI+, Atlanta for airbag), loRate = the lowest-rate area
+// (Phoenix for injury/SSI+, LA for airbag), over all eleven areas the hub
+// benchmarks (HUB_AREAS below, which holds the unrounded rates and against
+// which these are checked); the six areas added on Dec 16, 2026 set no edge.
 const SRC = {
-  injury:        { hiRate: 6.71, loRate: 1.95, blended: 3.77 },
-  airbag:        { hiRate: 2.77, loRate: 1.23, blended: 1.61 },
-  seriousInjury: { hiRate: 0.395, loRate: 0.103, blended: 0.213 },
+  injury:        { hiRate: 7.01, loRate: 2.17, blended: 4.00 },
+  airbag:        { hiRate: 3.02, loRate: 1.16, blended: 1.77 },
+  seriousInjury: { hiRate: 0.412, loRate: 0.124, blended: 0.225 },
 };
 const REL_TOL = 0.01; // 1% — allows rounding of the edges to clean integers
 
@@ -82,8 +87,8 @@ Resultata: ${geoIpmm.toFixed(2)} IPMM.`);
 // bracketed by 1M/airbag blended .. 1M/SSI+ blended, until 2026-10-03; it is
 // now CRSS-measured, see the next block.)
 // WAYMO_PUBLISHED_IPMM is the hub's All-Locations Waymo rates (CSV3 thru
-// Jun 2026, the same in v1 and v2: 0.67446 / 0.29484 / 0.011057), to four
-// significant figures. Until
+// Sep 2026, eleven areas: 0.634036 / 0.294900 / 0.011796; thru Jun 2026, five
+// areas, 0.67446 / 0.29484 / 0.011057), to four significant figures. Until
 // 2026-10-03 it held the page's 2-dp 0.67 / 0.29 / 0.01, and the cross-check's
 // serious-injury+ ratio divided by that rounded 0.01: 3.6x where the unrounded
 // rate gives 3.3x (audit #8).
@@ -96,9 +101,9 @@ Resultata: ${geoIpmm.toFixed(2)} IPMM.`);
 Expectata: lo = injury lo/0.94 ≈ ${Math.round(inj.lo / 0.94)}, hi = injury hi/0.5 = ${inj.hi / 0.5} (within 1%).
 Resultata: [${afi.lo}, ${afi.hi}].`);
   const pub = vm.runInContext("WAYMO_PUBLISHED_IPMM", ctx);
-  assert.equal(JSON.stringify(pub), JSON.stringify({ injury: 0.6745, airbag: 0.2948, ssi: 0.01106 }),
+  assert.equal(JSON.stringify(pub), JSON.stringify({ injury: 0.634, airbag: 0.2949, ssi: 0.0118 }),
     `Replicata: read WAYMO_PUBLISHED_IPMM.
-Expectata: the hub's unrounded All-Locations Waymo rates thru Jun 2026 (CSV3 v1 and v2), {injury 0.6745, airbag 0.2948, ssi 0.01106}.
+Expectata: the hub's unrounded All-Locations Waymo rates thru Sep 2026 to four significant figures (CSV3 0.634036 / 0.294900 / 0.011796), {injury 0.6340, airbag 0.2949, ssi 0.01180}.
 Resultata: ${JSON.stringify(pub)}.`);
 }
 
@@ -136,16 +141,48 @@ const CRSS2024 = {
 };
 const BLINCOE2023_INJURY_UNREPORTED = 0.319; // Table 2-9, injury vehicles
 const HUB_AREAS = {
-  // CSV3 v2 (2026-10-27; v1 until then), All Crashes, Benchmark IPMM: [observed any-injury (Dynamic), any-vehicle airbag (Dynamic)].
-  // The file (Last-Modified Sep 28, 2026 22:45:57 GMT; the hub's own CSV3 link still serves v1):
-  // https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/CSV3%20-%20Collision%20Counts%20and%20Comparison%20to%20Benchmarks%20202009-202606-2022benchmark_v2.csv
-  "Phoenix (Maricopa)": [1.33818, 1.32096],
-  "SF Bay Area":        [4.58471, 1.93367],
-  "Los Angeles":        [1.70213, 1.23418],
-  "Austin (Travis)":    [2.22237, 2.31775],
-  "Atlanta Area":       [4.38798, 2.76742],
+  // The CSV3 the hub links since Dec 16, 2026 (data through Sep 2026; MD5,
+  // the file's ETag, c8a2b7b85701044c97de7d6e27755fb5), rows with Grouping
+  // Type and Conflict Partner Type Group "All Crashes", Benchmark IPMM:
+  // [any-injury (Dynamic, the hub's Blincoe-corrected "Any-injury-reported"),
+  // observed any-injury ("Any-injury-reported (Observed, Dynamic)"),
+  // any-vehicle airbag ("Any Airbag Deployment"), SSI+ ("Suspected Serious
+  // Injury+")], for each area the hub benchmarks: the five it had through
+  // June 2026 (CSV3 v2 of Sep 28, 2026 until 2026-12-17) and the six counties
+  // the Dec-16 release added. The sub-county rows of the two multi-county
+  // areas (San Francisco, San Mateo, Santa Clara; Fulton, DeKalb, Clayton)
+  // are not areas and are left out, as they were.
+  // https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/CSV3%20-%20Collision%20Counts%20and%20Comparison%20to%20Benchmarks%20202009-202609-2022benchmark.csv
+  "Phoenix (Maricopa)":   [2.16850, 1.48561, 1.44374, 0.12420],
+  "SF Bay Area":          [7.01194, 4.78786, 2.12065, 0.41192],
+  "Los Angeles":          [2.37749, 1.62616, 1.15575, 0.15417],
+  "Austin (Travis)":      [3.70654, 2.53253, 2.77575, 0.17679],
+  "Atlanta Area":         [6.48723, 4.42492, 3.01579, 0.21788],
+  "Miami (Miami-Dade)":   [4.26456, 2.91158, 2.15863, 0.13443],
+  "Dallas":               [3.26454, 2.22994, 2.42658, 0.16113],
+  "San Antonio (Bexar)":  [3.95671, 2.70245, 2.86634, 0.13205],
+  "Nashville (Davidson)": [5.88727, 4.02874, 3.00214, 0.30526],
+  "Houston (Harris)":     [3.86788, 2.64233, 2.52371, 0.19428],
+  "Orlando (Orange)":     [2.82182, 1.92635, 1.32827, 0.12910],
 };
-const HUB_BLENDED = [2.57996, 1.60898]; // All Locations (mileage blended), same two comparisons
+// All Locations (mileage blended), the same four comparisons.
+const HUB_BLENDED = { injury: 3.99524, injuryObserved: 2.73021, airbag: 1.77301, seriousInjury: 0.22534 };
+// SRC's rounded rates are the extremes and blends of this table, over every
+// area it holds (since 2026-12-17; until then SRC's two rates per metric were
+// typed apart from any per-area table, so a band could rest on two areas
+// while the hub benchmarked more).
+{
+  const column = { injury: 0, airbag: 2, seriousInjury: 3 };
+  const sig3 = x => Number(x.toPrecision(3));
+  const derived = Object.fromEntries(Object.entries(column).map(([key, i]) => {
+    const rates = Object.values(HUB_AREAS).map(r => r[i]);
+    return [key, { hiRate: sig3(Math.max(...rates)), loRate: sig3(Math.min(...rates)), blended: sig3(HUB_BLENDED[key]) }];
+  }));
+  assert.deepEqual(derived, SRC,
+    `Replicata: take each metric's highest and lowest per-area rate and its blend from HUB_AREAS (${Object.keys(HUB_AREAS).length} areas) to three significant figures.
+Expectata: SRC's rates, ${JSON.stringify(SRC)}.
+Resultata: ${JSON.stringify(derived)}.`);
+}
 // Two sources' URLs as the bands' srcLinks give them. crashla.js's
 // BENCHMARK_SOURCES holds each URL's one label, the text of its link on the
 // page; the CRSS one must name CRSS.
@@ -170,15 +207,16 @@ function metricDefComments(key) {
 {
   const bands = Object.fromEntries(["hospitalization"].map(k => [k, humanBands(k)]));
   const near = (x, y) => Math.abs(x - y) / y <= 0.01;
-  const routeRates = Object.values(HUB_AREAS)
-    .flatMap(([inj, ab]) => [inj * CRSS2024.hospPerInjury, ab * CRSS2024.hospPerAirbag]);
-  const expLo = 1e6 / Math.max(...routeRates), expHi = 1e6 / Math.min(...routeRates);
+  const routes = Object.entries(HUB_AREAS).flatMap(([area, [, injObserved, ab]]) => [
+    [`${area}, injury route`, injObserved * CRSS2024.hospPerInjury], [`${area}, airbag route`, ab * CRSS2024.hospPerAirbag]]);
+  const top = routes.reduce((a, b) => b[1] > a[1] ? b : a), bottom = routes.reduce((a, b) => b[1] < a[1] ? b : a);
+  const expLo = 1e6 / top[1], expHi = 1e6 / bottom[1];
   const av = bands.hospitalization.HumansAV;
   assert.ok(near(av.lo, expLo) && near(av.hi, expHi),
-    `Replicata: apply the CRSS 2024 Hospitalization+ ratios (${CRSS2024.hospPerInjury} per injury-crash, ${CRSS2024.hospPerAirbag} per airbag-crash involvement) to the hub's five per-area observed-injury and airbag rates.
-Expectata: HumansAV hospitalization lo = 1e6/max ≈ ${Math.round(expLo)} (SF Bay Area, injury route), hi = 1e6/min ≈ ${Math.round(expHi)} (Phoenix, injury route), within 1%.
+    `Replicata: apply the CRSS 2024 Hospitalization+ ratios (${CRSS2024.hospPerInjury} per injury-crash, ${CRSS2024.hospPerAirbag} per airbag-crash involvement) to the hub's ${Object.keys(HUB_AREAS).length} per-area observed-injury and airbag rates.
+Expectata: HumansAV hospitalization lo = 1e6/max ≈ ${Math.round(expLo)} (${top[0]}), hi = 1e6/min ≈ ${Math.round(expHi)} (${bottom[0]}), within 1%.
 Resultata: [${av.lo}, ${av.hi}].`);
-  const blendLo = 1e6 / (HUB_BLENDED[0] * CRSS2024.hospPerInjury), blendHi = 1e6 / (HUB_BLENDED[1] * CRSS2024.hospPerAirbag);
+  const blendLo = 1e6 / (HUB_BLENDED.injuryObserved * CRSS2024.hospPerInjury), blendHi = 1e6 / (HUB_BLENDED.airbag * CRSS2024.hospPerAirbag);
   const geo = Math.sqrt(av.lo * av.hi);
   assert.ok(geo >= blendLo && geo <= blendHi,
     `Replicata: compare the HumansAV hospitalization band's geometric centre with the two mileage-blended routes.
@@ -205,15 +243,17 @@ Resultata: [${us.lo}, ${us.hi}].`);
 Expectata: srcLinks cite CRSS 2024 (${CRSS2024_URL}), and the src no longer claims that no human hospital-transport rate exists.
 Resultata: srcLinks ${JSON.stringify(h.srcLinks)}; src ${h.src}`);
   }
-  // The AV band's edges reproduce from CSV3 v2's observed any-injury rates
-  // (SF Bay 4.584714 gives 402K), which only the Oct-2 release notes link (p.
-  // 2); the hub page links CSV3 v1, whose 4.538677 gives 406K. So the band
-  // links the release notes too (2026-10-30 audit, LNK-2; until 2026-10-31
-  // it linked the hub and CRSS only). Its Uber/Lyft band takes its links.
-  const RELEASE_NOTES_URL = "https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/Waymo_Safety_Impact_Data_Hub_Release_Notes_20261002.pdf";
+  // The band links the release notes of the hub release whose CSV3 gives its
+  // edges, beside the hub (2026-10-30 audit, LNK-2; until 2026-10-31 it linked
+  // the hub and CRSS only). Until 2026-12-17 that was the Oct-2 edition,
+  // which alone linked CSV3 v2 (the hub page's CSV3 link served v1, whose SF
+  // Bay 4.538677 gives 406K against v2's 402K); since the Dec-16 release the
+  // hub links the CSV3 the edges come from, and the notes are that release's.
+  // Its Uber/Lyft band takes its links.
+  const RELEASE_NOTES_URL = "https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/Waymo_Safety_Impact_Data_Hub_Release_Notes_20261216.pdf";
   assert.ok(av.srcLinks.includes(RELEASE_NOTES_URL),
     `Replicata: read the HumansAV hospitalization band's srcLinks.
-Expectata: they cite the Waymo Data Hub release notes (${RELEASE_NOTES_URL}), whose page 2 links CSV3 v2, the file that reproduces the band's 402K edge.
+Expectata: they cite the Waymo Data Hub release notes of the release whose CSV3 gives the band's edges (${RELEASE_NOTES_URL}: data through September 2026).
 Resultata: ${JSON.stringify(av.srcLinks)}.`);
   assert.ok(us.srcLinks.includes(BLINCOE2023_URL),
     `Replicata: read the HumansUS hospitalization band's srcLinks.
@@ -285,7 +325,8 @@ Resultata: srcLinks ${JSON.stringify(h.srcLinks)}; src ${h.src}`);
 // took the rates as published, 106M-161M miles per death (audit A12 of
 // 2026-11-20). The human chose to put it on the AV side's basis: the rates
 // divided by the national number of vehicles per fatal crash, FARS 2024's
-// 56,011 vehicles in 36,297 fatal crashes (NHTSA 813791), 1.543; so
+// 56,011 vehicles in 36,297 fatal crashes (the two sources are at
+// FARS2024_FATAL below), 1.543; so
 // 1e8/0.946 x 1.543 = 163M to 1e8/0.62 x 1.543 = 249M, each edge to three
 // significant figures. Every nonfatal rideshare band is a computed proxy
 // (derived: true); this one is sourced, and pinned so a regeneration or a
@@ -300,8 +341,17 @@ const RIDESHARE_REPORTS = {
   // Lyft Safety Transparency Report, 2020-2022, p. 11: [deaths, deaths per 100M miles] for 2021 and 2022
   lyft: { years: [[36, 0.86], [50, 1.02]], url: "https://www.lyft.com/blog/posts/2024-safety-transparency-report" },
 };
-// FARS 2024 (NHTSA 813791): vehicles involved in fatal crashes, and fatal crashes.
-const FARS2024_FATAL = { vehicles: 56011, crashes: 36297, url: "https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813791" };
+// FARS 2024, each count with the link a reader can find it behind (both read
+// again on 2026-12-18). vehicles: the vehicles in transport in the year's
+// fatal crashes, from the national file (FARS2024NationalCSV.zip on NHTSA's
+// downloads page for FARS 2024, the Annual Report File): the sum of VE_FORMS
+// over accident.csv, which is vehicle.csv's row count (with parked and working
+// vehicles, VE_TOTAL, 57,537). crashes: accident.csv's rows, which NHTSA
+// 813791 prints (Table 2, p. 4). Until 2026-12-18 both counts were cited to
+// 813791, which holds no 56,011 (audit A4 of 2026-12-17).
+const FARS2024_FATAL = { vehicles: 56011, crashes: 36297,
+  vehiclesUrl: "https://www.nhtsa.gov/file-downloads?p=nhtsa/downloads/FARS/2024/National/",
+  crashesUrl: "https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813791" };
 {
   const rs = humanBands("fatality").HumansRideshare;
   const lyftRate = RIDESHARE_REPORTS.lyft.years.reduce((n, [deaths]) => n + deaths, 0) / RIDESHARE_REPORTS.lyft.years.reduce((n, [deaths, rate]) => n + deaths / rate, 0);
@@ -329,16 +379,17 @@ Resultata: ${JSON.stringify(app)}.`);
   // appear (the human's rule of 2026-11-03: a figure is checked where it is
   // stated; until 2026-11-21 this check required the src to state the rates,
   // which a rewording that left one out turned red). The band's links cite the
-  // two reports and FARS 2024.
+  // two reports and both of FARS 2024's sources, the file for the vehicles and
+  // the publication for the crashes.
   const YEARS = ["2019", "2020", "2021", "2022", "2024"]; // Uber's rate is of 2019-2020, Lyft's of 2021-2022, FARS's counts of 2024
   const held = new Set([String(RIDESHARE_REPORTS.uber.rate), lyftRate.toFixed(2), ...RIDESHARE_REPORTS.lyft.years.map(([, rate]) => String(rate)),
     factor.toFixed(2), FARS2024_FATAL.vehicles.toLocaleString("en-US"), FARS2024_FATAL.crashes.toLocaleString("en-US"), ...YEARS, "100"]);
   const stated = [...rs.src.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g)].map(m => m[0]);
   const unheld = stated.filter(f => !held.has(f));
-  const links = [RIDESHARE_REPORTS.uber.url, RIDESHARE_REPORTS.lyft.url, FARS2024_FATAL.url].filter(u => !rs.srcLinks.includes(u));
+  const links = [RIDESHARE_REPORTS.uber.url, RIDESHARE_REPORTS.lyft.url, FARS2024_FATAL.vehiclesUrl, FARS2024_FATAL.crashesUrl].filter(u => !rs.srcLinks.includes(u));
   assert.ok(unheld.length === 0 && links.length === 0,
     `Replicata: read every figure in the rideshare fatality band's src, and its srcLinks.
-Expectata: each figure the src states is one of ${[...held].join(", ")} (the reports' rates, the factor, FARS 2024's two counts, the years and the unit's 100), and the links cite both reports and FARS 2024 (NHTSA 813791).
+Expectata: each figure the src states is one of ${[...held].join(", ")} (the reports' rates, the factor, FARS 2024's two counts, the years and the unit's 100), and the links cite both reports, FARS 2024's national file (which holds the ${FARS2024_FATAL.vehicles.toLocaleString("en-US")} vehicles) and NHTSA 813791 (which prints the ${FARS2024_FATAL.crashes.toLocaleString("en-US")} crashes).
 Resultata: figures the sources do not hold ${JSON.stringify(unheld)}; links missing ${JSON.stringify(links)}; src ${rs.src}`);
 }
 
@@ -448,4 +499,4 @@ Resultata: band [${h.lo}, ${h.hi}]; srcLinks ${JSON.stringify(h.srcLinks)}; comm
   }
 }
 
-console.log("qual pass: AV-cities injury/airbag/serious-injury+ bands pinned to the Waymo hub per-city rates (thru Jun 2026); geomean centrals ~match the blended benchmark; Hospitalization+ and nonstationary bands pinned to CRSS 2024; HumansUS fatality band pinned to the FARS 2024 deaths/fatal-crash numerators; Uber/Lyft fatality band re-derived from the two reports' rates over FARS 2024's vehicles per fatal crash");
+console.log("qual pass: AV-cities injury/airbag/serious-injury+ bands pinned to the Waymo hub per-area rates (thru Sep 2026, eleven areas); geomean centrals ~match the blended benchmark; Hospitalization+ and nonstationary bands pinned to CRSS 2024; HumansUS fatality band pinned to the FARS 2024 deaths/fatal-crash numerators; Uber/Lyft fatality band re-derived from the two reports' rates over FARS 2024's vehicles per fatal crash");

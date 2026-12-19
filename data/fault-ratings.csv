@@ -7190,9 +7190,9 @@ reportID,rater,faultfrac,reasoning,instrument,case
 30270-17431,1,0,AV stopped normally for HAWK flashing red; rear-ended with no means to avoid,4f1da2f93459,870a977972ed
 30270-17431,2,0,"AV lawfully stopped at flashing red HAWK with queue; rear-ended, no escape",4f1da2f93459,870a977972ed
 30270-17431,3,0,AV lawfully stopped for flashing red HAWK; rear-ended by following car,4f1da2f93459,870a977972ed
-30270-17432,1,0,"AV lawfully stopped for flashing red HAWK beacon, rear-ended by following car",4f1da2f93459,a3002abc537e
-30270-17432,2,0,"AV lawfully stopped at flashing red HAWK beacon, rear-ended by following car",4f1da2f93459,a3002abc537e
-30270-17432,3,0,AV lawfully stopped at flashing red HAWK beacon; rear-ended by following car,4f1da2f93459,a3002abc537e
+30270-17432,1,0.3,AV paced heavy truck in dual left turn; truck likely swung into AV lane,4f1da2f93459,712757dedb8d
+30270-17432,2,0.35,Side-by-side left turns with truck; expert could hang back from truck swing,4f1da2f93459,712757dedb8d
+30270-17432,3,0.3,Dual left turn; truck likely swung wide into AV; pacing a truck was avoidable,4f1da2f93459,712757dedb8d
 30270-17433,1,0.6,"Gate arms close after each car; lowering arm visible at 8 mph, mostly stoppable",4f1da2f93459,d399d31ac861
 30270-17433,2,0.5,Lowering gate arm visible at low speed; expert wary of closing gates may stop,4f1da2f93459,d399d31ac861
 30270-17433,3,0.65,Gate arm lowering in plain view at 8 mph; expert anticipates cycle and stops,4f1da2f93459,d399d31ac861

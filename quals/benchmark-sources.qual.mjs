@@ -187,9 +187,12 @@ Resultata: ${JSON.stringify([SOURCES[B2015], SOURCES[B2023]])}.`);
 
 // --- #69: the current release notes ---
 const notes = Object.keys(SOURCES).filter(u => /Release_Notes/.test(u));
-assert.deepEqual(notes, ["https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/Waymo_Safety_Impact_Data_Hub_Release_Notes_20261002.pdf"],
+// The edition the hub links (until 2026-12-17 the Oct 2, 2026 one, data
+// through Jun 2026; the Dec 16 edition keeps the "impossible" passage the
+// all-crashes caveat cites, on its asymmetric SGO reporting thresholds).
+assert.deepEqual(notes, ["https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/Waymo_Safety_Impact_Data_Hub_Release_Notes_20261216.pdf"],
   `Replicata: read the Waymo Data Hub release-notes link.
-Expectata: the Oct 2, 2026 edition the hub links (data through Jun 2026, with the corrected CSV3 and CSV4), not the superseded Sep 24 or Jun 24 one.
+Expectata: the Dec 16, 2026 edition the hub links (data through Sep 2026, six cities added), not a superseded one (Oct 2, Sep 24 or Jun 24, 2026).
 Resultata: ${JSON.stringify(notes)}.`);
 
 // --- audit 2026-10-04 #34: the US-average rows link the inputs they name ---

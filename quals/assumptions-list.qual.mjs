@@ -667,21 +667,19 @@ const INVENTORY = {
     eBest: rel((v, all) => { const [c, lo] = pv("knots")["2026-06"]; return Math.abs((c - lo) - (v - all.eLo)) <= 10000 ? [] : [`the June 2026 knot's central sits ${c - lo} above its low edge, E's best ${v - all.eLo} above its low`]; }),
     eLo: rel((v, all) => { const [, lo, hi] = pv("knots")["2026-06"]; return hi - lo === all.eHi - v ? [] : [`the June 2026 knot's range is ${hi - lo} wide, E's ${all.eHi - v}`]; }),
     eHi: rel((v, all) => { const [, lo, hi] = pv("knots")["2026-06"]; return hi - lo === v - all.eLo ? [] : [`the June 2026 knot's range is ${hi - lo} wide, E's ${v - all.eLo}`]; }),
+    // September 2026's knot (since 2026-12-17): the hub's total through
+    // September plus E, less the pre-series offset, as data/vmt.csv's row.
+    sepE: rel(v => { const r = row("waymo", "2026-09"), want = constOf(WAYMO, "HUB").sep + v - constOf(WAYMO, "OFFSET").central; return Math.abs(r.cume - want) <= 1000 ? [] : [`September 2026's cumulative is ${r.cume}, the hub's total plus E less the offset ${want}`]; }),
+    sepLo: rel(v => { const r = row("waymo", "2026-09"), want = constOf(WAYMO, "HUB").sep + v - constOf(WAYMO, "OFFSET").hi; return r.kmin === want ? [] : [`September 2026's kyoom_min is ${r.kmin}, the knot's ${want}`]; }),
+    sepHi: rel(v => { const r = row("waymo", "2026-09"), want = constOf(WAYMO, "HUB").sep + v - constOf(WAYMO, "OFFSET").lo; return r.kmax === want ? [] : [`September 2026's kyoom_max is ${r.kmax}, the knot's ${want}`]; }),
     decAtlanta: doc(), decE: doc(),
   },
   "waymo-e-size": {
-    rate: qual(() => constOf(WAYMO, "E_RATE").best),
-    rLo: qual(() => constOf(WAYMO, "E_RATE").lo),
-    rHi: qual(() => constOf(WAYMO, "E_RATE").hi),
-    // September's E after the San Diego split: its pool less San Diego's share.
-    sepE: rel(v => {
-      const sep = constOf(WAYMO, "Q3_METROS").find(r => r[0] === "2026-09");
-      return Math.round(sep[2] * (1 - sep[5])) === v ? [] : [`September 2026's pool ${sep[2]} less a share of ${sep[5]} is ${sep[2] * (1 - sep[5])}`];
-    }),
-    // The pool's ranges before the split, as multiples of its best, at one
-    // decimal: the lowest low and the highest high of July-September.
-    eLo: rel(v => { const lo = Math.min(...constOf(WAYMO, "Q3_METROS").map(r => r[3] / r[2])); return round(lo, 1) === v ? [] : [`the lowest of the pool's low edges is ${lo} times its best`]; }),
-    eHi: rel(v => { const hi = Math.max(...constOf(WAYMO, "Q3_METROS").map(r => r[4] / r[2])); return round(hi, 1) === v ? [] : [`the highest of the pool's high edges is ${hi} times its best`]; }),
+    lifetime: qual(() => constOf(WAYMO, "SIX_LIFETIME")),
+    reports: rel(v => { const n = Object.values(constOf(WAYMO, "REPORTS").six).reduce((a, b) => a + b, 0); return n === v ? [] : [`REPORTS holds ${n} reports of the six metros`]; }),
+    q1: rel(v => constOf(WAYMO, "REPORTS").six["2026-Q1"] === v ? [] : [`REPORTS holds ${constOf(WAYMO, "REPORTS").six["2026-Q1"]} for 2026-Q1`]),
+    h1: rel(v => { const r = constOf(WAYMO, "REPORTS").six; return r["2026-Q1"] + r["2026-Q2"] === v ? [] : [`REPORTS holds ${r["2026-Q1"] + r["2026-Q2"]} through 2026-Q2`]; }),
+    rate: rel((v, all) => round(all.reports / all.lifetime * 1e6, 2) === v ? [] : [`${all.reports} reports over ${all.lifetime} miles is ${all.reports / all.lifetime * 1e6} per million`]),
   },
   "waymo-pre-series": { c: pyv("offset", x => x[0]), lo: pyv("offset", x => x[1]), hi: pyv("offset", x => x[2]) },
   "waymo-early-figures": {
@@ -695,14 +693,12 @@ const INVENTORY = {
     alloc: pyv("alloc"),
     caFrom: rel(v => caCsv[1][0] === v ? [] : [`data/waymo-ca.csv starts at ${caCsv[1][0]}`]),
   },
-  "waymo-california-ratio": { q2: qual(() => round(constOf(WAYMO, "q2Ratio"), 4)), q1: doc(), ca: rel(v => evenBand(constOf(WAYMO, "CA_BAND"), v, "CA_BAND")) },
-  "waymo-county-extrapolation": { q2pct: doc(), q3pct: rel(v => evenBand(constOf(WAYMO, "MATURE_BAND"), v, "MATURE_BAND")) },
-  "waymo-san-diego": {
-    sdN: qual(() => constOf(WAYMO, "SAN_DIEGO").reports), sdOf: qual(() => constOf(WAYMO, "SAN_DIEGO").of),
-    rate: rel(v => v === valuesOf("waymo-e-size").rate ? [] : ["differs from waymo-e-size's rate"]),
-    rLo: rel(v => v === valuesOf("waymo-e-size").rLo ? [] : ["differs from waymo-e-size's rLo"]),
-    rHi: rel(v => v === valuesOf("waymo-e-size").rHi ? [] : ["differs from waymo-e-size's rHi"]),
+  "waymo-california-ratio": {
+    q2: qual(() => round(constOf(WAYMO, "q2Ratio"), 4)), q1: doc(), ca: rel(v => evenBand(constOf(WAYMO, "CA_BAND"), v, "CA_BAND")),
+    // The hub's four California counties' Q3 2026 miles over CPUC's filed Q3.
+    q3: rel(v => { const tot = caCsv[0].indexOf("total"); const filed = ["2026-07", "2026-08", "2026-09"].reduce((s, m) => s + +caCsv.find(r => r[0] === m)[tot], 0); const r = constOf(WAYMO, "CA_HUB_Q3") / filed; return round(r, 4) === v ? [] : [`CA_HUB_Q3 over CPUC's filed Q3 is ${r}`]; }),
   },
+  "waymo-county-extrapolation": { pct: rel(v => evenBand(constOf(WAYMO, "MEASURED_SPLIT"), v, "MEASURED_SPLIT")) },
   "waymo-weather": {
     sep: qual(() => total(constOf(WAYMO, "PAUSES")["2026-09"])), oct: qual(() => total(constOf(WAYMO, "PAUSES")["2026-10"])),
     nov: qual(() => constOf(WAYMO, "PAUSES")["2026-11"].bayArea), denver: qual(() => constOf(WAYMO, "PAUSES")["2026-12"].denver),
@@ -809,6 +805,7 @@ const INVENTORY = {
   },
   "incidents-second-cars": {},
   "incidents-latest-filing": {},
+  "incidents-narrative-copies": {},
   "incidents-stationary": {},
   "incidents-contact-areas": { agree: pyv("contactAgreement", a => round(100 * a, 6)) },
   "incidents-severity": {},
@@ -923,7 +920,6 @@ const DOC = [
   ["tesla-counter-scope", "oldTotal", 10050000],
   ["waymo-hub-anchors", "decAtlanta", 3500000], ["waymo-hub-anchors", "decE", 3700000],
   ["waymo-california-ratio", "q1", 1.04],
-  ["waymo-county-extrapolation", "q2pct", 10],
   ["zoox-flat-rate", "cap", 100], ["zoox-flat-rate", "nhtsaCars", 600],
   // The vehicles outside reports count in Waymo's January 2025 San Francisco
   // fatal crash (firefighters, by CBS San Francisco, KTVU and ABC7; Koopman's
@@ -1025,14 +1021,25 @@ const CLAIMS = {
       ...(deck["2025-06"].every(x => x >= jun.kmin && x <= jun.kmax) ? [] : [`June's band ${jun.kmin}-${jun.kmax} leaves out a reading of ${deck["2025-06"]}`]),
       ...(aug.cume > Math.max(...deck["2025-08"]) && aug.cume < 1.05 * Math.max(...deck["2025-08"]) ? [] : [`August's ${aug.cume} is not a little above every reading of ${deck["2025-08"]}`])];
   },
-  // The counter's miles enter the list's month's rates only through that
-  // month's range: each Tesla line's row of the month scales its miles to the
-  // list's (coverage = the list's miles over the row's, to four decimals).
-  // Until 2026-12-04 this was the tesla-camera-ratio entry's claim, of the
-  // camera estimate.
-  "tesla-counter": () => appJson(`vmtRows.filter(r => !isCompleteRow(r)).map(r => [r.helmer, r.month, r.vmtBest, r.coverage])`)
-    .filter(([, month, vmt, coverage]) => month !== pv("preprintList").through.slice(0, 7) || Math.abs(vmt * coverage - pv("preprintList").miles) > 0.5e-4 * vmt + 1)
-    .map(([line, month, vmt, coverage]) => `${line} ${month}: ${vmt} x ${coverage} is not the list's ${pv("preprintList").miles} miles of ${pv("preprintList").through.slice(0, 7)}`),
+  // Tesla's rates count the counter's miles in full: each line the entry
+  // covers has rows the rates count (vmtRows) from the month of the last day
+  // Tesla's page measured, and every one of them is complete. A newer list of
+  // Tesla's that puts a month on its coverage turns this red, which is when
+  // the text needs restating. Until 2026-12-18 the text said Tesla's list
+  // covered October, and this checked each list row's miles against the
+  // list's (preprints.qual.mjs checks that too); after the Dec 15, 2026
+  // release no row was on a list's coverage, so it passed whatever the text
+  // said (audit A3 of 2026-12-17). Until 2026-12-04 it was the
+  // tesla-camera-ratio entry's claim, of the camera estimate.
+  "tesla-counter": () => {
+    const from = valuesOf("tesla-counter").pageThrough.slice(0, 7);
+    const rows = appJson(`vmtRows.filter(r => r.month >= ${JSON.stringify(from)}).map(r => [r.helmer, r.month, isCompleteRow(r)])`);
+    return Object.keys(byId.get("tesla-counter").covers).flatMap(line => {
+      const own = rows.filter(([helmer]) => helmer === line);
+      return [...(own.length > 0 ? [] : [`${line} has no row the rates count from ${from}`]),
+        ...own.filter(([, , complete]) => !complete).map(([, month]) => `${line} ${month} counts on a list's coverage, not in full`)];
+    });
+  },
   // The split the text describes: the other cities' pace never falls, their
   // days and Austin's sum to the counter's miles, the split's pace at the
   // counter's date lies in the camera qual's range of the pace the counter
@@ -1354,7 +1361,7 @@ const NOT_ASSUMPTIONS = {
     N: "derived", CA: "derived", LV_DAYS: "derived", U_MAY: "derived", B: "derived", T: "derived", M25: "derived", LV: "derived",
     SHAPES: "check", M26: "derived", FIRST: "derived", AHEAD: "derived", SERIES: "check",
   },
-  [WAYMO]: { OFFSET: "check" },
+  [WAYMO]: { OFFSET: "check", Q3_MONTHS: "scope", GROUPS: "reviewed", Z: "unit" },
 };
 {
   const whereNames = {};

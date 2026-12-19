@@ -35,6 +35,14 @@ update to its filing or by NHTSA's row taking the place of a preprint's
 new ones made. A change to how slurp builds rows changes many cases at once;
 the run says how many reports it will rate again before it starts.
 
+A report filed with another report's narrative (slurp.NARRATIVE_COPIES) has no
+account of its own crash, so its case holds its coded fields and, where the
+narrative goes, NO_NARRATIVE (since 2026-12-18, the human's "ok" to rating
+such a report on its coded fields alone). That is still a rating by the same
+raters and the same instrument, not an edited value; when the report is
+re-filed with a narrative of its own and its entry goes, its case changes and
+it is rated again.
+
 A stopped run resumes: ratings are saved as they arrive, and a later run rates
 only what is missing. data/faultfrac.csv is written once every incident has
 its RATERS ratings of its current case.
@@ -105,6 +113,14 @@ Narrative:
 # says which AV of the narrative the case is about.
 SECOND_LINE = '\nThis report is about the second of two {name} AVs in the crash, the one this sentence of the narrative names: "{quote}"\n'
 NOT_STATED = "not stated"
+# What a case shows where the narrative goes for a report filed with another
+# report's narrative (slurp.NARRATIVE_COPIES): the narrative on file tells
+# another crash, and the raters are told to go with the narrative where a
+# field contradicts it, so they would rate that crash (as they did for
+# 30270-17432 until 2026-12-18). The line is part of that report's case, so
+# case_id() covers it: a change to it rates such a report again, and no
+# other.
+NO_NARRATIVE = "Not available: the narrative filed with this report describes a different crash. Rate this crash from the fields above."
 
 
 def instrument_id(criterion_text):
@@ -140,16 +156,19 @@ def mask(text):
 
 def case_text(row, second_quote):
     """The case for one NHTSA report row; <second_quote> is the narrative's
-    sentence naming the second AV when the row is that AV's, else ""."""
+    sentence naming the second AV when the row is that AV's, else "". A report
+    filed with another report's narrative (slurp.NARRATIVE_COPIES) shows
+    NO_NARRATIVE where its narrative would go."""
     stated = lambda value: value.strip() or NOT_STATED
     second = SECOND_LINE.format(name=MASK_NAME, quote=mask(second_quote)) if second_quote else ""
+    narrative = NO_NARRATIVE if row["Report ID"] in slurp.NARRATIVE_COPIES else mask(row["Narrative"].strip())
     return CASE_FORMAT.format(
         month=stated(row["Incident Date"]), time=stated(row["Incident Time (24:00)"]), road=stated(row["Roadway Type"]),
         av_movement=stated(row["SV Pre-Crash Movement"]), av_speed=stated(row["SV Precrash Speed (MPH)"]),
         av_area=stated(slurp._contact_areas(row, "SV Contact Area")),
         other=stated(row["Crash With"]), other_movement=stated(row["CP Pre-Crash Movement"]),
         other_area=stated(slurp._contact_areas(row, "CP Contact Area")),
-        second=second, narrative=mask(row["Narrative"].strip()))
+        second=second, narrative=narrative)
 
 
 def cli_args(system):

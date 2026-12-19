@@ -69,39 +69,65 @@ Expectata: central ${central}, bounds ${bounds}.
 Resultata: ${JSON.stringify(row)}.`);
 }
 
-// California covers San Diego. Remove its estimated share from the newer
-// metros while retaining their original total and the three mature metros.
+// The July 2026-on rows rest on the hub's release of Dec 16, 2026 (data
+// through September 2026, eleven areas; data/README.md, Waymo anchors), since
+// 2026-12-17. California stays on CPUC's basis: the filed miles times q2Ratio
+// within CA_BAND (the hub's four California counties came to 0.9265 of CPUC's
+// statewide miles in Q3, and CPUC's count, every driverless mile under the
+// permits, is the one the crash counts match). Maricopa, Travis and Atlanta
+// are the hub's measured Q3 increments (HUB_Q3) split by the prior monthly
+// shape (SHAPE) within MEASURED_SPLIT, as Q2's were. The six counties the
+// release added (Miami-Dade, Dallas, Harris, Bexar, Orange, Davidson) have
+// the lifetime miles SIX_LIFETIME through September, shared out by their
+// in-scope reports (REPORTS, recounted below): through March and through June
+// they give the March and June 2026 knots' E (with each share's 95% Wilson
+// interval), the rest falls in Q3; Denver, Las Vegas and Tampa, which the hub
+// does not benchmark, count at the same miles per report (their range: the
+// exact Poisson intervals of their reports and of the six's). Q3's newer
+// metros are split by the prior monthly shape too. The September knot is the
+// hub's total plus E: California's CPUC-basis miles beyond the hub's four
+// counties in Q3 (CA_HUB_Q3), within CA_BAND, and Denver, Las Vegas and
+// Tampa. Until 2026-12-17 the three mature metros were extrapolated from the
+// hub's Q2 rates within [0.75, 1.25] (MATURE_BAND) and the newer metros
+// estimated from their reports at a young-market 6.6 per million miles
+// (E_RATE, 4.5-9.5), less San Diego's share of their reports (SAN_DIEGO),
+// since San Diego is in CPUC's statewide filing; the six's measured lifetime
+// rate is 5.03.
 const q2Ratio = 30625484 / 28957564; // Q2 California hub miles / CPUC miles
-// The judged parts of the July-November 2026 rows (data/vmt.csv's rationales;
-// data/README.md, Waymo anchors and Ghost months), named since 2026-11-20 so
-// that the page's list of assumptions (crashla.js ASSUMPTIONS) is checked
-// against them (quals/assumptions-list.qual.mjs reads these consts; until
-// then it pinned copies of them): California's filed miles times q2Ratio
-// within CA_BAND, and the three mature metros extrapolated from the hub's Q2
-// monthly rates within MATURE_BAND (July-September, multipliers of the
-// estimate); E_RATE, the newer metros' reports per million miles (Austin's
-// and Atlanta's young-market rate) with the low and high rate the San Diego
-// split allows; SAN_DIEGO, San Diego's reports of the newer metros' in
-// September 2026; the weather pauses taken off (PAUSES) and the openings and
-// added service area put on (OPENINGS), by month and part; and GHOST_BAND,
-// the range of each month after September, e^-(lo[0] + lo[1] k) to
-// e^(hi[0] + hi[1] k) times the estimate for a month k months past Q2.
-// PAUSES and OPENINGS are also the rule entries of the months after
-// September: each such month of data/vmt.csv needs an entry in both (an
-// empty one where nothing is taken off or put on), or this qual stops on it
-// (below). For November the two Bay Area ride-hailing pauses use the
-// published Q2 regional rider-only miles per hour. For December LA's
-// 12 hours are assumed between two app observations. The freeway
-// restriction of Nov 11 has no separate deduction (the row explains why).
+// The judged parts of the July-December 2026 rows (data/vmt.csv's
+// rationales; data/README.md, Waymo anchors and Ghost months), named so that
+// the page's list of assumptions (crashla.js ASSUMPTIONS) is checked against
+// them (quals/assumptions-list.qual.mjs reads these consts): the weather
+// pauses taken off (PAUSES) and the openings and added service area put on
+// (OPENINGS), by month and part; and GHOST_BAND, the range of each month
+// after September, e^-(lo[0] + lo[1] k) to e^(hi[0] + hi[1] k) times the
+// estimate for a month k months past Q3 2026, the latest quarter both CPUC
+// and the hub have measured (Q2 until 2026-12-17). PAUSES and OPENINGS are
+// also the rule entries of the months after September: each such month of
+// data/vmt.csv needs an entry in both (an empty one where nothing is taken
+// off or put on), or this qual stops on it (below). For November the two Bay
+// Area ride-hailing pauses use the hub's measured Q3 SF Bay Area rider-only
+// miles per hour (thousands of miles in its CSV1 files: 99,105 thru
+// September, 82,421 thru June); for December LA's 12 hours, assumed between
+// two app observations, use LA's (82,461 and 67,098), and Denver's four snow
+// days its one of the 22 September reports in the newer metros outside San
+// Diego as its share of their September miles. The freeway restriction of
+// Nov 11 has no separate deduction (the row explains why).
 const CA_BAND = [0.97, 1.03];
-const MATURE_BAND = [0.75, 1.25];
-const E_RATE = { best: 6.6, lo: 4.5, hi: 9.5 };
-const SAN_DIEGO = { reports: 3, of: 25 };
+const MEASURED_SPLIT = [0.9, 1.1];
+const HUB = { mar: 220613000, jun: 271329379, sep: 339101659 }; // CSV4 totals (Sep: CSV1's All Locations reads 339.098M; its Miami-Dade 4.017M against CSV4's 4.020M)
+const HUB_Q3 = { maricopa: 10004302.40, travis: 5846808.48, atlanta: 3388183.87 };
+const CA_HUB_Q3 = 32047324.17; // LA + San Francisco + San Mateo + Santa Clara, CSV4 Sep less Jun
+const SHAPE = { maricopa: [3.95, 4.2, 4.2], travis: [1.85, 1.90, 1.95], atlanta: [1.26, 1.36, 1.43], newer: [2.0, 2.3, 2.85] };
+const SIX_LIFETIME = 16485662;
+const REPORTS = { six: { "2026-Q1": 14, "2026-Q2": 27, "2026-Q3": 42 }, others: { "2026-Q3": 6 } };
+const Q3_MONTHS = ["2026-07", "2026-08", "2026-09"];
+const newerSepShare = SHAPE.newer[2] / SHAPE.newer.reduce((a, b) => a + b, 0);
 const PAUSES = {
   "2026-09": { phoenix: 100000 },
   "2026-10": { phoenix: 50000, storms: 50000, rain: 70000 },
-  "2026-11": { bayArea: 1000 * Math.round((82421 - 67078) / 91 / 24 * (22 + 61)) },
-  "2026-12": { denver: 15000, losAngeles: 1000 * Math.round((67098 - 51816) / 91 / 24 * 12) },
+  "2026-11": { bayArea: 1000 * Math.round((99105 - 82421) / 92 / 24 * (22 + 61)) },
+  "2026-12": { denver: 23000, losAngeles: 1000 * Math.round((82461 - 67098) / 92 / 24 * 12) },
 };
 const OPENINGS = {
   "2026-10": { opened: 150000, area: 20000 },
@@ -111,94 +137,109 @@ const OPENINGS = {
 };
 const GHOST_BAND = { lo: [0.17, 0.028], hi: [0.15, 0.02] };
 const total = parts => Object.values(parts).reduce((a, b) => a + b, 0);
-// Counts of in-scope Waymo reports: those in San Diego over those in all the
-// newer metros, Miami Beach in Miami's (0 of 12 in July, 0 of 14 in August, 3
-// of 25 in September in the Nov-16-2026 release). A later release can change
-// them, a late report of one of these months being enough, so they are
-// recounted below from data/incidents.js at every run (since 2026-11-21).
-// For zero reports the two-sided 95% Clopper-Pearson upper endpoint solves
-// (1 - p)^n = .025. For 3 of 25 the endpoints are the .025 quantile of
-// Beta(3, 23) and the .975 quantile of Beta(4, 22), respectively.
-const retained = (share, rateRatio) => (1 - share) / (1 - share + share / rateRatio);
-// [month, the three mature metros' miles, the newer metros' best, low and
-// high (before the San Diego split), San Diego's share of the newer metros'
-// reports and its Clopper-Pearson low and high]
-const Q3_METROS = [
-  ["2026-07", 7060000, 2000000, 1200000, 3300000, 0/12, 0, 1 - 0.025 ** (1/12)],
-  ["2026-08", 7460000, 2300000, 1400000, 3800000, 0/14, 0, 1 - 0.025 ** (1/14)],
-  ["2026-09", 7580000, 2850000, 1700000, 4800000, SAN_DIEGO.reports / SAN_DIEGO.of, 0.025465396647733, 0.312190307286235],
-];
-// The recount (audit 2026-11-20, A16; until 2026-11-21 the counts were typed
-// here and data/README.md asked for a recheck that nothing made): the
-// in-scope Waymo reports of each Q3_METROS month in data/incidents.js, counted
-// and pending alike (the records slurp writes from the newest snapshots,
-// which quals/slurp-release-metadata.qual.mjs holds to them byte for byte),
-// one per report (a second AV's record, secondOf, repeats its report), by
-// place. Every place is listed below as the hub's (a county the hub
-// benchmarks, whose miles the hub's figures already hold) or a newer metro's,
-// and an unlisted one stops this qual until it is listed. Each month's counts
-// must be the ones its Q3_METROS row was written for: with no San Diego
-// report, a share of 0 and the Clopper-Pearson endpoints 0 and 1 - .025^(1/n)
-// for its n newer-metro reports; with any, SAN_DIEGO's counts and the share
-// they give (the row's endpoints are typed for those counts).
-{
-  const hub = ["Phoenix, AZ", "Tempe, AZ", "Scottsdale, AZ", "Chandler, AZ", "San Francisco, CA", "Redwood City, CA", "Palo Alto, CA",
-    "Sunnyvale, CA", "San Mateo, CA", "Mountain View, CA", "San Jose, CA", "San Bruno, CA", "Menlo Park, CA", "San Carlos, CA",
+// 95% intervals: Wilson's for a share of reports; the exact (Garwood) one for
+// a Poisson count, from its CDF by bisection.
+const Z = 1.959963984540054;
+const wilson = (x, n) => {
+  const p = x / n, d = 1 + Z * Z / n, c = (p + Z * Z / (2 * n)) / d;
+  const h = Z * Math.sqrt(p * (1 - p) / n + Z * Z / (4 * n * n)) / d;
+  return [c - h, c + h];
+};
+const poissonCdf = (k, mu) => { let t = Math.exp(-mu), sum = t; for (let j = 1; j <= k; j++) { t *= mu / j; sum += t; } return sum; };
+const garwood = k => {
+  const solve = (f, a, b) => { for (let i = 0; i < 200; i++) { const m = (a + b) / 2; if (f(m)) a = m; else b = m; } return (a + b) / 2; };
+  const lo = k === 0 ? 0 : solve(mu => 1 - poissonCdf(k - 1, mu) < 0.025, 1e-9, k);
+  return [lo, solve(mu => poissonCdf(k, mu) > 0.025, k, 10 * k + 20)];
+};
+const down1k = x => 1000 * Math.floor(x / 1000), up1k = x => 1000 * Math.ceil(x / 1000), r1k = x => 1000 * Math.round(x / 1000);
+// The recount (since 2026-11-21 for Q3's San Diego split; since 2026-12-17
+// January-September 2026 by group): the in-scope Waymo reports of each month
+// in data/incidents.js, counted and pending alike (the records slurp writes
+// from the newest snapshots, which quals/slurp-release-metadata.qual.mjs holds
+// to them byte for byte), one per report (a second AV's record, secondOf,
+// repeats its report), by place. Every place is listed below in one group:
+// the hub's eight counties of June 2026, California outside them (CPUC's
+// statewide filing holds its miles), the six counties the Dec-16 release
+// added, or Denver, Las Vegas and Tampa. An unlisted place stops this qual
+// until it is listed; a changed count of the six's or the others' by quarter
+// stops it until the knots and rows are redone.
+const GROUPS = {
+  hub: ["Phoenix, AZ", "Tempe, AZ", "Scottsdale, AZ", "Chandler, AZ", "Mesa, AZ", "Paradise Valley, AZ",
+    "San Francisco, CA", "Redwood City, CA", "Palo Alto, CA", "Sunnyvale, CA", "San Mateo, CA", "Mountain View, CA", "San Jose, CA",
+    "San Bruno, CA", "Menlo Park, CA", "San Carlos, CA", "Burlingame, CA", "Daly City, CA", "South San Francisco, CA", "Santa Clara, CA",
     "Los Angeles, CA", "West Hollywood, CA", "Beverly Hills, CA", "Culver City, CA", "Santa Monica, CA", "Marina del Rey, CA",
-    "Inglewood, CA", "Montebello, CA", "Austin, TX", "Atlanta, GA"];
-  const newer = ["Miami, FL", "Miami Beach, FL", "Dallas, TX", "Houston, TX", "San Antonio, TX", "Orlando, FL", "Nashville, TN",
-    "Denver, CO", "Las Vegas, NV", "San Diego, CA", "Tampa, FL"];
-  const sanDiego = "San Diego, CA";
-  assert.ok(newer.includes(sanDiego) && newer.every(place => !hub.includes(place)),
-    "Replicata: read this qual's lists of the hub's places and the newer metros'. Expectata: no place in both, and San Diego among the newer metros'. Resultata: not so.");
+    "Inglewood, CA", "Montebello, CA", "Lennox, CA", "Venice, CA", "Austin, TX", "Atlanta, GA"],
+  california: ["San Diego, CA"],
+  six: ["Miami, FL", "Miami Beach, FL", "North Miami, FL", "Dallas, TX", "Houston, TX", "San Antonio, TX", "Orlando, FL", "Nashville, TN"],
+  others: ["Denver, CO", "Las Vegas, NV", "Tampa, FL"],
+};
+const quarterOf = month => `${month.slice(0, 4)}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`;
+{
+  const all = Object.values(GROUPS).flat();
+  assert.equal(new Set(all).size, all.length, "Replicata: read this qual's place groups. Expectata: no place in two groups. Resultata: a place is listed twice.");
   const incidentsJs = fs.readFileSync("data/incidents.js", "utf8");
   const arrayOf = name => {
     const start = `/* ${name}_START */`, from = incidentsJs.indexOf(start), to = incidentsJs.indexOf(`/* ${name}_END */`);
     assert.ok(from >= 0 && to > from, `Replicata: find ${name} in data/incidents.js. Expectata: between its start and end markers. Resultata: not found.`);
     return JSON.parse(incidentsJs.slice(from + start.length, to));
   };
-  const monthLabel = month => `${["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][Number(month.slice(5, 7)) - 1]}-${month.slice(0, 4)}`;
-  const reports = [...arrayOf("INCIDENT_DATA"), ...arrayOf("PENDING_INCIDENT_DATA")].filter(r => r.helmer === "Waymo" && r.secondOf === undefined);
-  const recount = Q3_METROS.map(([month, , , , , share, shareLo, shareHi]) => {
-    const places = reports.filter(r => r.date === monthLabel(month)).map(r => `${r.city}, ${r.state}`);
-    return { month, share, shareLo, shareHi, unlisted: [...new Set(places.filter(place => !hub.includes(place) && !newer.includes(place)))],
-      sanDiego: places.filter(place => place === sanDiego).length, of: places.filter(place => newer.includes(place)).length };
-  });
-  const unlisted = recount.flatMap(c => c.unlisted.map(place => `${c.month} ${place}`));
+  const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP"].map((m, i) => [`${m}-2026`, `2026-${String(i + 1).padStart(2, "0")}`]);
+  const reports = [...arrayOf("INCIDENT_DATA"), ...arrayOf("PENDING_INCIDENT_DATA")]
+    .filter(r => r.helmer === "Waymo" && r.secondOf === undefined && MONTHS.some(([label]) => label === r.date));
+  const places = reports.map(r => ({ place: `${r.city}, ${r.state}`, month: MONTHS.find(([label]) => label === r.date)[1] }));
+  const unlisted = [...new Set(places.filter(p => !all.includes(p.place)).map(p => `${p.month} ${p.place}`))];
   assert.deepEqual(unlisted, [],
-    `Replicata: list the places of the in-scope Waymo reports of ${Q3_METROS.map(r => r[0]).join(", ")} in data/incidents.js.
-Expectata: each listed in this qual as one of the hub's benchmarked counties' or as a newer metro's (find the place's county: Maricopa, San Francisco, San Mateo, Santa Clara, Los Angeles, Travis, Fulton and DeKalb are the hub's, data/README.md, Waymo anchors).
+    `Replicata: list the places of the in-scope Waymo reports of January-September 2026 in data/incidents.js.
+Expectata: each in one of this qual's groups (the hub's counties: Maricopa, San Francisco, San Mateo, Santa Clara, Los Angeles, Travis, Fulton and DeKalb; California outside them; the six counties the hub added on Dec 16, 2026; Denver, Las Vegas and Tampa).
 Resultata: unlisted ${JSON.stringify(unlisted)}.`);
-  const changed = recount.filter(c => !(c.of > 0 && (c.sanDiego === 0
-    ? c.share === 0 && c.shareLo === 0 && c.shareHi === 1 - 0.025 ** (1 / c.of)
-    : c.sanDiego === SAN_DIEGO.reports && c.of === SAN_DIEGO.of && c.share === SAN_DIEGO.reports / SAN_DIEGO.of)));
-  assert.deepEqual(changed.map(c => `${c.month}: ${c.sanDiego} of ${c.of}`), [],
-    `Replicata: recount San Diego's in-scope Waymo reports and all the newer metros' (${newer.join("; ")}) in data/incidents.js for ${Q3_METROS.map(r => r[0]).join(", ")}, and compare with the counts this qual's Q3_METROS rows and SAN_DIEGO were written for.
-Expectata: the same counts (recounted now: ${recount.map(c => `${c.month} ${c.sanDiego} of ${c.of}`).join(", ")}). A changed count moves that month's Waymo row and, for September, the months that carry its rate: redo SAN_DIEGO or the row's share and its Clopper-Pearson endpoints (for k of n with k > 0, the .025 quantile of Beta(k, n - k + 1) and the .975 quantile of Beta(k + 1, n - k)), then the rows of data/vmt.csv this qual recomputes, their rationales and data/README.md's Waymo anchors (Each NHTSA release, step 4).
-Resultata: changed ${JSON.stringify(changed.map(c => ({ month: c.month, sanDiego: c.sanDiego, of: c.of, rowShare: c.share, rowEndpoints: [c.shareLo, c.shareHi], SAN_DIEGO })))}.`);
+  const counted = {};
+  for (const group of ["six", "others"]) {
+    counted[group] = {};
+    for (const p of places.filter(p => GROUPS[group].includes(p.place))) counted[group][quarterOf(p.month)] = (counted[group][quarterOf(p.month)] ?? 0) + 1;
+  }
+  assert.deepEqual(counted, REPORTS,
+    `Replicata: recount the in-scope Waymo reports of the six counties the hub added on Dec 16, 2026 and of Denver, Las Vegas and Tampa, by quarter of 2026, in data/incidents.js.
+Expectata: the counts this qual's REPORTS holds, ${JSON.stringify(REPORTS)}, on which the March, June and September 2026 knots and the July-September rows rest. A changed count (a late report is enough) moves them: redo REPORTS, data/waymo_vmt.py's March and June knots, the rows of data/vmt.csv from October 2025 on, their rationales, quals/waymo-vmt-provenance.qual.mjs's knots and data/README.md's Waymo anchors (Each NHTSA release, step 4).
+Resultata: ${JSON.stringify(counted)}.`);
 }
+const sixAll = Object.values(REPORTS.six).reduce((a, b) => a + b, 0);
+const perReport = SIX_LIFETIME / sixAll;
+const share = x => ({ best: r1k(SIX_LIFETIME * x / sixAll), lo: down1k(SIX_LIFETIME * wilson(x, sixAll)[0]), hi: up1k(SIX_LIFETIME * wilson(x, sixAll)[1]) });
+const eMar = share(REPORTS.six["2026-Q1"]);
+const eJun = share(REPORTS.six["2026-Q1"] + REPORTS.six["2026-Q2"]);
+const sixQ3 = SIX_LIFETIME - eJun.best;
+const q3Wilson = wilson(REPORTS.six["2026-Q3"], sixAll).map(w => SIX_LIFETIME * w);
+const g83 = garwood(sixAll), gOthers = garwood(REPORTS.others["2026-Q3"]);
+const othersQ3 = Math.round(REPORTS.others["2026-Q3"] * perReport);
+const othersLo = gOthers[0] * SIX_LIFETIME / g83[1], othersHi = gOthers[1] * SIX_LIFETIME / g83[0];
+const newer = { best: sixQ3 + othersQ3, lo: q3Wilson[0] + othersLo, hi: q3Wilson[1] + othersHi };
+const sum = xs => xs.reduce((a, b) => a + b, 0);
 const q3 = new Map();
-for (const [month, mature, newerBest, newerLo, newerHi, share, shareLo, shareHi] of Q3_METROS) {
+Q3_MONTHS.forEach((month, i) => {
   const filed = Number(caMonths.find(r => r[0] === month)[totalCol]);
   const ca = filed * q2Ratio;
-  q3.set(month, [
-    ca + mature + newerBest * (1 - share),
-    ca * CA_BAND[0] + mature * MATURE_BAND[0] + newerLo * retained(shareHi, E_RATE.lo / E_RATE.best),
-    ca * CA_BAND[1] + mature * MATURE_BAND[1] + newerHi * retained(shareLo, E_RATE.hi / E_RATE.best),
-  ]);
+  const mature = sum(Object.entries(HUB_Q3).map(([k, q]) => q * SHAPE[k][i] / sum(SHAPE[k])));
+  const s = SHAPE.newer[i] / sum(SHAPE.newer);
+  q3.set(month, [ca + mature + newer.best * s, ca * CA_BAND[0] + mature * MEASURED_SPLIT[0] + newer.lo * s * MEASURED_SPLIT[0],
+    ca * CA_BAND[1] + mature * MEASURED_SPLIT[1] + newer.hi * s * MEASURED_SPLIT[1]]);
+});
+const caQ3 = sum(Q3_MONTHS.map(month => Number(caMonths.find(r => r[0] === month)[totalCol]) * q2Ratio));
+const eSep = { best: Math.round(caQ3 - CA_HUB_Q3 + othersQ3), lo: down1k(caQ3 * CA_BAND[0] - CA_HUB_Q3 + othersLo), hi: up1k(caQ3 * CA_BAND[1] - CA_HUB_Q3 + othersHi) };
+{
+  const denver = 1000 * Math.round(newer.best * newerSepShare / 22 * 4 / 30 / 1000);
+  assert.equal(PAUSES["2026-12"].denver, denver,
+    `Replicata: price Denver's four snow days of December 2026 at its one of the 22 September reports in the newer metros outside San Diego, as its share of their September miles (${Math.round(newer.best * newerSepShare)}), to the thousand.
+Expectata: PAUSES' December denver, ${PAUSES["2026-12"].denver}.
+Resultata: ${denver}.`);
 }
 const wantedMonthly = Array.from(q3, ([month, miles]) => [month, ...miles.map(Math.round)]);
 const septemberBeforePhoenixPause = q3.get("2026-09")[0] + total(PAUSES["2026-09"]);
-// The months after September, each as data/vmt.csv has a waymo row for it
-// (since 2026-11-21; until then October and November were listed here, so a
-// row added for a later month, December's at the next release, was checked
-// by nothing but the cumulative chain below: audit 2026-11-20, A15):
+// The months after September, each as data/vmt.csv has a waymo row for it:
 // September's estimate before its weather deduction at its per-day rate for
 // the month's days, plus the month's openings and added area (OPENINGS) less
 // its pauses (PAUSES), in the range GHOST_BAND gives a month k months past
-// the end of the latest quarter both CPUC and the hub have measured, Q2 2026
-// (data/README.md, Ghost months). A month with no entry in both tables has no
-// rule, and stops this qual.
+// Q3 2026 (data/README.md, Ghost months). A month with no entry in both
+// tables has no rule, and stops this qual.
 const monthNumber = month => 12 * Number(month.slice(0, 4)) + Number(month.slice(5, 7));
 const daysIn = month => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 const carried = master.map(r => r.month).filter(month => month > "2026-09");
@@ -213,7 +254,7 @@ assert.deepEqual(unruled, [],
 Expectata: an entry in both for each month (the openings and added area put on and the pauses taken off, in miles by part; an empty entry where there are none): a month after September follows the rule this qual recomputes, September's per-day rates plus those adjustments (data/README.md, Ghost months).
 Resultata: no entry in one or both for ${JSON.stringify(unruled)} (the rows: ${JSON.stringify(master.filter(r => unruled.includes(r.month)).map(r => [r.month, r.vmt, r.vmt_min, r.vmt_max]))}).`);
 for (const month of carried) {
-  const k = monthNumber(month) - monthNumber("2026-06");
+  const k = monthNumber(month) - monthNumber("2026-09");
   const best = septemberBeforePhoenixPause * daysIn(month) / 30 + total(OPENINGS[month]) - total(PAUSES[month]);
   const band = [best, best * Math.exp(-(GHOST_BAND.lo[0] + GHOST_BAND.lo[1] * k)), best * Math.exp(GHOST_BAND.hi[0] + GHOST_BAND.hi[1] * k)];
   wantedMonthly.push([month, ...band.map(miles => 1000 * Math.round(miles / 1000))]);
@@ -223,18 +264,33 @@ const actualMonthly = wantedMonthly.map(([month]) => {
   return [month, row.vmt, row.vmt_min, row.vmt_max];
 });
 assert.deepEqual(actualMonthly, wantedMonthly,
-  `Replicata: combine filed Q3 California miles with the other metros and carry September's daily rate into each later month of data/vmt.csv (${carried.join(", ")}), with that month's OPENINGS and PAUSES.
-Expectata: monthly US miles and bounds ${JSON.stringify(wantedMonthly)} allowing for the San Diego split in Q3 and the forecast horizon thereafter.
+  `Replicata: combine filed Q3 California miles with the hub's measured Q3 counties and the newer metros' share of their reports, and carry September's daily rate into each later month of data/vmt.csv (${carried.join(", ")}), with that month's OPENINGS and PAUSES.
+Expectata: monthly US miles and bounds ${JSON.stringify(wantedMonthly)}.
 Resultata: ${JSON.stringify(actualMonthly)}.`);
 
+// The knots of 2026: March's (from data/waymo_vmt.py, whose model the master
+// matches above) is the hub's total plus E, the six's share of their
+// lifetime miles through March, less the offset; June's and September's are
+// the chain's knots below.
+{
+  const mar = master.find(r => r.month === "2026-03");
+  const want = [HUB.mar + eMar.best - OFFSET.central, HUB.mar + eMar.lo - OFFSET.hi, HUB.mar + eMar.hi - OFFSET.lo];
+  assert.deepEqual([mar.helmer_cumulative_vmt, mar.kyoom_min, mar.kyoom_max], want,
+    `Replicata: derive March 2026's cumulative and band from the hub's 220,613,000 plus the six counties' share of their lifetime miles through March (${REPORTS.six["2026-Q1"]} of ${sixAll} reports), less the offset.
+Expectata: ${JSON.stringify(want)} (data/waymo_vmt.py's 2026-03 knot).
+Resultata: ${JSON.stringify([mar.helmer_cumulative_vmt, mar.kyoom_min, mar.kyoom_max])}.`);
+}
 // The authored rows after the model (April 2026 on) chain their cumulative
-// bands from the model's March 2026 knot with their own monthly bands:
-// April and May forward from March and back from the June 2026 knot (hub +
-// E, less the offset's range), June the knot, later months forward from it.
+// bands from the model's March 2026 knot with their own monthly bands, each
+// knot (June and September 2026: the hub's total plus E, less the offset's
+// range) bounding its month, then back from each knot to the months before it.
 {
   const after = master.filter(r => r.month > "2026-03");
   const mar = master.find(r => r.month === "2026-03");
-  const knots = {"2026-06": [271329379 + 4000000 - OFFSET.hi, 271329379 + 10200000 - OFFSET.lo]};
+  const knots = {
+    "2026-06": [HUB.jun + eJun.lo - OFFSET.hi, HUB.jun + eJun.hi - OFFSET.lo],
+    "2026-09": [HUB.sep + eSep.lo - OFFSET.hi, HUB.sep + eSep.hi - OFFSET.lo],
+  };
   const chain = [];
   let prev = {kmin: mar.kyoom_min, kmax: mar.kyoom_max};
   for (const r of after) {
@@ -249,8 +305,17 @@ Resultata: ${JSON.stringify(actualMonthly)}.`);
   const off = after.flatMap((r, i) => r.kyoom_min === chain[i].kmin && r.kyoom_max === chain[i].kmax ? []
     : [`${r.month}: [${r.kyoom_min}, ${r.kyoom_max}], chain [${chain[i].kmin}, ${chain[i].kmax}]`]);
   assert.deepEqual(off, [],
-    `Replicata: chain Waymo's April 2026-on cumulative bands from the model's March 2026 knot and the June 2026 knot.
+    `Replicata: chain Waymo's April 2026-on cumulative bands from the model's March 2026 knot and the June and September 2026 knots.
 Expectata: each row's band is the chain's.
 Resultata: ${off.join("; ")}.`);
+  const centrals = ["2026-06", "2026-09"].map(month => {
+    const e = month === "2026-06" ? eJun : eSep, hub = month === "2026-06" ? HUB.jun : HUB.sep;
+    const row = master.find(r => r.month === month);
+    return { month, cume: row.helmer_cumulative_vmt, target: hub + e.best - OFFSET.central };
+  }).filter(c => Math.abs(c.cume - c.target) > 0.001 * c.target);
+  assert.deepEqual(centrals, [],
+    `Replicata: compare the June and September 2026 cumulatives with the hub's total plus E less the offset's central.
+Expectata: each within 0.1% (E June ${eJun.best}, September ${eSep.best}).
+Resultata: ${JSON.stringify(centrals)}.`);
 }
-console.log("qual pass: Waymo's rows from July 2021 reproduce the measured-California/residual model and source-precision knots");
+console.log("qual pass: Waymo's rows from July 2021 reproduce the measured-California/residual model and source-precision knots, and from April 2026 the hub's thru-Sep-2026 release with California on CPUC's basis");

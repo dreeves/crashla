@@ -220,7 +220,12 @@ synth_cells = dict(next(c for c in listed_cells if c['report_id'] == source), re
 synth_ids = slurp.TESLA_NO_MONITOR_REPORTS | {'13781-99999'}
 # (Until 2026-11-20 DERIVED_SERIES_REPORTS, which held a copy of the line's
 # members, was patched too; it reads TESLA_NO_MONITOR_REPORTS when called now.)
-with_synth = dict(read_list_cells=lambda p: listed_cells + [synth_cells], TESLA_NO_MONITOR_REPORTS=synth_ids)
+# The synthetic row carries its source's narrative word for word under a
+# Report ID and a crash of its own, which is a narrative copy
+# (slurp.NARRATIVE_COPIES, since 2026-12-18; quals/narrative-copies.qual.mjs):
+# the runs list it as one, so its record is as before with narrativeOf added.
+with_synth = dict(read_list_cells=lambda p: listed_cells + [synth_cells], TESLA_NO_MONITOR_REPORTS=synth_ids,
+                  NARRATIVE_COPIES=dict(slurp.NARRATIVE_COPIES, **{'13781-99999': source}))
 before_month = slurp.month_shift(day(synth_cells['incident_date_local']).strftime('%Y-%m'), -1) + '-15'
 out['stops']['afterNhtsa'] = stop(lambda: slurp.preprint_rows(ROWS), NHTSA_DATA_THROUGH_DATE=before_month, **with_synth)
 
@@ -264,7 +269,7 @@ records = {r['reportId']: r for r in (run['incidents'] or [])}
 out['synthRecord'] = records.get('13781-99999'); out['sourceRecord'] = records.get(source)
 out['flagged'] = sorted(rid for rid, r in records.items() if 'preprint' in r)
 out['flagValues'] = sorted({json.dumps(r['preprint']) for r in records.values() if 'preprint' in r})
-official = clone(source_nhtsa, '13781-99999')
+official = clone(source_nhtsa, '13781-99999', Narrative=source_nhtsa['Narrative'])
 unreviewed = run_main(extra=[official], fault_text=fault_text, **as_preprint)
 out['publishedUnreviewed'] = {'stop': unreviewed['stop'][:400], 'changed': unreviewed['changed']}
 filed = source_nhtsa['Were All Passengers Belted?'].strip()

@@ -161,6 +161,10 @@ early_monthly['Report ID'] = 'synthetic-early-monthly'
 early_monthly['Same Incident ID'] = 'synthetic-early-monthly'
 early_monthly['Report Type'] = 'Monthly'
 early_monthly['Report Submission Date'] = last_label
+# A narrative of its own, as a report of another crash has (since 2026-12-18
+# slurp stops on a narrative that reports of two crashes carry:
+# NARRATIVE_COPIES, quals/narrative-copies.qual.mjs)
+early_monthly['Narrative'] = template['Narrative'] + ' (Synthetic report synthetic-early-monthly.)'
 # rated, as every in-scope incident must be (a copy of the template's row)
 template_fault = next(line for line in fault_original.split('\n') if line.startswith(template['Report ID'] + ','))
 regenerate(rows + [early_monthly], [template_fault.replace(template['Report ID'], 'synthetic-early-monthly', 1)])  # must not raise
@@ -168,6 +172,7 @@ late_monthly = dict(early_monthly)
 late_monthly['Report ID'] = 'synthetic-late-monthly'
 late_monthly['Same Incident ID'] = 'synthetic-late-monthly'
 late_monthly['Report Submission Date'] = next_label
+late_monthly['Narrative'] = template['Narrative'] + ' (Synthetic report synthetic-late-monthly.)'
 try:
     regenerate(rows + [late_monthly])
 except AssertionError as exc:
