@@ -1,5 +1,5 @@
 // An uncaught error shows itself (2026-10-30 audit, critic-1): the page's
-// asserts fail loudly by throwing (rules 9 and 12), but until 2026-10-31 a
+// asserts fail loudly by throwing (anti-robustness), but until 2026-10-31 a
 // throw at init or in a redraw left a silently half-drawn page. When a deploy
 // paired the current crashla.js with the previous release's data/vmt.js (one
 // file from a cache, one fresh), init threw "GHOST_VMT_CSV_TEXT is not
@@ -8,7 +8,7 @@
 // one handler, for window "error" and "unhandledrejection" events, shows the
 // page's banner (#url-banner) with the error's message after a lead-in
 // (PAGE_ERROR_LEAD, the app's; its words start in Latin with a to-do recap,
-// rule 7, and are not pinned here). Checked in Chromium, Firefox and WebKit:
+// the Latin-microcopy rule, and are not pinned here). Checked in Chromium, Firefox and WebKit:
 //  - a data/vmt.js without GHOST_VMT_CSV_TEXT (the skew above): the banner
 //    shows the lead-in and the message, which names the missing variable,
 //    and its button dismisses it;

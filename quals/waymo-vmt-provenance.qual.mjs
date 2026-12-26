@@ -207,6 +207,23 @@ assert.ok(midJul >= midJulTarget * 0.97 && midJul <= midJulTarget * 1.03,
 Expectata: within 3% of the 100M-crossing milestone (${midJulTarget} series).
 Resultata: ${Math.round(midJul)}.`);
 
+// Waymo's year-end post of Dec 22, 2026
+// (https://waymo.com/blog/2026/12/2026-year-in-review/): "lifetime mileage to
+// over 420 million fully autonomous miles, with more than half of those miles
+// driven this year". Both are floors on the lifetime at the end of Dec 21,
+// read from the rows with December's miles spread evenly over its days (the
+// model qual's rising line puts a little less of them before Dec 22, so the
+// first floor is met to 0.1%).
+{
+  const nov = byMonth["2026-11"], dec = byMonth["2026-12"], eve = byMonth["2025-12"];
+  const series = nov.cume + 21 / 31 * (dec.cume - nov.cume);
+  const lifetime = series + OFFSET.central, thisYear = series - eve.cume;
+  assert.ok(lifetime >= 420000000 * 0.999 && thisYear > lifetime / 2,
+    `Replicata: read waymo's lifetime miles at the end of Dec 21, 2026 (the end-November cumulative plus 21/31 of December's miles and the pre-series offset) and the part of them driven in 2026.
+Expectata: at least 420,000,000 (to 0.1%), more than half of them in 2026: Waymo's post of Dec 22, 2026.
+Resultata: ${Math.round(lifetime)}, ${Math.round(thisYear)} in 2026.`);
+}
+
 // The newest knot is the hub file the rows rest on, and data/slurp.py's hub
 // watch (hub_watch_step; quals/hub-watch.qual.mjs) stops a run by hand when
 // Waymo's hub links files of any other month: the month it holds the hub to,

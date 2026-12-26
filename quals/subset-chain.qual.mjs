@@ -120,9 +120,11 @@ Resultata: lo=${b.lo}, hi=${b.hi}, ratio=${(b.hi / b.lo).toFixed(2)}.`);
 
 // At-fault band universe-matching: the lo anchor uses the any-property-damage
 // universe where the at-fault share → ~1, so it collapses to the all-crash lo.
-// The hi anchor stays in the police-reported universe with a 50% share, so it
-// must exceed the all-crash hi. Guards against regressing to a single share
-// applied across mismatched universes (the pre-2026-06-12 derivation).
+// The hi anchor is how often insurers paid for damage a driver did to others'
+// property (since 2026-12-24; until then half the police-reported rate). Those
+// claims are fewer than the crashes reported to police, whoever was at fault,
+// so it must exceed the all-crash hi. Guards against regressing to a single
+// share applied across mismatched universes (the pre-2026-06-12 derivation).
 for (const [cohort, mpi] of Object.entries(mpiByCohort)) {
   assert.equal(
     mpi.atfault.lo,
@@ -133,7 +135,7 @@ Resultata: atfault.lo=${mpi.atfault.lo}, all.lo=${mpi.all.lo}.`);
   assert.ok(
     mpi.atfault.hi > mpi.all.hi,
     `Replicata: compare ${cohort} at-fault band hi to the all-crash band hi.
-Expectata: strictly greater (50% at-fault share in the police-reported universe).
+Expectata: strictly greater (at-fault claims are fewer than the crashes reported to police, whoever was at fault).
 Resultata: atfault.hi=${mpi.atfault.hi}, all.hi=${mpi.all.hi}.`);
 }
 

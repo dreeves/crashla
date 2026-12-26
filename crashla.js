@@ -612,7 +612,25 @@ let sectionCollapsed = Object.fromEntries(SECTION_IDS.map(id => [id, false]));
 //   vehicles (urban non-interstate passenger vehicles), 12.9% (all vehicles,
 //   all roads). human-benchmark-provenance.qual holds the recipe.
 //   Blincoe et al. 2023 (813403): 31.9% of injury-crash vehicles and 59.7% of
-//   PDO vehicles unreported (Table 2-9); its crashes exclude parking lots.
+//   PDO vehicles unreported (Table 2-9). Its footnote 1 says its crashes leave
+//   parking lots out, but the 59.7% is the 2015 edition's (812013, pp.
+//   140-142), worked out from a total of insurance claims, which pay for a
+//   crash wherever it happens, and neither edition describes a step that takes
+//   parking lots out; so a rate raised by it holds them (until 2026-12-24 this
+//   comment took the footnote at its word). "Unreported" there is without a
+//   police report: of the 12.8M such vehicles of 2010, 5.1M were in crashes
+//   their drivers said they had told police of.
+//   NHTSA's telephone survey of crashes from December 2008 to May 2010,
+//   reported to police or not (M. Davis & Co. 2015, 812183): 17.6% of
+//   damage-only crashes [15.1%, 20.1%] and 3.8% of crashes that hurt the
+//   respondent as a driver or passenger [1.7%, 6.0%] (people hurt on foot were
+//   not asked where) in a parking lot; among those reported to police, 12.0%
+//   and 2.7% in a lot and 84.5% and 94.0% on a road (Tables 3.6.3a, b, d, e).
+//   Property damage liability claims, one a collision, wherever it was: Swiss
+//   Re's human benchmark for cars garaged where Waymo drives, 2.955 per M mi in
+//   2024 (December 2026; Waymo's 45 claims in 220.709M mi are 93.10% below it,
+//   Table 9; 3.235 over 2017-2024); nationally 2.50 per 100 insured car-years
+//   in 2024 (Triple-I, from ISO) at 10,787 miles a car (FHWA, VM-1), 2.318.
 //   FARS 2024: national 1.19 fatalities/100M VMT (2023: 1.26).
 //   IIHS urban/rural: urban all-road deaths 1.17 (2022), 1.07 (2023), 1.01 (2024)
 //   per 100M VMT; 2021 urban peak 1.20.
@@ -628,10 +646,12 @@ let sectionCollapsed = Object.fromEntries(SECTION_IDS.map(id => [id, false]));
 // "green text = AI-generated"), and a card's [?] tooltip, plain text, opens
 // it with AI_TEXT_PREFIX (2026-11-03); a src without it renders plain, as every
 // srcNote does (both srcNotes are the human's translations; plain since
-// 2026-11-03, open question 33). Six carry it
-// (quals/ai-derivation-text.qual.mjs): the Uber/Lyft fatality band's, which
-// an agent rewrote on 2026-11-21 for that band's new counting basis (audit
-// A12 of 2026-11-20); the four of decision 23(b) of the
+// 2026-11-03, open question 33). Ten carry it
+// (quals/ai-derivation-text.qual.mjs): the nonstationary non-parking-lot and
+// at-fault bands' of AV cities and the US average, which an agent wrote on
+// 2026-12-24, when the human ranges took in crashes in parking lots; the
+// Uber/Lyft fatality band's, which an agent rewrote on 2026-11-21 for that
+// band's new counting basis (audit A12 of 2026-11-20); the four of decision 23(b) of the
 // 2026-11-01 open questions (2026-11-02), namely the AV-cities fatality
 // band's, which the human committed labelled "Claude:" (2026-08-31, in place
 // of an agent's Latin of 2026-08-28; the label dropped from its text on
@@ -710,6 +730,12 @@ const BENCHMARK_SOURCES = {
   "https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812013": "Blincoe et al. 2015 (underreporting)",
   "https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813403": "Blincoe et al. 2023",
   "https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812506": "NHTSA critical reason (94%)",
+  // The next four (2026-12-24, parking lots on the human side) carry an
+  // agent's labels, names and years only.
+  "https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812183": "NHTSA telephone survey (812 183)",
+  "https://www.swissre.com/dam/jcr:4383f392-74c4-4aea-930e-2b452fb5ccfd/Waymo%20Driver_Brochure.pdf": "Swiss Re 2026",
+  "https://www.iii.org/table-chart/private-passenger-auto-insurance-losses-2015-2024-1": "Triple-I 2024",
+  "https://www.fhwa.dot.gov/policyinformation/statistics/2024/vm1.cfm": "FHWA VM-1 2024",
   // (at /topics/ until 2026-11-02, which now answers with a permanent
   // redirect here; 2026-10-30 audit, LNK-4)
   "https://www.iihs.org/research-areas/fatality-statistics/detail/urban-rural-comparison": "IIHS urban/rural comparison",
@@ -775,17 +801,31 @@ const METRIC_DEFS = [
 
     defaultEnabled: false, primary: true,
     countFn: rec => rec.incidents.total,
+    // Both edges hold crashes in parking lots, as the AV count does (the
+    // human, 2026-12-24: "could we estimate human parking lot crashes ...?").
+    // The low edges had them all along (the unreported shares rest on
+    // insurance claims and NHTSA's telephone survey, which take in a crash
+    // anywhere; the sources above). The high edges, police-reported rates on
+    // roads, did not, so they add the parking-lot crashes reported to
+    // police, at the telephone survey's ratio of lots to roads among reported
+    // crashes (12.0/84.5 = 0.142 for damage-only, 2.7/94.0 = 0.029 for injury
+    // crashes): 4.68 -> 5.13 per M mi in AV cities (hi 214,000 until then) and
+    // 3.33 -> 3.70 nationally (300,000). human-benchmark-provenance.qual
+    // derives every edge of this metric, the two nonstationary ones and
+    // at-fault.
     humanMPI: {
-      HumansAV: {lo: 103000, hi: 214000,
-        // Kusano Blincoe-adj (9.67 IPMM) to police-reported (4.68 IPMM)
-        // DONE (open question 33): mixed authorship. The text before "caveat:" dates from 4af9946 (2026-02-26), its author not recorded; the caveat is your translation (d7c0e20). Renders plain.
-        src: 'lo: 1M/9.67 Blincoe-adj IPMM; hi: 1M/4.68 police-reported IPMM; caveat: since June 16, 2025 (Third Amended SGO) minor crashes where another vehicle struck the AV (under $1,000 damage, no severity trigger) are exempt from AV reporting; this deflates AV all-incident counts vs any human benchmark; Waymo now calls this comparison impossible.',
+      HumansAV: {lo: 103000, hi: 195000,
+        // Kusano Blincoe-adj (9.67 IPMM) to police-reported with parking lots
+        // (2.76 x 1.142 + 1.92 x 1.029 = 5.13 IPMM)
+        // DONE (open question 33): mixed authorship. The text before "caveat:" dates from 4af9946 (2026-02-26), its author not recorded; the caveat is your translation (d7c0e20). Renders plain. (2026-12-24: an agent made hi's 4.68 5.13 and added the Latin.)
+        src: 'lo: 1M/9.67 Blincoe-adj IPMM; hi: 1M/5.13 police-reported IPMM; parking lots included in both; caveat: since June 16, 2025 (Third Amended SGO) minor crashes where another vehicle struck the AV (under $1,000 damage, no severity trigger) are exempt from AV reporting; this deflates AV all-incident counts vs any human benchmark; Waymo now calls this comparison impossible.',
         // Kusano's 9.67 is Blincoe et al. 2023-adjusted (its p. 5); the release
         // notes are the current (Dec 16, 2026) edition, the one the hub links,
         // which keeps the cited "impossible" passage (audit #42, #69).
         srcLinks: [
           'https://arxiv.org/abs/2312.12675',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813403',
+          'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812183',
           'https://www.nhtsa.gov/sites/nhtsa.gov/files/2025-04/third-amended-SGO-2021-01_2025.pdf',
           'https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/Waymo_Safety_Impact_Data_Hub_Release_Notes_20261216.pdf',
         ]},
@@ -794,15 +834,19 @@ const METRIC_DEFS = [
       // from the 2022/2023 inputs at this precision). Blincoe underreporting
       // (~60% of property-damage-only and 24% (Blincoe 2015, 812013) to 32%
       // (Blincoe 2023, 813403) of injury crashes unreported) roughly doubles
-      // that -> ~7.1 per M mi.
-      HumansUS: {lo: 140000, hi: 300000,
-        // DONE (open question 33): mixed authorship, missed by the 2026-11-03 to-do pass. The text before "caveat:" is agent English (f4c89ef, 2026-06-11), its "~7.1" and "~3.3" made "~7" and "~3" in a3c39bb (2026-10-05), resolving the 2026-10-04 audit's to-do #41; the caveat is your translation (d7c0e20). Renders plain.
-        src: 'lo: ~7 IPMM Blincoe-adjusted crashed-vehicle rate; hi: ~3 IPMM police-reported (CRSS national, all road types); caveat: same as for humans in AV cities above',
+      // that -> ~7.3 per M mi (recomputed from CRSS2024CSV.zip on 2026-12-24:
+      // 3.329 per M mi, 0.906 of it in injury crashes; 7.27 at 59.7% and the
+      // middle 28%). hi adds the parking lots: 3.70 per M mi. Edges to two
+      // significant figures.
+      HumansUS: {lo: 140000, hi: 270000,
+        // DONE (open question 33): mixed authorship, missed by the 2026-11-03 to-do pass. The text before "caveat:" is agent English (f4c89ef, 2026-06-11), its "~7.1" and "~3.3" made "~7" and "~3" in a3c39bb (2026-10-05), resolving the 2026-10-04 audit's to-do #41; the caveat is your translation (d7c0e20). Renders plain. (2026-12-24: an agent made hi's ~3 ~3.7 and added the Latin.)
+        src: 'lo: ~7 IPMM Blincoe-adjusted crashed-vehicle rate; hi: ~3.7 IPMM police-reported (CRSS national, all road types); parking lots included in both; caveat: same as for humans in AV cities above',
         srcLinks: [
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813791',
           'https://www.nhtsa.gov/file-downloads?p=nhtsa/downloads/CRSS/2024/',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812013',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813403',
+          'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812183',
           'https://www.nhtsa.gov/sites/nhtsa.gov/files/2025-04/third-amended-SGO-2021-01_2025.pdf',
           'https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/Waymo_Safety_Impact_Data_Hub_Release_Notes_20261216.pdf',
         ]},
@@ -830,10 +874,13 @@ const METRIC_DEFS = [
     // drops (106k-225k and 144k-316k; audit #2). P_CRASH1 is the movement
     // before the critical event, so a vehicle coded "Decelerating" (5% of
     // vehicles) or "Starting in Road" (0.9%) may also have been at 0 mph at
-    // impact: the share is a floor, a pro-AV residual if anything. Edges to 3
-    // significant figures; human-benchmark-provenance.qual re-derives them.
+    // impact: the share is a floor, a pro-AV residual if anything. The same
+    // share is taken for the crashes in parking lots the all-incidents band
+    // holds, which CRSS does not cover. Edges to 3 significant figures;
+    // human-benchmark-provenance.qual re-derives them (hi 251,000 and 345,000
+    // until 2026-12-24, before the all-incidents hi took in parking lots).
     humanMPI: {
-      HumansAV: {lo: 121000, hi: 251000,
+      HumansAV: {lo: 121000, hi: 228000,
         // All-crash range (AV cities)
         // divided by (1 - 14.6%), the CRSS 2024 share of crashed in-transport
         // vehicles that were stopped in the roadway at impact (pre-crash
@@ -845,9 +892,10 @@ const METRIC_DEFS = [
         srcLinks: [
           'https://arxiv.org/abs/2312.12675',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813403',
+          'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812183',
           'https://www.nhtsa.gov/file-downloads?p=nhtsa/downloads/CRSS/2024/',
         ]},
-      HumansUS: {lo: 161000, hi: 345000,
+      HumansUS: {lo: 161000, hi: 310000,
         // US-average all-crash range
         // divided by (1 - 12.9%), the CRSS 2024 share of crashed in-transport
         // vehicles stopped in the roadway at impact (all vehicles, all roads).
@@ -857,6 +905,7 @@ const METRIC_DEFS = [
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813791',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812013',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813403',
+          'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812183',
           'https://www.nhtsa.gov/file-downloads?p=nhtsa/downloads/CRSS/2024/',
         ]},
     },
@@ -872,43 +921,38 @@ const METRIC_DEFS = [
     // the reviewed table (ROADWAY_CLASS: "Parking Lot" and, since
     // 2026-11-21, "Parking Garage" are parking facilities, and "Unknown"
     // counts as a road, the cautious reading; monthSeriesData).
-    // Same bands as nonstationary: both human benchmarks already exclude
-    // parking-lot crashes. CRSS samples trafficway crashes only; Kusano et
-    // al.'s AV-city benchmark is state police crash data restricted to
-    // surface streets (not CRSS, as the src said until 2026-10-03; audit #2),
-    // whose Blincoe et al. 2023 underreporting adjustment "does not include
-    // off-road or parking lot crashes" (813403 p. 1, note 1). So the human
-    // band is a non-parking-lot band for both metrics; the nonstationary
-    // metric's AV count keeps its parking-lot incidents, an anti-AV residual
-    // there, which this metric removes. (Until 2026-10-03 these edges were
-    // the nonstationary ones nudged up ~1.3% for a "similar ratio".)
+    // The human side: the nonstationary band with the crashes in parking lots
+    // left out, as this metric leaves the AV's out. lo: the all-incidents
+    // rate raised for unreported crashes, less the telephone survey's share in
+    // parking lots (17.6% of its damage-only part, 3.8% of its injury part:
+    // 9.67 -> 8.36 per M mi in AV cities, 7.27 -> 6.16 nationally), then the
+    // nonstationary division by one minus the share stopped in the roadway.
+    // hi: that division of the police-reported rate on roads, which never held
+    // them (Kusano et al.'s AV-city benchmark is state police crash data
+    // restricted to surface streets, California's leaving out private
+    // property; CRSS samples trafficway crashes only). Until 2026-12-24 both
+    // edges were the nonstationary band's, on the reading that both human
+    // benchmarks leave parking lots out, which the low edge's do not (the
+    // sources above); until 2026-10-03, those edges nudged up ~1.3% for a
+    // "similar ratio".
     humanMPI: {
-      HumansAV: {lo: 121000, hi: 251000,
-        // the same band as
-        // Nonstationary (the all-crash range minus the CRSS 2024 share of
-        // crashed vehicles stopped in the roadway), because the police-reported
-        // benchmark (state crash records for the AV counties, per Kusano et al.
-        // 2024) and Blincoe et al. 2023's underreporting estimate both cover
-        // crashes on roadways only, not parking-lot crashes, so the human
-        // benchmark is already a non-parking-lot benchmark.
-        src: "The same band as Nonstationary because the police-reported benchmark and Blincoe et al 2023's underreporting estimate both cover crashes on roadways only, not parking-lot crashes. Ie, the human benchmark is already a non-parking-lot benchmark.",
+      HumansAV: {lo: 140000, hi: 251000,
+        src: "lo: Nonstationary's lo with crashes in parking lots taken out (17.6% of damage-only crashes and 3.8% of crashes that hurt a driver or passenger, by NHTSA's telephone survey); hi: Nonstationary's hi before parking lots were added to it, since police data cover roads only",
+        srcAiText: true,
         srcLinks: [
           'https://arxiv.org/abs/2312.12675',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813403',
+          'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812183',
           'https://www.nhtsa.gov/file-downloads?p=nhtsa/downloads/CRSS/2024/',
         ]},
-      HumansUS: {lo: 161000, hi: 345000,
-        // the same band as
-        // Nonstationary (the US all-crash range minus the CRSS 2024 share of
-        // crashed vehicles stopped in the roadway), because CRSS covers
-        // trafficway crashes only and Blincoe et al. 2023's underreporting
-        // estimate excludes parking-lot crashes.
-        src: "The same band as Nonstationary because CRSS covers roadway crashes only and Blincoe et al 2023's underreporting estimate excludes parking-lot crashes.",
-        //'Idem ambitus ac "Nonstationary" (omnes collisiones demptis vehiculis in via stantibus, CRSS 2024): CRSS solas collisiones in viis publicis comprehendit, et aestimatio Blincoe et al. 2023 collisiones in areis stationis excludit.',
+      HumansUS: {lo: 190000, hi: 345000,
+        src: "The same two steps as for humans in AV cities above, from the US-average Nonstationary range",
+        srcAiText: true,
         srcLinks: [
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813791',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812013',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813403',
+          'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812183',
           'https://www.nhtsa.gov/file-downloads?p=nhtsa/downloads/CRSS/2024/',
         ]},
     },
@@ -924,31 +968,47 @@ const METRIC_DEFS = [
     // Fractional faultfracs are PROBABILITIES, so the posterior mixes over the
     // Poisson-binomial of the true at-fault count (see mixtureComponents).
     fracsFn: rec => rec.incidents.atFaultFracs,
-    // At-fault MPI = all-crash MPI / at-fault share, where the share must
-    // match the universe of the anchor it divides. Police-reported universe:
-    // ~50-65% of involvements are at-fault (single-vehicle 100%,
-    // multi-vehicle ~50%). Any-property-damage universe (what SGO captures):
-    // the marginal unreported/sub-threshold contacts are predominantly
-    // single-vehicle/self-inflicted (curb strikes, fixed objects), so the
-    // share rises toward ~1 and the lo anchor collapses to the all-crash lo.
+    // lo: every crash at the any-damage level the driver's fault, so the
+    // all-incidents lo. (At that level, which is what the SGO captures, the
+    // marginal contacts nobody reports are predominantly single-vehicle and
+    // self-inflicted: curb strikes, fixed objects; so the at-fault share rises
+    // toward 1. A judgment, the edge kindest to the AVs.)
+    // hi: how often insurers paid, or set money aside, for damage a driver did
+    // to other people's property, one claim a collision, wherever the crash
+    // was, parking lots included. AV cities: Swiss Re's 2.955 per M mi for
+    // accident year 2024 (Waymo's 45 claims in 220.709M mi are 93.10% below
+    // it), the year nearest the AVs' miles; its whole period, 2017-2024, gives
+    // 3.235 (309,000) and its lowest window, 2020-2024, 2.81 (356,000). US:
+    // 2.50 paid claims per 100 insured car-years over the average light
+    // vehicle's 10,787 miles, 2.318 per M mi. A minimum for how often people are at
+    // fault: it misses crashes nobody claimed for and those that damaged only
+    // the driver's own car (a payout for a driver not at fault is occasional,
+    // Swiss Re says). Waymo's 45 claims leave out riders opening doors (0.426
+    // per M mi with them), which the human rate cannot. Swiss Re did its study in a research partnership
+    // with Waymo, which the src says. Until 2026-12-24 hi was the police-
+    // reported all-crash hi over a 50% at-fault share (428,000 and 600,000),
+    // which had drivers at fault less often than their insurers paid for.
     humanMPI: {
-      HumansAV: {lo: 103000, hi: 430000,
-        // DONE (open question 33): agent English (1539fb6, 2026-06-12) you never translated or edited; renders plain (rule 7 wanted Latin with a recap).
-        src: 'lo: all-crash lo (at-fault share \u2192 ~1 at any-property-damage severity; marginal unreported contacts are mostly self-inflicted); hi: all-crash hi / 50% police-reported-universe share',
+      HumansAV: {lo: 103000, hi: 338000,
+        src: "lo: the all-incidents lo, as if every crash at any-damage severity were the driver's fault (a judgment); hi: 1M/2.955 IPMM, the property damage claims insurers paid or reserved for over crashes in 2024 by cars garaged in five of Waymo's metros, parking lots included. Read it as a minimum for how often people are at fault: it misses crashes nobody claimed for and those that damaged only the driver's own car. It is worked out from a study by Swiss Re, Waymo's research partner, which puts Waymo's 0.204 claims per million miles (riders opening doors left out) 93.1% below the human rate.",
+        srcAiText: true,
         // Blincoe et al. 2023, the edition behind Kusano's 9.67 (until
         // 2026-10-03 this linked the 2015 edition; audit #42).
         srcLinks: [
           'https://arxiv.org/abs/2312.12675',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813403',
+          'https://www.swissre.com/dam/jcr:4383f392-74c4-4aea-930e-2b452fb5ccfd/Waymo%20Driver_Brochure.pdf',
         ]},
-      HumansUS: {lo: 140000, hi: 600000,
-        // DONE (open question 33): agent English (1539fb6, 2026-06-12) you never translated or edited; renders plain (rule 7 wanted Latin with a recap).
-        src: 'lo: US-average all-crash lo (at-fault share \u2192 ~1 at any-property-damage severity); hi: US-average all-crash hi / 50% police-reported-universe share',
+      HumansUS: {lo: 140000, hi: 431000,
+        src: "lo: the US-average all-incidents lo, as if every crash at any-damage severity were the driver's fault (a judgment); hi: 1M/2.318 IPMM, from 2.50 paid property damage claims per 100 insured cars in 2024 (Triple-I, without Massachusetts, Michigan and New Jersey) and the 10,787 miles an average light vehicle drove that year (FHWA); a minimum for the same reasons as for humans in AV cities above",
+        srcAiText: true,
         srcLinks: [
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813791',
           'https://www.nhtsa.gov/file-downloads?p=nhtsa/downloads/CRSS/2024/',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812013',
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813403',
+          'https://www.iii.org/table-chart/private-passenger-auto-insurance-losses-2015-2024-1',
+          'https://www.fhwa.dot.gov/policyinformation/statistics/2024/vm1.cfm',
         ]},
     },
   },
@@ -1011,8 +1071,14 @@ const METRIC_DEFS = [
     //   (ratified 2026-06-12, re-ratified 2026-08-21 as Codex M3).
     // hi: injury hi (461k) / 50% share ≈ 922k
     //   50% = legal-allocation floor (single-vehicle 100%, multi ~50%);
-    //   expert-avoidability can't be lower. Cross-check: 461k/214k × atfault
-    //   hi (430k) ≈ 0.93M. (Re-derived 2026-12-17 on the thru-Sep-2026 hub
+    //   expert-avoidability can't be lower. (Until 2026-12-24 at-fault's hi was
+    //   the all-crash hi over the same 50%; it is a claims rate now. Its
+    //   counterpart here, bodily injury claims in the same Swiss Re report, would
+    //   put this edge at 817k: Waymo's 12 claims in 220.709M mi are 95.56%
+    //   below the human rate of 2024, 1.225 per M mi. That is an average over five
+    //   metros, though, and this edge the lowest single area's, so it does not
+    //   apply here: AGENTS.md open question 49.)
+    //   (Re-derived 2026-12-17 on the thru-Sep-2026 hub
     //   files, 2026-10-27 on the corrected hub files,
     //   2026-09-25 on the thru-Jun-2026 hub injury band, and 2026-07-24 when
     //   the injury band's
@@ -1020,7 +1086,7 @@ const METRIC_DEFS = [
     //   blended anchors, 272k–1,050k.)
     humanMPI: {
       HumansAV: {lo: 152000, hi: 922000,
-        // DONE (open question 33): agent English (eeb59c0, 2026-06-12; agents changed only its figures since) you never translated or edited; renders plain (rule 7 wanted Latin with a recap).
+        // DONE (open question 33): agent English (eeb59c0, 2026-06-12; agents changed only its figures since) you never translated or edited; renders plain (the Latin-microcopy rule wanted Latin with a recap).
         src: 'lo: injury lo (143k) / ~94% expert-avoidability share (NHTSA critical reason); hi: injury hi (461k) / 50% legal-allocation floor',
         // DONE (open question 33): your translation (f75b903, 2026-08-31; on Nov 2 an agent changed "812115's" to "812 506's" under the link update you approved), yet it renders green: the table wraps every srcNote in .ai-text. Renders plain since 2026-11-03, when the table stopped wrapping srcNotes.
         srcNote: "94% = NHTSA 812 506's share of crashes critically attributed to the driver (neither cause nor fault, per NHTSA) which we use here as an upper bound on expert avoidability.",
@@ -1031,7 +1097,7 @@ const METRIC_DEFS = [
           'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812506',
         ]},
       HumansUS: {lo: 830000, hi: 2180000,
-        // DONE (open question 33): agent English (eeb59c0, 2026-06-12; agents changed only its figures since) you never translated or edited; renders plain (rule 7 wanted Latin with a recap).
+        // DONE (open question 33): agent English (eeb59c0, 2026-06-12; agents changed only its figures since) you never translated or edited; renders plain (the Latin-microcopy rule wanted Latin with a recap).
         src: 'lo: US injury lo (780k) / ~94% expert-avoidability share (NHTSA critical reason); hi: US injury hi (1.09M) / 50% legal-allocation floor',
         // DONE (open question 33): your translation (f75b903, 2026-08-31), yet it renders green, as the note above. Renders plain since 2026-11-03, as the note above.
         srcNote: "[same as above for humans in AV cities]",
@@ -1399,6 +1465,33 @@ for (const m of METRIC_DEFS) {
 const METRIC_KEYS = METRIC_DEFS.map(m => m.key);
 const METRIC_BY_KEY = Object.fromEntries(
   METRIC_DEFS.map(m => [m.key, m]));
+// Of the human cars in the crashes each metric's Humans (AV cities) range
+// counts, the share in which only that car's own people were hurt, at the
+// range's low and high edges. Had such a car been empty, its crash would have
+// hurt nobody and would not count. A robotaxi is often empty, so under the
+// multiples of the metrics that count people hurt the cards print what each
+// would be if human cars were empty as often (bandIfEmpty; since 2026-12-25,
+// AGENTS.md open question 51). 0 where a crash counts whoever it hurt. From
+// CRSS 2024 by class of crash (almost never with someone on foot, on a bike or
+// on a motorcycle in it, nearly always with one vehicle and nobody else, 35%
+// to 41% of the rest), weighted by the crashes of the area whose rate sets the
+// edge (the San Francisco Bay Area's hold more people on foot and on bikes than
+// Phoenix's), and for deaths from FARS 2024:
+// human-benchmark-provenance.qual.mjs holds the inputs and re-derives each.
+const INSIDE_ONLY = {
+  all: {lo: 0, hi: 0},
+  nonstationary: {lo: 0, hi: 0},
+  roadwayNonstationary: {lo: 0, hi: 0},
+  atfault: {lo: 0, hi: 0},
+  injury: {lo: 0.29, hi: 0.35},
+  atfaultInjury: {lo: 0.30, hi: 0.39},
+  hospitalization: {lo: 0.29, hi: 0.38},
+  airbag: {lo: 0, hi: 0},
+  seriousInjury: {lo: 0.24, hi: 0.34},
+  fatality: {lo: 0.41, hi: 0.45},
+};
+assert(JSON.stringify(Object.keys(INSIDE_ONLY)) === JSON.stringify(METRIC_KEYS),
+  "INSIDE_ONLY must hold every metric, in METRIC_DEFS order", {inside: Object.keys(INSIDE_ONLY), metrics: METRIC_KEYS});
 const STRESS_VERDICT_META = {
   safer: {label: "robustly safer", className: "safer"},
   worse: {label: "robustly worse", className: "worse"},
@@ -2157,7 +2250,7 @@ const PRE_SERIES_OFFSET = {
   Zoox: {from: "2025-11", range: 29859},
 };
 // PRE_SERIES_OFFSET checked against the master at load (init runs it right
-// after checkGhostVmtRows; since 2026-11-03, rule 12): one entry for each line
+// after checkGhostVmtRows; since 2026-11-03, anti-robustness): one entry for each line
 // the master holds; each entry an object (checked since 2026-11-04; until then
 // a null one threw a TypeError naming no line), its range a finite number of
 // miles, 0 or more,
@@ -2319,10 +2412,17 @@ function monthlySummaryRows(series) {
         xMax: Math.exp(mu + 3.09 * sigma),
       }];
     }));
+    // The window's crashes with somebody aboard and with nobody, and the 95%
+    // interval of the share with nobody, taken as the share of the line's
+    // miles with nobody aboard (bandIfEmpty). The two agree where both are
+    // known: 44.6% of the California miles Waymo filed for June 2025 to
+    // September 2026 had no rider, and 43.4% of its crash reports there.
+    const [aboard, empty] = ["aboard", "empty"].map(k => rows.reduce((sum, row) => sum + row.incidents[k], 0));
     return {
       helmer,
       vmtMin, vmtBest, vmtMax, vmtRawBest,
       ...incFields,
+      aboard, empty, emptyShare: wilson95(empty, aboard + empty),
       mpiEstimates,
     };
   });
@@ -2375,6 +2475,30 @@ function multiplierInterval(est, human) {
   const quant = marginalQuantOver(est.comps, marginalCdfOver(est.comps, prior), prior.vLo, prior.vMid, prior.vHi);
   const tail = (1 - CI_MASS_DEFAULT_PCT / 100) / 2;
   return {median: quant(0.5), lo: quant(tail), hi: quant(1 - tail)};
+}
+
+// The 95% interval of a share seen k times in n (Wilson's): the shares p for
+// which k lies within 1.96 standard errors of n p. With nothing seen (n = 0)
+// that is every share, 0 to 1 (Math.max only keeps 0 / 0 out: k (n - k) is 0
+// there).
+function wilson95(k, n) {
+  const z = 1.96, mid = k + z * z / 2, half = z * Math.sqrt(k * (n - k) / Math.max(n, 1) + z * z / 4);
+  return {lo: (mid - half) / (n + z * z), hi: (mid + half) / (n + z * z)};
+}
+
+// A metric's Humans (AV cities) range if human cars were empty on `share`
+// {lo, hi} of their miles, crashing as often as they do: each edge's rate
+// less the crashes that hurt only the car's own people (INSIDE_ONLY) on those
+// miles. The low edge takes the share's low end and the high edge its high
+// end, so the range carries the share's 95% interval. It feeds the estimate
+// under the cards' multiples and the sensitivity table's marks; the human
+// ranges and the multiples themselves stay as they are, since fewer people
+// hurt is a gain whatever its cause (six reviewers of moving the ranges for
+// it did not agree, and each signed off, with conditions, on stating its size
+// instead: AGENTS.md, ledger 2026-12-24 (later 6) and 2026-12-25).
+function bandIfEmpty(metricKey, share) {
+  const human = METRIC_BY_KEY[metricKey].humanMPI.HumansAV, inside = INSIDE_ONLY[metricKey];
+  return {lo: human.lo / (1 - share.lo * inside.lo), hi: human.hi / (1 - share.hi * inside.hi)};
 }
 
 // The stress verdict of an AV CI [lo, hi] against a human band: robustly
@@ -2571,6 +2695,9 @@ function helmerHumanStress(row, metricKey) {
     ratioLo,
     ratioHi,
     verdictKey,
+    // The verdict if human cars were empty as often as the line's: where it
+    // differs, the stress table marks the verdict (ifEmptyMark).
+    ifEmptyKey: stressVerdictKey(av.lo, av.hi, bandIfEmpty(metricKey, row.emptyShare)),
     ...STRESS_VERDICT_META[verdictKey],
   };
 }
@@ -2579,6 +2706,16 @@ function helmerHumanStress(row, metricKey) {
 // The date slider holds indices into it; d= in the URL names its months.
 function vmtMonthList() {
   return [...new Set(vmtRows.map(row => row.month))].sort();
+}
+
+// A line-month's incident tallies before any incident is counted, which is
+// also a month with none and a human entry's (one literal since 2026-12-25;
+// three copies of it until then).
+function noIncidents() {
+  return {total: 0, faultKnown: 0, speeds: emptySpeedBins(), roadwayNonstationary: 0, atFault: 0,
+          atFaultFracs: [], atFaultInjury: 0, atFaultInjuryFracs: [],
+          injury: 0, hospitalization: 0, airbag: 0,
+          seriousInjury: 0, fatality: 0, aboard: 0, empty: 0};
 }
 
 function monthSeriesData() {
@@ -2602,10 +2739,7 @@ function monthSeriesData() {
       const key = series + "|" + month;
       let rec = incidentsByKey[key];
       if (rec === undefined) {
-        rec = {total: 0, faultKnown: 0, speeds: emptySpeedBins(), roadwayNonstationary: 0, atFault: 0,
-               atFaultFracs: [], atFaultInjury: 0, atFaultInjuryFracs: [],
-               injury: 0, hospitalization: 0, airbag: 0,
-               seriousInjury: 0, fatality: 0};
+        rec = noIncidents();
         incidentsByKey[key] = rec;
       }
       rec.total += 1;
@@ -2656,6 +2790,11 @@ function monthSeriesData() {
       // them comparable (a 2-vehicle fatal crash = 0.5, a 3-vehicle = 0.33). See
       // theargumentmag.com/p/we-absolutely-do-know-that-waymos.
       rec.fatality += Number(inc.severity === "Fatality") / inc.vehiclesInvolved;
+      // Whether anybody was in the robotaxi, where its report says: the share
+      // of a window's crashes with nobody stands for the share of its miles
+      // with nobody (emptyShare, monthlySummaryRows).
+      rec.aboard += Number(somebodyAboard(inc));
+      rec.empty += Number(nobodyAboard(inc));
     }
   }
   for (const rec of Object.values(incidentsByKey)) {
@@ -2672,10 +2811,7 @@ function monthSeriesData() {
     vmtRawMin: 0, vmtRawBest: 0, vmtRawMax: 0,
     vmtMonthMin: 0, vmtMonthBest: 0, vmtMonthMax: 0,
     vmtCume: 0, rationale: null,
-    incidents: {total: 0, faultKnown: 0, speeds: emptySpeedBins(), roadwayNonstationary: 0, atFault: 0,
-                atFaultFracs: [], atFaultInjury: 0, atFaultInjuryFracs: [],
-                injury: 0, hospitalization: 0, airbag: 0,
-                seriousInjury: 0, fatality: 0},
+    incidents: noIncidents(),
     mpiByMetric: Object.fromEntries(
       METRIC_DEFS.filter(m => m.humanMPI && m.humanMPI[cohort]).map(m => {
         const h = m.humanMPI[cohort];
@@ -2735,7 +2871,7 @@ function monthSeriesData() {
       assert(vmt.vmtMin > 0, "vmt_min must be positive", {helmer, month, vmtMin: vmt.vmtMin});
       assert(vmt.vmtBest > 0, "vmt must be positive", {helmer, month, vmtBest: vmt.vmtBest});
       assert(vmt.vmtMax > 0, "vmt_max must be positive", {helmer, month, vmtMax: vmt.vmtMax});
-      const inc = incidentsByKey[key] || {total: 0, faultKnown: 0, speeds: emptySpeedBins(), roadwayNonstationary: 0, atFault: 0, atFaultFracs: [], atFaultInjury: 0, atFaultInjuryFracs: [], injury: 0, hospitalization: 0, airbag: 0, seriousInjury: 0, fatality: 0};
+      const inc = incidentsByKey[key] || noIncidents();
       incidentsToDate[helmer] += inc.total;
       // Receipt coverage (vmt.coverage triple): the share of this month's
       // miles whose crashes the row's source holds. 1 on a complete row
@@ -3660,11 +3796,13 @@ function logUniformGrid(lo, hi, n) {
 // rebuilt bands passes 100M, so that check no longer tells anything.
 //
 // Anchors (Dec 2026), for the bands rebuilt 2026-12-16: Tesla's counter at
-// 383,447 no-monitor miles a day from Dec 15 (TESLA_COUNTER_LATEST), about
-// 2,130 car-equivalents; Texas's registry of Dec 16, 2,295 Tesla Robotaxi LLC
-// vehicles (1,561 Cybercab, 734 Model Y; 573 Cybercabs on Nov 16 and 1,224 on
-// Dec 4, so about 230 a week over the month and 200 a week since Dec 4, the
-// Model Ys flat since mid-November;
+// 383,447 no-monitor miles a day from Dec 15, about 2,130 car-equivalents
+// (371,176 a day on Dec 23, TESLA_COUNTER_LATEST: flat since mid-December);
+// Texas's registry of Dec 16, 2,295 Tesla Robotaxi LLC vehicles (1,561
+// Cybercab, 734 Model Y; 573 Cybercabs on Nov 16 and 1,224 on Dec 4, so about
+// 230 a week over the month and 200 a week since Dec 4, in batches, 337 of
+// them on Dec 11, the Model Ys flat since mid-November; 2,128 Cybercabs on
+// Dec 24, so about 310 a week since Dec 4;
 // https://txmccs.txdmv.gov/truckstop/companies/81edcff1-8a6e-4ed0-be1f-60668515e223/automated-motor-vehicles);
 // 589 Florida titles (Dec 10, a Robotaxi Log graphic shared on X, not checked
 // at a registry); "over 1,000 Cybercabs in Texas" and eight cities, with Las
@@ -3710,9 +3848,9 @@ function logUniformGrid(lo, hi, n) {
 // day, ~40,000 car-equivalents [2.7M: the ramp stalling near 400 a week, or
 // utilization near 120 miles a car-day; 18M, ~100,000 car-equivalents: the
 // line's capacity deployed through most of 2027]. On the path below, from
-// 384,511 miles a day on Jan 1, 2027 (TESLA_PATH_START), A's low edge lies
-// under the start (0.88 of it), so along it the miles a day fall; A's central
-// is 2.60 times the start, and B's edges all lie above it (the page's
+// 372,240 miles a day on Jan 1, 2027 (TESLA_PATH_START), A's low edge lies
+// under the start (0.91 of it), so along it the miles a day fall; A's central
+// is 2.69 times the start, and B's edges all lie above it (the page's
 // growth-tesla-path entry says so of A's low edge, and
 // quals/assumptions-list.qual.mjs holds that sentence to these constants).
 const TESLA_MILES_PER_CAR_DAY = 180;
@@ -3800,15 +3938,16 @@ function teslaComponents(robotaxiBand, eyesOff) {
 // late-month rate, so the cumulative takes no step at the month boundary.
 // On Jan 1, 2027, the start is December's projected cumulative and the
 // rate held through Dec 31: the pace Tesla's newest reading of its counter
-// states (TESLA_COUNTER_LATEST, Dec 15, 2026; until 2026-12-15 the Dec 2
-// base's own pace) and December's 33,000 monitor-aboard miles over 31 days.
+// states (TESLA_COUNTER_LATEST, Dec 23, 2026, the average of the week before
+// it; until 2026-12-24 the Dec 15 reading's, 383,447, and until 2026-12-15 the
+// Dec 2 base's own) and December's 33,000 monitor-aboard miles over 31 days.
 // Previously Dec 1, 2026, at late November's rate. Tesla's page ends at Oct 18, so
 // November's no-monitor miles are its part of the miles Tesla's counter
 // added from Oct 18 to Dec 2, split by day (data/README.md, Ghost months;
 // quals/tesla-camera-miles.qual.mjs): 5,190,000 for Nov 1-29, so Nov 30, the
 // month's last day, ran at the teslanomonitor 2026-11 row's 5,426,000 less
-// those, 236,000 (Austin at the last whole camera week's rate, the other
-// cities on their straight line; Tesla's counter runs at 232,122 a day from
+// those, 236,000 (Austin 99,507 at its camera week's rate, the other
+// cities 136,599 on their straight line; Tesla's counter runs at 232,122 a day from
 // Dec 2). The monitor-aboard remainder adds its November average (the tesla
 // row's 5,459,000 less the teslanomonitor row's, over 30 days): 237,100 a
 // day in all. The cumulative is the tesla row's through Nov 30 (12,163,000).
@@ -3830,10 +3969,11 @@ const TESLA_COUNTER_PACE = 232122; // miles per day in Tesla's counter from Dec 
 // Tesla's newest reading of its counter (quals/tesla-camera-miles.qual.mjs
 // READINGS, rule 9): since Dec 14-15, 2026 the pages' script reads the
 // counter from an API, and the Wayback Machine's capture of its response of
-// Dec 16, 07:01 UTC gives the miles at the hour it names and the pace it
-// states from then (milesPerMs, here a day).
-const TESLA_COUNTER_LATEST = {hour: "2026-12-15T17:00:00Z", miles: 14641584.229,
-  pace: 0.004438040954034392 * 86400000};
+// Dec 23, 20:10 UTC gives the miles at the hour it names and the pace it
+// states from then (milesPerMs, here a day), the average of the seven days
+// before it (that qual compares readings a week apart).
+const TESLA_COUNTER_LATEST = {hour: "2026-12-23T17:00:00Z", miles: 17577351.847,
+  pace: 0.004296012771164023 * 86400000};
 // Whole car-equivalents at that reading's fixed pace, allowing only
 // utilization to vary (until 2026-12-15 at the Dec 2 base's pace).
 const TESLA_COUNTER_CARS = {
@@ -3841,7 +3981,7 @@ const TESLA_COUNTER_CARS = {
   best: Math.round(TESLA_COUNTER_LATEST.pace / TESLA_MILES_PER_CAR_DAY),
   hi: Math.floor(TESLA_COUNTER_LATEST.pace / TESLA_MILES_PER_CAR_DAY_RANGE[0]),
 };
-const TESLA_PATH_START = {day: "2027-01-01", cumulative: 23391000,
+const TESLA_PATH_START = {day: "2027-01-01", cumulative: 23154000,
   milesPerDay: TESLA_COUNTER_LATEST.pace + 33000 / 31};
 // Tesla's cumulative robotaxi miles through the day before the forecast date
 // for a band of daily miles on the forecast date, edge by edge: each edge's
@@ -3870,12 +4010,16 @@ const FLEET_FORECAST = [
   { helmer: "Tesla", components: teslaComponents(carEquivalents,
     carEquivalents(productBands(TESLA_EYES_OFF.cars, TESLA_EYES_OFF.milesPerCarDay))) },
   { helmer: "Waymo", components: [
-    // Base: ~5,500 on Jan 1, 2027, then ~500 a month in 2027 (nearly 3x
-    // 2026's ~180 a month) on ~5,100 Ojai, continued imports and the Ioniq 5.
-    // Low: imports stopped (Senate bill S.4429) or demand stalls.
-    { weight: 0.78, parts: [{ best: 11500, lo: 7000, hi: 16000 }] },
-    // Plan: toward Semafor's 20,000 by end-2027; drawn as the base mode's
-    // upper tail, not a second peak (fleet-forecast.qual.mjs).
+    // Base: 7,000 on Jan 1, 2027 (Waymo's count of Dec 22, 2026,
+    // FLEET_HISTORY), then ~500 a month in 2027 (above 2026's ~330 a month,
+    // 3,067 to 7,000) on continued Ojai imports and the Ioniq 5. Low: imports
+    // stopped (Senate bill S.4429) or demand stalls, the fleet of Dec 22 held.
+    // High: ~875 a month. Until 2026-12-24 the same monthly paces ran from an
+    // assumed ~5,500: 11,500 [7,000, 16,000].
+    { weight: 0.78, parts: [{ best: 13000, lo: 7000, hi: 17500 }] },
+    // Plan: toward Semafor's 20,000 by end-2027 (its 8,000 by end-2026 was
+    // 7,000 on Dec 22); drawn as the base mode's upper tail, not a second peak
+    // (fleet-forecast.qual.mjs).
     { weight: 0.22, parts: [{ best: 17000, lo: 12000, hi: 27000 }] },
   ] },
   { helmer: "Zoox", components: [
@@ -4364,9 +4508,9 @@ function renderFleetForecastChart() {
 // reported counts (Dec 2025 ~20; Apr 2026 ~25, the no-monitor count; Jun 2026
 // ~28 active) with an August point, 150 [90, 220], from the distinct cars
 // Robotaxi Tracker (https://robotaxitracker.com) had seen that month.
-// Each helmer's last row is its ghost month's (data/README.md, Ghost months;
-// since 2026-10-28, growth-ghost-month.qual.mjs): November 2026, in progress
-// when written (2026-11-17), as on a typical day of the month (mid-November).
+// Each helmer's rows run through its newest ghost month (data/README.md, Ghost
+// months; since 2026-10-28, growth-ghost-month.qual.mjs), each as on a typical
+// day of the month. December 2026's have their sources beside them, below.
 // Tesla's October and November are its miles rows' (October 465 [312, 788]
 // until 2026-11-17, on the row of before the camera estimate; October 402
 // [281, 653] and November 609 [341, 1221] until 2026-11-20, on the bands of
@@ -4379,9 +4523,10 @@ function renderFleetForecastChart() {
 // 23 replaced the week of Nov 16's rate held from Nov 23; October 402 [281,
 // 656] and November 623 [394, 1099] until 2026-12-04, when Tesla's counter
 // replaced the camera estimate of every city's miles: data/README.md, Ghost
-// months). The original October and November estimates for Waymo and
-// Zoox used no fleet count after September, so each runs
-// September's count on at a pace. Waymo: 4,300 on Sep 1, then ~280 cars a
+// months). The first October and November estimates for Waymo and Zoox used
+// no fleet count after September, so each ran September's count on at a pace;
+// Zoox's stand, Waymo's went when newer counts came (the comments beside its
+// rows). Waymo: 4,300 on Sep 1, then ~280 cars a
 // month (above 2026's average of ~180 a month, as Ojai imports ramp: ~5,100
 // on pace by end-2026, MoffettNathanson via the NY Post, Oct 19), ~4,700 in
 // mid-October and ~5,000 in mid-November; the floor is "roughly 4,000 cars"
@@ -4409,7 +4554,7 @@ const FLEET_HISTORY = {
     {month: "2026-09", best: 186, lo: 132, hi: 294},
     {month: "2026-10", best: 441, lo: 307, hi: 709},
     {month: "2026-11", best: 1011, lo: 542, hi: 1622},
-    {month: "2026-12", best: 2012, lo: 1203, hi: 3903, paceRange: TESLA_COUNTER_CARS,
+    {month: "2026-12", best: 1970, lo: 1318, hi: 3422, paceRange: TESLA_COUNTER_CARS,
       // https://txmccs.txdmv.gov/truckstop/companies/81edcff1-8a6e-4ed0-be1f-60668515e223/automated-motor-vehicles
       // https://x.com/WorldlyReviewer/status/2131058057215926534
       // Blah blah about how to estimate Tesla's fleet size:
@@ -4424,15 +4569,27 @@ const FLEET_HISTORY = {
     {month: "2026-02", best: 3300, lo: 3000, hi: 3700},
     {month: "2026-05", best: 3750, lo: 3400, hi: 4200},
     {month: "2026-09", best: 4300, lo: 4000, hi: 4700},
-    {month: "2026-10", best: 4700, lo: 4000, hi: 5300},
+    // October lies between Sep 1's count and the November recall's (4,700
+    // [4,000, 5,300] until 2026-12-24, September's count run on at ~280 a
+    // month, above what the recall then counted); its floor is "roughly 4,000
+    // cars" (Semafor via Reuters, Oct 19).
+    {month: "2026-10", best: 4400, lo: 4000, hi: 4700},
     // Waymo's November recall covered 4,488 driverless-capable ADS units
     // through Nov 11; Axios reported about 4,500 deployed in early December.
     // The November range allows for units outside the recall and for those
-    // not deployed. December allows 5% either side of the rounded report.
+    // not deployed.
     // https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26E086-1357.pdf
     // https://www.axios.com/2026/12/04/zoox-robotaxi-growing-pains-waymo
     {month: "2026-11", best: 4500, lo: 4000, hi: 5000},
-    {month: "2026-12", best: 4500, lo: 4275, hi: 4725},
+    // "grew our fleet to over 7,000 vehicles" (Waymo, Dec 22, 2026,
+    // https://waymo.com/blog/2026/12/2026-year-in-review/). Waymo does not say
+    // what it counts, and 2,500 more cars than Axios's deployed count of 19
+    // days before suggests cars not yet driving riders: Zeekr's recall 26V784
+    // alone (Nov 25) lists 2,577 Ojai built. So the low edge is the cars its
+    // stated 7 million miles a week take at September's 189 miles a car a day,
+    // 5,300; the high edge is 5% over. (4,500 [4,275, 4,725] until 2026-12-24,
+    // Axios's count.)
+    {month: "2026-12", best: 7000, lo: 5300, hi: 7350},
   ],
   Zoox: [
     {month: "2026-01", best: 50,  lo: 35, hi: 70},
@@ -4488,18 +4645,22 @@ const RIDES_HISTORY = {
   // corridor reconciled the miles with a "~700k paid miles by late Apr 2026"
   // figure that was actually mid-February vintage; Tesla's Q1-2026 deck puts
   // end-Mar cumulative paid miles at ~1.717M, so these rows are ~2x the old.)
-  // The rows sit at quarter ends, then at the ghost month. Through 2026-06
-  // they are deck-chart months, whose miles are near-exact, so each band is
-  // the corridor's alone (cume / 8.3 .. cume / 4.7); 2026-09 (added
-  // 2026-10-03, audit #87), 2026-10 (added 2026-10-28) and the ghost month
-  // 2026-11 (added 2026-11-17; growth-ghost-month.qual.mjs) are estimate
-  // months of data/vmt.csv, so each band divides the kyoom band by the
-  // corridor's far ends, as RIDES_FORECAST does: 4,241,000 / 6.2, 4,007,800
-  // / 8.3, 4,975,000 / 4.7; 6,704,000 / 6.2, 6,120,800 / 8.3, 8,116,000 /
-  // 4.7; and 12,163,000 / 6.2, 9,336,800 / 8.3, 15,078,000 / 4.7 (September
-  // on the cumulative band of 2026-11-23, when both edges of the every-mode
-  // months took the quadrature rule; October and November on the rows of
-  // 2026-12-04, from Tesla's counter. Until then October 6,485,000, 5,964,800
+  // The rows sit at quarter ends, then at every month from 2026-10. Through
+  // 2026-06 they are deck-chart months, whose miles are near-exact, so each
+  // band is the corridor's alone (cume / 8.3 .. cume / 4.7); 2026-09 (added
+  // 2026-10-03, audit #87), 2026-10 (added 2026-10-28), 2026-11 (added
+  // 2026-11-17) and the ghost month 2026-12 (added 2026-12-10;
+  // growth-ghost-month.qual.mjs) are estimate months of data/vmt.csv, so each
+  // band divides the kyoom band by the corridor's far ends, as RIDES_FORECAST
+  // does: 4,241,000 / 6.2, 4,007,800 / 8.3, 4,975,000 / 4.7; 6,704,000 / 6.2,
+  // 6,120,800 / 8.3, 8,120,000 / 4.7; 12,163,000 / 6.2, 9,336,800 / 8.3,
+  // 15,080,000 / 4.7; and 23,154,000 / 6.2, 18,061,800 / 8.3, 31,068,000 /
+  // 4.7 (September on the cumulative band of 2026-11-23, when both edges of
+  // the every-mode months took the quadrature rule; October and November on
+  // the rows of 2026-12-04, from Tesla's counter, as the camera table of Dec
+  // 10 left them; December on Tesla's counter reading of Dec 23, until
+  // 2026-12-24 on Dec 15's, 23,391,000, 16,899,800 and 34,038,000. Until
+  // 2026-12-04 October 6,485,000, 5,964,800
   // and 7,920,000 and November 9,848,000, 8,409,800 and 12,924,000, from the
   // camera table saved on 2026-12-04; before that table November 9,687,000,
   // 8,118,800 and 13,120,000 from the camera table saved on 2026-11-23, and
@@ -4520,7 +4681,7 @@ const RIDES_HISTORY = {
     {month: "2026-09", best: 684000, lo: 483000, hi: 1059000},
     {month: "2026-10", best: 1081000, lo: 737000, hi: 1728000},
     {month: "2026-11", best: 1962000, lo: 1125000, hi: 3209000},
-    {month: "2026-12", best: 3773000, lo: 2036000, hi: 7242000},
+    {month: "2026-12", best: 3735000, lo: 2176000, hi: 6610000},
   ],
   // Waymo pinned to published cumulative milestones (rides-provenance.qual):
   // 10M paid trips May 20 2025 (CNBC/Google I/O), ~20M lifetime end-2025
@@ -4533,8 +4694,20 @@ const RIDES_HISTORY = {
   // 2026-05 rows' pace), hi = May's hi + 700k a week. 2026-10 (added
   // 2026-10-28) extends 2026-09 the same way by October's 4.43 weeks, and the
   // ghost month 2026-11 (added 2026-11-17) extends that by November's 4.29:
-  // Alphabet's Q3 remarks (Oct 28) gave no newer weekly figure, and none has
-  // followed.
+  // Alphabet's Q3 remarks (Oct 28) gave no newer weekly figure.
+  // Since 2026-12-24 October to December run to the first newer one, "last
+  // week, provided more than 925,000 rides" (Waymo, Dec 22, 2026,
+  // https://waymo.com/blog/2026/12/2026-year-in-review/). best: a straight
+  // line of rides a week from mid-September's 623k (CPUC's 1,528,823 trips on
+  // Waymo's California deployment that month, scaled by the US miles over
+  // California's in data/vmt.csv's September row; the same scaling of CPUC's
+  // Q2 and Q3 trips gives 15.0M rides, the 2026-03 to 2026-09 rows' own
+  // difference) to 925k in the week to Dec 21, then flat. lo: 500k, the floor
+  // Waymo still repeated on Nov 17 ("over half a million trips each week",
+  // TechCrunch), until then, rising to 925k by that week. hi: from 700k to a
+  // million by Nov 1, the end-2026 goal Waymo has not said it met. (Until
+  // then 43.5M [39.1M, 49.8M], 46.0M [41.3M, 52.8M] and 48.5M [43.6M,
+  // 55.9M], on 500k, 575k and 700k a week.)
   Waymo: [
     {month: "2025-06", best: 11500000, lo: 10500000, hi: 12800000},
     {month: "2025-09", best: 16000000, lo: 14500000, hi: 17800000},
@@ -4542,10 +4715,9 @@ const RIDES_HISTORY = {
     {month: "2026-03", best: 26000000, lo: 24000000, hi: 28500000},
     {month: "2026-05", best: 31000000, lo: 28000000, hi: 34500000},
     {month: "2026-09", best: 41000000, lo: 36800000, hi: 46700000},
-    {month: "2026-10", best: 43500000, lo: 39100000, hi: 49800000},
-    {month: "2026-11", best: 46000000, lo: 41300000, hi: 52800000},
-    // 31 more days at the same 500k, 575k and 700k weekly paces.
-    {month: "2026-12", best: 48500000, lo: 43600000, hi: 55900000},
+    {month: "2026-10", best: 44200000, lo: 39000000, hi: 50700000},
+    {month: "2026-11", best: 47700000, lo: 41300000, hi: 55000000},
+    {month: "2026-12", best: 51800000, lo: 45100000, hi: 59400000},
   ],
   // Zoox rides anchor to its published cumulative RIDER counts — >300k riders
   // by late 2025, >350k by late Mar 2026 (CleanTechnica 2026-03-24, The
@@ -4598,24 +4770,25 @@ const MILES_FORECAST = [
   // alone.
   { helmer: "Tesla", components: teslaComponents(teslaCumulativeMiles, TESLA_EYES_OFF.cumulative) },
   { helmer: "Waymo", components: [
-    // US. November's storm-adjusted estimate puts cumulative miles at 394.1M
-    // (rows re-anchored on the hub's release through September 2026 on
-    // 2026-12-17; 392.1M before). December's estimate adds 25.647M, reaching
-    // 419.7M at end-2026 (417.5M before). The October forecast's 880M central
-    // then implies ~460M miles in 2027, or ~148 miles a car-day for its
-    // assumed average fleet of ~8,500 (~462M and ~149 before).
-    // It originally assumed ~470-495M at ~155 miles a car-day. Q2 2026 ran
-    // 616k a day over ~3,800-3,900 cars and September runs 812k over ~4,300
-    // (608k and 801k before the re-anchor).
+    // US. End-2026 stands at 430.0M: Waymo's "over 420 million" on Dec 21
+    // plus the month's last ten days (data/vmt.csv, 2026-12-24). 2027 adds
+    // ~520M on the fleet forecast's base path, 7,000 cars to 13,000, an
+    // average of ~10,000, at the ~144 miles a car-day Waymo's two December
+    // figures give (7.08M a week over 7,000 cars): ~950M in all. High: an
+    // average fleet of ~15,500 at ~145. Until 2026-12-24 the central was
+    // 880M and the high edge 1.2B, authored 2026-10-29 for average fleets of
+    // ~8,500 and ~13,000 at ~155 miles a car-day on ~420M at end-2026. Q2
+    // 2026 ran 616k a day over ~3,800-3,900 cars and September 812k over
+    // ~4,300.
     // The previous low edge held November's daily rate flat for the 396 days from
     // Dec 1, 2026 through Dec 31, 2027 (716M). The July-August CPUC update
     // alone gave 674M, after 673M on the November row of 2026-11-17.
     // Before then the floor was 667M on October's 718k a day from Nov 1,
     // and 680M until 2026-10-31, against a flat hold then given as 676M.
-    // High: an average fleet of ~13k.
-    // December's 25.647M over 31 days, held through 2027, plus its 419.735M:
-    // 722M (716M on December's 25.333M and 417.475M until 2026-12-17).
-    { weight: 1, parts: [{ best: 880000000, lo: 722000000, hi: 1200000000 }] },
+    // December's 30.944M over 31 days, held through 2027, plus its 429.971M:
+    // 794M (722M on 25.647M and 419.735M until 2026-12-24, and 716M on
+    // 25.333M and 417.475M until 2026-12-17).
+    { weight: 1, parts: [{ best: 950000000, lo: 794000000, hi: 1250000000 }] },
   ] },
   { helmer: "Zoox", components: [
     // The mileage model reaches 4,149,920 through November and gives December
@@ -4680,12 +4853,15 @@ const RIDES_FORECAST = [
       lo: TESLA_EYES_OFF.cumulative.lo * TESLA_EYES_OFF.ridesPerMile,
       hi: TESLA_EYES_OFF.cumulative.hi * TESLA_EYES_OFF.ridesPerMile }) },
   { helmer: "Waymo", components: [
-    // End-2026 ~48.7M (43.5M through October, RIDES_HISTORY, plus ~0.6M a
-    // week for Nov-Dec's 8.7 weeks); 2027 adds ~49-51M (~98-100M in all): an
-    // average fleet of ~8,300-8,700 at ~16 rides a car-day (2026 ran 17-19).
-    // Low: flat at 0.56M a week plus a pause. High: Manifold's 2027
-    // weekly-rides market (2M a week at 83%, thin).
-    { weight: 1, parts: [{ best: 100000000, lo: 75000000, hi: 140000000 }] },
+    // End-2026 ~51.8M (RIDES_HISTORY); 2027 adds ~69M (~120M in all): the
+    // same average fleet of ~10,000 at the ~19 rides a car-day of Waymo's
+    // December figures (925,000 a week over 7,000 cars). Low: flat at 925,000
+    // a week less a pause. High: ~2M a week on average, which Manifold's 2027
+    // weekly-rides market has it reaching (2M a week at 83%, thin; read
+    // 2026-10-29). Until 2026-12-24 100M [75M, 140M], from ~48.7M at end-2026,
+    // an average fleet of ~8,300-8,700 at ~16 rides a car-day and a flat 0.56M
+    // a week.
+    { weight: 1, parts: [{ best: 120000000, lo: 96000000, hi: 155000000 }] },
   ] },
   { helmer: "Zoox", components: [
     // The original scenario assumed end-2026 ~0.53M (467k through October, RIDES_HISTORY, plus Nov-Dec at
@@ -5219,6 +5395,30 @@ function cardMultSpan(mult, k) {
   return `<span class="mpi-card-mult${marks.cls || verdict}"${marks.attrs}>${text}</span>`;
 }
 
+// What an estimate "if human cars were empty as often" rests on, for a line
+// and a metric: the tooltip of the [?] after it, an agent's words, so it opens
+// with AI_TEXT_PREFIX. The range prints to three significant figures, as the
+// human bands are authored.
+function ifEmptyHint(row, metricKey) {
+  const human = METRIC_BY_KEY[metricKey].humanMPI.HumansAV, moved = bandIfEmpty(metricKey, row.emptyShare), inside = INSIDE_ONLY[metricKey];
+  const pct = share => `${Math.round(100 * share)}%`, miles = band => `${fmtWhole(sigFigs(band.lo, 3))} \u2013 ${fmtWhole(sigFigs(band.hi, 3))}`;
+  const tip = `${AI_TEXT_PREFIX}A human car always holds its driver. A robotaxi is often empty, and an empty car has nobody inside to hurt. Nobody, not even a safety monitor, was aboard in ${fmtCount(row.empty)} of the ${fmtCount(row.aboard + row.empty)} crashes here whose reports say who was, so ${pct(row.emptyShare.lo)} to ${pct(row.emptyShare.hi)} of these miles are taken to be empty. In ${pct(inside.lo)} to ${pct(inside.hi)} of the human crashes this metric counts, everyone harmed was in that car, so with nobody in it the crash would not count. If human cars were empty as often, the human range would be ${miles(moved)} MPI, not ${miles(human)}. This is an estimate and may not take out the whole effect.`;
+  return ` <span class="if-empty-hint"${htmlTipAttrs(tip, tip)}><span aria-hidden="true">[?]</span></span>`;
+}
+// The card's line under a multiple of a metric that counts people hurt: the
+// multiple and its 95% interval if human cars were empty as often, printed,
+// colored and marked as the multiple above it is (cardMultSpan).
+function ifEmptyLine(row, metricKey) {
+  const est = row.mpiEstimates[metricKey], mult = multiplierInterval(est, bandIfEmpty(metricKey, row.emptyShare));
+  return `<div class="mpi-card-if-empty"><span class="ai-text">Estimate if human cars were empty as often:</span> <span class="mpi-card-whole">${cardMultSpan(mult, est.k)} (${fmtRatio(mult.lo)}x \u2013 ${fmtRatio(mult.hi)}x)</span>${ifEmptyHint(row, metricKey)}</div>`;
+}
+// The stress table's mark on a verdict that would change if human cars were
+// empty as often: the verdict it would be, and how few or many injury crashes
+// the row rests on (every one of these metrics counts some of them).
+function ifEmptyMark(row, stress) {
+  return `<div class="stress-if-empty">${stressBadge(STRESS_VERDICT_META[stress.ifEmptyKey], stress.av.k)} <span class="ai-text">if human cars were empty as often; rests on ${splur(row.incInjury, "injury crash", "injury crashes")}</span>${ifEmptyHint(row, stress.metric.key)}</div>`;
+}
+
 // The VMT line of a company's card when the window holds none of its miles.
 const NO_MILES_NOTE = "No miles in this window";
 function renderMpiSummaryCards(series) {
@@ -5283,6 +5483,9 @@ function renderMpiSummaryCards(series) {
           const mult = (humanRef && est.k !== null) ? multiplierInterval(est, humanRef) : null;
           const [multStr, multRange] = mult === null ? ["", ""]
             : [` (${cardMultSpan(mult, est.k)})`, ` <span class="mpi-card-whole">(${fmtRatio(mult.lo)}x \u2013 ${fmtRatio(mult.hi)}x)</span>`];
+          // The metrics that count people hurt also get the multiple if human
+          // cars were empty as often as this line's.
+          const emptyLine = mult === null || INSIDE_ONLY[m.key].hi === 0 ? "" : ifEmptyLine(row, m.key);
           const kLine = est.k !== null ? `${countHtml(m, splur(est.k, "incident"))} \u2192 ` : "";
           const ciLabel = est.k !== null ? "95% CI" : "Range";
           const srcLine = (est.k === null && humanBench)
@@ -5299,6 +5502,7 @@ function renderMpiSummaryCards(series) {
           <div class="mpi-card-metric${m.primary ? " primary" : ""}${hl}" data-metric="${m.key}">
             <div>${m.cardLabel}: ${kLine}<span class="mpi-card-whole"><span class="mpi-card-mpi">${fmtWhole(est.postMedian)} MPI</span>${multStr}</span></div>
             <div class="mpi-card-ci">${ciLabel}: <span class="mpi-card-whole">${fmtWhole(est.lo)} \u2013 ${fmtWhole(est.hi)}</span>${multRange}${srcHint}</div>
+            ${emptyLine}
             ${srcLine}
           </div>`;
         }).join("")}
@@ -5319,7 +5523,7 @@ function renderStressTestTable(series) {
         <td class="num pair"><span>${fmtWhole(stress.av.postMedian)};</span> <span>${fmtWhole(stress.av.lo)} \u2013 ${fmtWhole(stress.av.hi)}</span></td>
         <td class="num">${fmtWhole(stress.human.lo)} \u2013 ${fmtWhole(stress.human.hi)}</td>
         <td class="num">${fmtRatio(stress.ratioLo)}x \u2013 ${fmtRatio(stress.ratioHi)}x</td>
-        <td>${stressBadge(stress, stress.av.k)}</td>
+        <td>${stressBadge(stress, stress.av.k)}${stress.ifEmptyKey === stress.verdictKey ? "" : ifEmptyMark(row, stress)}</td>
       </tr>`;
     })
   ).join("");
@@ -5346,8 +5550,8 @@ function renderStressTestTable(series) {
     <p>
 How wrong Claude's fault judgments would have to be to change the verdicts.
 The multiplier is the smallest factor that the true at-fault fraction would need to exceed the judged at-fault fraction before changing the at-fault verdict.
-(We're defining fault as the probability, as judged by Claude from the incident narrative, that an expert human driver would've avoided the collision. And in the case of humans, we generously assume 50% fault.)
-<!-- Claude: the human band bounds the same quantity using legal-fault shares (50% floor), since expert avoidability cannot be lower. -->
+(We're defining fault as the probability, as judged by Claude from the incident narrative, that an expert human driver would've avoided the collision. And in the case of humans, we conservatively only count crashes where the insurer paid for someone else's damage.)
+<!-- Claude: the human band bounds the same quantity: its low edge takes every crash to be the driver's fault, and its high edge counts only crashes where an insurer paid for damage the driver did to someone else's property. -->
     </p>
     <div class="table-wrap"><table class="source-table stress-table" id="sanity-fault-flip">
       <thead><tr><th>Company</th><th class="num">Judged fault</th><th>Current verdict</th><th class="num">Flip multiplier</th><th>Verdict after flip</th></tr></thead>
@@ -6161,7 +6365,8 @@ function loadUiStateFromLocation() {
   syncUrlState();
 }
 
-// The page's asserts fail loudly by throwing (rules 9 and 12); an uncaught
+// The page's asserts fail loudly by throwing (AGENTS.md's anti-magic and
+// anti-robustness rules); an uncaught
 // error or promise rejection, at init or in a later redraw, shows in the
 // page's banner with its message (the window "error" and
 // "unhandledrejection" handlers init sets up first). Until 2026-10-31 such a
@@ -6294,16 +6499,29 @@ const PENDING_LABEL = "[Not counted until the month is complete]";
 // row (place, crash partner, speed, fault) is this crash's and the narrative
 // is not. The words are the human's (2026-12-18).
 const NARRATIVE_COPY_LABEL = "[NB: Error in NHTSA data; following is the wrong narrative]";
+// A crash whose severity police gave: its report is filed with the severity
+// Unknown, its narrative says that someone was taken to a hospital but not how
+// badly they were hurt, and police said (data/slurp.py POLICE_SEVERITY; its
+// record, and a second AV's of the same crash, carries `policeSeverity:
+// true`). The narrative shown says "unknown injuries" or nothing, so the row's
+// severity needs its source beside it. Since 2026-12-25; the assumptions
+// entries incidents-police-severity and incidents-police-tempe have the rule
+// and the sources.
+// label must say that NHTSA's record gives this crash's injury severity as
+// Unknown, and that the severity shown in the row comes from what police
+// said. The human approved these words (2026-12-25).
+const POLICE_SEVERITY_LABEL = "[Severity via police, unknown in NHTSA's data]";
 // The incident browser's record marks: a field whose presence sets a
 // record's row apart, the label the row's narrative then leads with, and the
-// class the row then takes (none for a second AV or a narrative copy, whose
-// label is enough). The pending mark is first, so a pending row's narrative
-// leads with it whatever else the record is.
+// class the row then takes (none for a second AV, a narrative copy or a
+// severity from police, whose label is enough). The pending mark is first, so
+// a pending row's narrative leads with it whatever else the record is.
 const RECORD_MARKS = [
   {field: "pending", label: PENDING_LABEL, rowClass: "pending"},
   {field: "secondOf", label: SECOND_INVOLVEMENT_LABEL, rowClass: ""},
   {field: "preprint", label: PREPRINT_LABEL, rowClass: "preprint"},
   {field: "narrativeOf", label: NARRATIVE_COPY_LABEL, rowClass: ""},
+  {field: "policeSeverity", label: POLICE_SEVERITY_LABEL, rowClass: ""},
 ];
 function narrativeToggleName(reportId) {
   return `Narrative of report ${reportId}`;
@@ -6416,8 +6634,8 @@ function renderTable() {
       ? "[\"Confidential Business Information\"]"
       : (r.narrative || "");
     // A marked record's row (RECORD_MARKS: a second AV, a preprint, a
-    // narrative copy) leads its narrative with each mark's label and takes
-    // each mark's class.
+    // narrative copy, a severity from police) leads its narrative with each
+    // mark's label and takes each mark's class.
     const marks = RECORD_MARKS.filter(mark => r[mark.field] !== undefined);
     const narrativeText = [...marks.map(mark => mark.label), filedText].join(" ");
     tr.className = marks.map(mark => mark.rowClass).join(" ").trim();
@@ -6598,6 +6816,21 @@ const PAX_PRESENT = new Set([
   "Subject Vehicle - Passenger In Vehicle, Belt Use Not Stated",
 ]);
 const PAX_UNKNOWN = new Set(["Unknown", ""]);
+// Whether anybody at all was in the robotaxi, for the share of a line's miles
+// taken to be empty (emptyShare): a passenger, or Tesla's safety monitor, who
+// is in the car on every Tesla trip off the no-monitor line (each Tesla report
+// is reviewed onto it or not, data/slurp.py) and can be hurt as a passenger
+// can. The Passenger presence table counts passengers alone. A report that
+// says neither is in neither.
+function monitorAboard(inc) {
+  return inc.helmer === "Tesla" && !inc.series.includes("TeslaNoMonitor");
+}
+function somebodyAboard(inc) {
+  return monitorAboard(inc) || PAX_PRESENT.has(inc.belted);
+}
+function nobodyAboard(inc) {
+  return !monitorAboard(inc) && PAX_NONE.has(inc.belted);
+}
 
 // The SGO pre-crash movement codes of a stationary AV. "Parked" is a code only
 // Waymo files (mostly curbside pickups and drop-offs); counting "Stopped"
@@ -6635,7 +6868,17 @@ const SV_MOVEMENT_UNKNOWN = new Set(["", "Unknown"]);
 // quals/assumptions-list.qual.mjs recounts both from the incidents, so a
 // re-rating that moves either turns it red until they are restated here,
 // with the date in the two texts.
-const SGO_EXEMPT_KIND = {before: "2025-06", faultPct: 9, massPct: 32};
+// `perMillion` and `othersPerMillion` (2026-12-24): Waymo's reports of that
+// kind, and all its others, per million of its miles in the twelve months
+// before the carve-out and in the months `after` gives (452 and 271 reports
+// over 69.5M miles; 217 and 207 over 77.7M). The kind fell 57%, the others
+// 32%, so the kind fell 37% beyond them (40% through June 2026, 42% through
+// October), and the others hold some exempted crashes too (a moving AV
+// struck). Until then the note and the entry put the loss at "roughly a
+// quarter to a third" of such reports, which is about their share of ALL
+// Waymo's reports (audit 2026-12-24).
+const SGO_EXEMPT_KIND = {before: "2025-06", after: ["2025-07", "2025-12"], faultPct: 9, massPct: 32,
+  perMillion: [6.5, 2.8], othersPerMillion: [3.9, 2.7]};
 
 // The grayed row a company with no incidents in the window keeps in the
 // incident-count tables (Passenger presence, Severity breakdown, Reporting
@@ -6729,8 +6972,8 @@ function dispersionVerdict(totalK, chiSq, df) {
 //              file's constants, functions or headings, or for data/vmt.csv a
 //              line and its months), drawn as plain text: they are names of
 //              files, constants and data/README.md's sections, which a reader
-//              looks up, not copy (rule 7 does not reach them, so they are
-//              neither AI text nor Latin);
+//              looks up, not copy (the Latin-microcopy rule does not reach
+//              them, so they are neither AI text nor Latin);
 //   covers     (mileage entries) {line: [first month, last month]}: the
 //              data/vmt.csv months whose estimate the entry describes;
 //   bands      (human-benchmark entries) [metric key, cohort] pairs of
@@ -6799,8 +7042,8 @@ const ASSUMPTION_COLUMNS = [
 
 const ASSUMPTIONS = [
   // --- Tesla's miles --------------------------------------------------------
-  {id: "tesla-deck-reading", group: "tesla", values: {},
-    text: () => `From July 2025 through June 2026 Tesla's miles are its own 'Cumulative Paid Robotaxi Miles' chart, read from the vector paths of its Q4-2025, Q1-2026 and Q2-2026 update decks (${fmtWhole(vmtRowAt("Tesla", "2026-06").vmtCume)} miles by June 30, 2026), and taken as every mile of its Texas robotaxi service, empty driving included, with or without a safety monitor aboard. Tesla has not said what 'paid' counts: the chart has no footnote in any of the three decks (filed with its 8-Ks of [Jan 28, 2026](https://www.sec.gov/Archives/edgar/data/1318605/000162828026003837/exhibit991.htm), [Apr 22, 2026](https://www.sec.gov/Archives/edgar/data/1318605/000162828026026551/exhibit991.htm) and [Jul 22, 2026](https://www.sec.gov/Archives/edgar/data/1318605/000162828026049213/exhibit991.htm)), whose text says only that 'paid Robotaxi miles nearly doubled sequentially' in Q1 2026, and none of its earnings calls from October 2025 to October 2026 defines it. The reading is the one the other companies' miles take: Waymo's rider-only miles are its driving 'with no human behind the wheel' ([Waymo, 2023](https://assets.ctfassets.net/e6t5diu0txbw/3K0JwPci0fGL8j6IDu9Mo3/03a4741f5cb81c4957ef5f106a663b3e/Safety_Performance_of_Waymo_RO_at_1M_miles.pdf)), its cars 'not always occupied by a human (e.g., before or in between picking up passengers)' ([Kusano et al., 2023](https://arxiv.org/abs/2312.12675)), and the crashes NHTSA collects from every company include those with nobody aboard. Every all-modes Tesla rate through June 2026 rests on this reading (the Tesla (no safety monitor) line's rest on Tesla's safety page instead, below); if 'paid' means only miles with a rider aboard, the true total and Tesla's miles per incident are higher.`,
+  {id: "tesla-deck-reading", group: "tesla", values: {callDay: "2025-10-22", spoken: 250000, chart: 224000},
+    text: v => `From July 2025 through June 2026 Tesla's miles are its own 'Cumulative Paid Robotaxi Miles' chart, read from the vector paths of its Q4-2025, Q1-2026 and Q2-2026 update decks (${fmtWhole(vmtRowAt("Tesla", "2026-06").vmtCume)} miles by June 30, 2026), and taken as every mile of its Texas robotaxi service, empty driving included, with or without a safety monitor aboard. Tesla has not said what 'paid' counts: the chart has no footnote in any of the three decks (filed with its 8-Ks of [Jan 28, 2026](https://www.sec.gov/Archives/edgar/data/1318605/000162828026003837/exhibit991.htm), [Apr 22, 2026](https://www.sec.gov/Archives/edgar/data/1318605/000162828026026551/exhibit991.htm) and [Jul 22, 2026](https://www.sec.gov/Archives/edgar/data/1318605/000162828026049213/exhibit991.htm)), whose text says only that 'paid Robotaxi miles nearly doubled sequentially' in Q1 2026, and none of its earnings calls from October 2025 to October 2026 defines it. The reading is the one the other companies' miles take: Waymo's rider-only miles are its driving 'with no human behind the wheel' ([Waymo, 2023](https://assets.ctfassets.net/e6t5diu0txbw/3K0JwPci0fGL8j6IDu9Mo3/03a4741f5cb81c4957ef5f106a663b3e/Safety_Performance_of_Waymo_RO_at_1M_miles.pdf)), its cars 'not always occupied by a human (e.g., before or in between picking up passengers)' ([Kusano et al., 2023](https://arxiv.org/abs/2312.12675)), and the crashes NHTSA collects from every company include those with nobody aboard. One figure points the other way: Tesla's 'more than a quarter million miles' for the Austin fleet, on its call of ${fmtDay(v.callDay)}, is about ${Math.round(100 * (v.spoken / v.chart - 1))}% above the chart that day (about ${fmtWhole(v.chart)}), as it would be if 'paid' left empty driving out; the chart's range (below) still reaches it. Every all-modes Tesla rate through June 2026 rests on this reading (the Tesla (no safety monitor) line's rest on Tesla's safety page instead, below); if 'paid' means only miles with a rider aboard, the true total and Tesla's miles per incident are higher.`,
     covers: {Tesla: ["2025-07", "2026-06"]},
     where: [["data/vmt.csv", "tesla 2025-07 – 2026-06"], ["quals/tesla-vmt-provenance.qual.mjs", "PINS"]]},
   {id: "tesla-deck-ranges", group: "tesla", values: {cumLo: 0.97, cumHi: 1.15, monLo: 0.85, monHi: 1.25},
@@ -6815,7 +7058,7 @@ const ASSUMPTIONS = [
     where: [["data/vmt.csv", "tesla 2025-06 – 2025-08"], ["quals/tesla-vmt-provenance.qual.mjs", "DECK_READINGS, CALL_FLOOR_JUL_2025"]]},
   {id: "tesla-bay-area", group: "tesla", values: {},
     text: () => `Tesla's Bay Area service, which has a person in the driver's seat, is taken to be outside the chart: Tesla tracks it as a separate series, and the chart's ${fmtWhole(vmtRowAt("Tesla", "2025-08").vmtBest)} miles in August 2025 are too few to hold it. Its miles are left out of every Tesla rate, and so are its crashes, which Tesla files, when NHTSA's rules call for a report, in NHTSA's driver-assistance file, which the page does not count; no range carries this.`,
-    where: [["data/vmt.csv", "tesla 2025-09 – 2026-06"]]},
+    where: [["data/vmt.csv", "tesla 2025-09 – 2026-06"], ["data/slurp.py", "NON_ADS_FILE_REVIEW_TYPES"]]},
   {id: "tesla-drivers-seat", group: "tesla", values: {},
     text: () => `From September 2025 to June 2026 the chart's miles may include trips with a safety monitor in the driver's seat (Tesla said so of highway trips in September 2025, and a rider reported routine ones in Austin in January 2026). A crash on such a trip, if it ran as FSD (Supervised), would be filed, if at all, in that driver-assistance file, and only when a Level 2 trigger such as a hospital transport or an airbag deployment applies, while its miles stay in Tesla's rates: a bias in Tesla's favor of unknown size that no range carries.`,
     where: [["data/vmt.csv", "tesla 2025-09 – 2026-06"]]},
@@ -6849,7 +7092,7 @@ const ASSUMPTIONS = [
   // Tracker's Austin camera counts calibrated on Tesla's miles in every city
   // (258,938 miles per unit of weekly mean rate), each day past the page's
   // last times that ratio.
-  {id: "tesla-counter", group: "tesla", values: {pageThrough: "2026-10-18", readOn: "2026-12-04", from: 3112541, to: 10159095, toDay: "2026-12-02", toHour: 13},
+  {id: "tesla-counter", group: "tesla", values: {pageThrough: "2026-10-18", readOn: "2026-12-21", from: 3112541, to: 10159095, toDay: "2026-12-02", toHour: 13},
     text: v => {
       const days = (Date.parse(v.toDay) - Date.parse(v.pageThrough)) / 86400000 - 1;
       return `Past the last day Tesla's safety page has measured (${fmtDay(v.pageThrough)}; unchanged when read on ${fmtDay(v.readOn)}), both Tesla lines' miles rest on Tesla's live counter of 'Miles Driven Autonomously'. The counter's base, a constant of the script on Tesla's Robotaxi page and its [safety page](https://www.tesla.com/robotaxi/safety), moved from ${fmtWhole(v.from)} miles at the end of ${fmtDay(v.pageThrough)}, the safety page's no-monitor total, to ${fmtWhole(v.to)} at ${v.toHour}:00 Austin time on ${fmtDay(v.toDay)}: ${fmtWhole(v.to - v.from)} miles in ${days} days and ${v.toHour} hours of Austin's calendar. The counter is trusted as Tesla's own figure, though Tesla does not say whether the new base is a count or an estimate: that page says the counter 'estimates miles driven at the fleet's current pace'. No range carries an error in the base itself; what the base counts is the next entry's question. Tesla's rates count the counter's miles in full through ${fmtMonth(vmtCountedMonths("Tesla").at(-1))}, and the months after it show only on the charts.`;
@@ -6879,9 +7122,9 @@ const ASSUMPTIONS = [
   // Until 2026-12-15 this entry held the Dec 2 update's pace for the rest of
   // December (values covered, pace TESLA_COUNTER_PACE, factor).
   {id: "tesla-counter-projection", group: "tesla", values: {covered: 369504, baseDay: "2026-12-02", basePace: TESLA_COUNTER_PACE,
-    readMiles: Math.round(TESLA_COUNTER_LATEST.miles), read: 4482489, readDay: "2026-12-15", readHour: 11, restDays: 16, restHours: 13,
+    readMiles: Math.round(TESLA_COUNTER_LATEST.miles), read: 7418257, readDay: "2026-12-23", readHour: 11, restDays: 8, restHours: 13,
     pace: TESLA_COUNTER_LATEST.pace, factor: 2},
-    text: v => `The split of the miles between Tesla's first two counter updates assigns ${fmtWhole(v.covered)} no-monitor miles to December through 13:00 Austin time on ${fmtDay(v.baseDay)}. [Tesla's counter](https://www.tesla.com/robotaxi/safety) has since come from hourly readings that each state a pace, and the Wayback Machine's capture of the newest puts it at ${fmtWhole(v.readMiles)} miles at ${v.readHour}:00 Austin time on ${fmtDay(v.readDay)}, ${fmtWhole(v.read)} more than at that update, all counted in December. For the remaining ${v.restDays} days and ${v.restHours} hours, the central holds the ${fmtWhole(v.pace)} miles a day that reading states, ${Math.round(100 * (v.pace / v.basePace - 1))}% above the ${fmtWhole(v.basePace)} a day stated at the ${fmtDay(v.baseDay)} update, so it assumes that growth stops. Those days' pace could range from ${1 / v.factor} to ${v.factor} times it, a width set by judgment.`,
+    text: v => `The split of the miles between Tesla's first two counter updates assigns ${fmtWhole(v.covered)} no-monitor miles to December through 13:00 Austin time on ${fmtDay(v.baseDay)}. [Tesla's counter](https://www.tesla.com/robotaxi/safety) has since come from hourly readings that each state a pace, and the Wayback Machine's capture of the newest puts it at ${fmtWhole(v.readMiles)} miles at ${v.readHour}:00 Austin time on ${fmtDay(v.readDay)}, ${fmtWhole(v.read)} more than at that update, all counted in December. For the remaining ${v.restDays} days and ${v.restHours} hours, the central holds the ${fmtWhole(v.pace)} miles a day that reading states, the average of the seven days before it and ${Math.round(100 * (v.pace / v.basePace - 1))}% above the ${fmtWhole(v.basePace)} a day stated at the ${fmtDay(v.baseDay)} update, so it assumes no growth or fall after that week. Those days' pace could range from ${1 / v.factor} to ${v.factor} times it, a width set by judgment.`,
     covers: {Tesla: ["2026-12", "2026-12"], TeslaNoMonitor: ["2026-12", "2026-12"]},
     where: [["quals/tesla-camera-miles.qual.mjs", "COUNTER, READINGS, PACE_FACTOR"], ["crashla.js", "TESLA_COUNTER_LATEST"], ["data/vmt.csv", "teslanomonitor 2026-12 – 2026-12"], ["data/README.md", "Ghost months"]]},
   {id: "tesla-oct-nov-ranges", group: "tesla", values: {gap: 0.066, months: {"2026-10": [2304000, 2600000], "2026-11": [5285000, 5531000]}},
@@ -6896,13 +7139,13 @@ const ASSUMPTIONS = [
     text: v => `Waymo's published 'rider-only miles' are taken as every US mile its cars drove with no human driver, empty driving included and none abroad (Waymo does not say); every Waymo rate rests on this, and no range carries it. CPUC's older pilot figures, ${fmtMonth(v.oldFrom)} to ${fmtMonth(v.oldTo)}, which count miles 'during passenger service', are read as the pilot program's driverless miles, empty driving included, the scope of the field that follows them; from ${fmtMonth(v.depFrom)} they are added to CPUC's deployment miles, and before then they stand alone. California miles that CPUC misses fall into the rest of the US estimate, so this moves only how the miles between two published totals split among the months.`,
     where: [["data/README.md", "Waymo anchors"], ["data/waymo-ca-sources.json", "field"]]},
   {id: "waymo-hub-anchors", group: "waymo", values: {eBest: 8144000, eLo: 6414000, eHi: 9882000, sepE: 5726787, sepLo: 3790000, sepHi: 8890000, decAtlanta: 3500000, decE: 3700000},
-    text: v => `From March 2025 each Waymo lifetime anchor is its Safety Impact hub's 'All Locations' total, taken as exact, plus E: an estimate of the miles in places the hub did not yet count at that date. Through December 2025 E was mostly Atlanta (about ${fmtFigure(v.decAtlanta)} of December 2025's ${fmtFigure(v.decE)}, sized as the hub's March 2026 Atlanta total less a guessed first-quarter increment), and also held Santa Clara and Mountain View until the hub counted them and, from late 2025, the newer metros. At the March and June 2026 anchors E is Miami, Dallas, Houston, San Antonio, Orlando and Nashville, which the hub counts from its release of December 16, 2026 (below): ${fmtFigure(v.eBest)} at June's (${fmtFigure(v.eLo)} to ${fmtFigure(v.eHi)}). At the September 2026 anchor, the hub's total through September, E is Denver, Las Vegas and Tampa, which it still does not count, plus California's miles on CPUC's basis beyond those of the hub's four California counties (below): ${fmtFigure(v.sepE)} (${fmtFigure(v.sepLo)} to ${fmtFigure(v.sepHi)}). E's range is the anchor's whole range, and Waymo's rates from 2025 on rest on it.`,
+    text: v => `From March 2025 each Waymo lifetime anchor is its Safety Impact hub's 'All Locations' total (at September 2026 the sum of its county figures, about 4,000 miles more), taken as exact, plus E: an estimate of the miles in places the hub did not yet count at that date. In March 2025 E was the miles the hub listed apart for Mountain View and Atlanta. From June to December 2025 it was mostly Atlanta (about ${fmtFigure(v.decAtlanta)} of December 2025's ${fmtFigure(v.decE)}, sized as the hub's March 2026 Atlanta total less a guessed first-quarter increment), and also held Santa Clara until the hub counted it and, from late 2025, the newer metros. At the March and June 2026 anchors E is Miami, Dallas, Houston, San Antonio, Orlando and Nashville, which the hub counts from its release of December 16, 2026 (below): ${fmtFigure(v.eBest)} at June's (${fmtFigure(v.eLo)} to ${fmtFigure(v.eHi)}). At the September 2026 anchor, the hub's total through September, E is Denver, Las Vegas and Tampa, which it still does not count, plus California's miles on CPUC's basis beyond those of the hub's four California counties (below): ${fmtFigure(v.sepE)} (${fmtFigure(v.sepLo)} to ${fmtFigure(v.sepHi)}). E's range is the anchor's whole range, and Waymo's rates from 2025 on rest on it.`,
     where: [["data/waymo_vmt.py", "KNOTS"], ["data/README.md", "Waymo anchors"], ["quals/waymo-vmt-model.qual.mjs", "HUB"]]},
   {id: "waymo-e-size", group: "waymo", values: {lifetime: 16485662, reports: 83, q1: 14, h1: 41, rate: 5.03},
-    text: v => `The six metros the hub first counted in its release of December 16, 2026 (Miami, Dallas, Houston, San Antonio, Orlando and Nashville) have the lifetime miles it gives them through September 2026, ${fmtFigure(v.lifetime)}, shared out among 2026's months by their in-scope crash reports (${v.reports} in all, ${v.q1} through March and ${v.h1} through June), at ${v.rate} reports per million miles throughout; each anchor's E range is its share's 95% Wilson interval. Denver, Las Vegas and Tampa take the same miles per report, their range the exact Poisson intervals of their reports and of the six metros'. San Diego's miles are in CPUC's statewide filing, and its reports are left out. So for those metros Waymo's crash rate is constant through 2026 by assumption: their miles are shared out by the very reports they divide.`,
+    text: v => `The six metros the hub first counted in its release of December 16, 2026 (Miami, Dallas, Houston, San Antonio, Orlando and Nashville) have the lifetime miles it gives them through September 2026, ${fmtFigure(v.lifetime)}, shared out among 2026's first three quarters by their in-scope crash reports (${v.reports} in all, ${v.q1} through March and ${v.h1} through June), at ${v.rate} reports per million miles in each, and within a quarter by the earlier months' shape (below); each anchor's E range is its share's 95% Wilson interval. Denver, Las Vegas and Tampa take the same miles per report, their range the exact Poisson intervals of their reports and of the six metros'. San Diego's miles are in CPUC's statewide filing, and its reports are left out. So for those metros Waymo's crash rate is the same in each of those quarters by assumption: their miles are shared out by the very reports they divide.`,
     where: [["data/README.md", "Waymo anchors"], ["quals/waymo-vmt-model.qual.mjs", "SIX_LIFETIME, REPORTS"]]},
   {id: "waymo-pre-series", group: "waymo", values: {c: 205000, lo: 150000, hi: 260000},
-    text: v => `Every Waymo lifetime figure is taken to include the same miles driven before July 2021, where the series starts: ${fmtWhole(v.c)} (${fmtWhole(v.lo)} to ${fmtWhole(v.hi)}), from Waymo's yearly totals, with January to June 2021 between its late-2020 daily rate and half of 2021's miles. That shared ${fmtWhole(PRE_SERIES_OFFSET.Waymo.range)}-mile range is in every month-end range and cancels in windows starting after ${fmtMonth(PRE_SERIES_OFFSET.Waymo.from)}.`,
+    text: v => `Every Waymo lifetime figure is taken to include the same miles driven before July 2021, where the series starts: ${fmtWhole(v.c)} (${fmtWhole(v.lo)} to ${fmtWhole(v.hi)}), from Waymo's yearly totals, with January to June 2021 between its late-2020 daily rate and half of 2021's miles. That shared ${fmtWhole(PRE_SERIES_OFFSET.Waymo.range)}-mile range is in every month-end range from ${fmtMonth(PRE_SERIES_OFFSET.Waymo.from)}, and part of it in the earlier ones, and cancels in windows starting after ${fmtMonth(PRE_SERIES_OFFSET.Waymo.from)}.`,
     where: [["data/waymo_vmt.py", "OFFSET"], ["crashla.js", "PRE_SERIES_OFFSET"]]},
   {id: "waymo-early-figures", group: "waymo", values: {o714: 7150000, floor: 14800000, floorMonth: "2024-03", jLo: 0.5, jHi: 2},
     text: v => `Waymo's figures before 2025 are read at their printed precision, with a judgment where one is loose: Swiss Re's count 'to 8/1/2023' may include August 1, 'over 7.14 million' (October 2023) means under ${fmtFigure(v.o714)}, 'Over ${fmtFigure(v.floor)}' (${fmtMonth(v.floorMonth)}) is a floor on all of Waymo's miles, and January 22 to 31, 2023, after the first million, are allowed ${v.jLo} to ${v.jHi} times January's earlier daily rate. Only windows reaching back before 2025 rest on them.`,
@@ -6911,38 +7154,38 @@ const ASSUMPTIONS = [
     text: v => `Between Waymo's published totals through March 2026, California's months from ${fmtMonth(v.caFrom)} are CPUC's measured miles and the rest is spread by daily rates drawn as straight lines between the intervals' midpoints, each interval's total kept. Only that rest carries a range: ${v.alloc.toFixed(2)} on a log scale times √((n − 1)/2) for an interval of n months up to six (${v.alloc.toFixed(2)} for three), and half to twice for 2022's twelve months. That width is a prior checked by hiding California's measured months, not on national data.`,
     covers: {Waymo: ["2021-07", "2026-03"]},
     where: [["data/waymo_vmt.py", "ALLOC, CALIBRATED_MONTHS, LONG_INTERVAL_WIDTH"]]},
-  {id: "waymo-california-ratio", group: "waymo", values: {q2: 1.0576, q1: 1.04, q3: 0.9265, ca: 3},
-    text: v => `From July 2026 Waymo's California miles are CPUC's filed miles times ${v.q2}, the ratio of the hub's four California counties to CPUC's statewide total in the second quarter of 2026 (from April to June it only splits that measured quarter by CPUC's months; the first quarter's ratio was ${v.q1.toFixed(3)}). In the third quarter the hub's four counties came to only ${v.q3} of CPUC's statewide miles; the rows keep CPUC's basis, the count of every driverless mile under California's permits, which is what the crash counts hold, and the September 2026 anchor carries the difference in E (above). The hub's lower figure lies outside the range on purpose. The second quarter's ratio is carried through ${fmtMonth(vmtLineMonths("Waymo").at(-1))}, October to December at September's filed daily rate. Its share of the range is ${v.ca}% either way from April to September 2026; from October it lies inside the months' whole-row ranges (below).`,
+  {id: "waymo-california-ratio", group: "waymo", values: {q2: 1.0576, q1: 1.04, q3: 0.9265, rows: 36582376, filed: 34590033, hub: 32047324, ca: 3},
+    text: v => `From July 2026 Waymo's California miles are CPUC's filed miles times ${v.q2}, the ratio of the hub's four California counties to CPUC's statewide total in the second quarter of 2026 (from April to June it only splits that measured quarter by CPUC's months; the first quarter's ratio was ${v.q1.toFixed(3)}). In the third quarter the hub's four counties came to only ${v.q3} of CPUC's statewide miles. The rows keep CPUC's basis, the count of every driverless mile under California's permits, which is what the crash counts hold, and still raise it by the second quarter's ratio, for miles CPUC may miss: ${fmtFigure(v.rows)} for the quarter, where CPUC's own count is ${fmtFigure(v.filed)} and the hub's counties had ${fmtFigure(v.hub)}. Both lie below the range on purpose. If either is the right count, Waymo's miles run high and its rates look better than they are. The September 2026 anchor carries the difference from the hub in E (above). The second quarter's ratio is carried through September 2026, and the months after start from September's miles, which hold it (below). Its share of the range is ${v.ca}% either way from April to September 2026.`,
     where: [["quals/waymo-vmt-model.qual.mjs", "q2Ratio, CA_BAND, CA_HUB_Q3"], ["data/README.md", "Waymo anchors"]]},
   {id: "waymo-county-extrapolation", group: "waymo", values: {pct: 10},
     text: v => `For April to June 2026 the hub's measured second-quarter miles for Phoenix, Austin and Atlanta are split into months by the earlier months' shape, and for July to September its measured third-quarter miles likewise (since the hub's release of December 16, 2026; until then they were extrapolated from the second quarter's rates within 25% either way), each month within ${v.pct}% either way. The six newer metros' quarterly shares are split the same way. That split is judgment, and a month's range adds its parts' edges as if their errors ran the same way.`,
     covers: {Waymo: ["2026-04", "2026-09"]},
     where: [["data/vmt.csv", "waymo 2026-04 – 2026-09"], ["quals/waymo-vmt-model.qual.mjs", "MEASURED_SPLIT, HUB_Q3, SHAPE"]]},
-  {id: "waymo-weather", group: "waymo", values: {sep: 100000, oct: 170000, nov: 627000, denver: 23000, losAngeles: 83000},
-    text: v => `Weather pauses come off Waymo's estimate where Robotaxi Tracker's app-availability data ([https://robotaxitracker.com/wait-times](https://robotaxitracker.com/wait-times)) shows every pickup point in a city unavailable. They are converted to miles by judgment: about ${fmtWhole(v.sep)} in September 2026 and ${fmtWhole(v.oct)} in October. November deducts ${fmtWhole(v.nov)} miles for two Bay Area ride-hailing pauses totaling about 83 hours, using the hub's measured third-quarter regional average per hour. The whole-month ranges give the weather conversions no separate allowance. For December the Denver Gazette observed a four-day snow pause. Its estimated cost of ${fmtWhole(v.denver)} miles uses Denver's share of crash reports from newer metros as a proxy for its share of their miles. The Los Angeles app showed a pause Dec 1 and service the next day. An assumed 12 hours at the city's third-quarter rate takes off ${fmtWhole(v.losAngeles)} miles. The San Diego pause has no timed restart and no separate deduction.`,
-    where: [["data/vmt.csv", "waymo 2026-09 – 2026-12"], ["quals/waymo-vmt-model.qual.mjs", "PAUSES"]]},
-  {id: "waymo-projection", group: "waymo", values: {octAdd: 170000, novAdd: 380000, decAdd: 490000, caDay: [316000, 323000, 324000]},
+  {id: "waymo-weather", group: "waymo", values: {sep: 100000, oct: 170000, nov: 965000, denver: 28000, losAngeles: 131000, bayShare: 29.1, laShare: 26.8},
+    text: v => `Weather pauses come off Waymo's estimate for October to December 2026. October's, about ${fmtWhole(v.oct)} miles, is judged from Robotaxi Tracker's app-availability data ([https://robotaxitracker.com/wait-times](https://robotaxitracker.com/wait-times)), where every pickup point in a city was unavailable. September's row is the hub's measured quarter, which already holds its pauses, so its judged ${fmtWhole(v.sep)} is only added back to the pace the later months start from. A pause whose place and hours are known costs that place's share of Waymo's US miles, as this page counts them, at the daily pace of its days: ${fmtWhole(v.nov)} miles for two Bay Area pauses of November, about 83 hours at ${v.bayShare}% (the Bay Area's part of the hub's third-quarter miles in California, times California's part of the US total); ${fmtWhole(v.losAngeles)} for Los Angeles on Dec 1, at ${v.laShare}%, its 12 hours assumed between two looks at the app a day apart; and ${fmtWhole(v.denver)} for Denver's four snow days, its share of the newer metros' miles taken from its share of their crash reports. San Diego's pause has no known length and no deduction. The months' ranges give these conversions no allowance of their own.`,
+    where: [["data/vmt.csv", "waymo 2026-10 – 2026-12"], ["quals/waymo-vmt-model.qual.mjs", "PAUSES, TIMED_PAUSES, HUB_Q3_PLACES, SEPTEMBER_NEWER"]]},
+  {id: "waymo-projection", group: "waymo", values: {post: "2026-12-22", through: "2026-12-21", lifetime: 420000000, weekly: 7000000, start: 814950, end: 1017523, week: 7.08, higher: 11},
     text: v => {
       const last = vmtLineMonths("Waymo").at(-1);
       const low = MILES_FORECAST.find(f => f.helmer === "Waymo").components[0].parts[0].lo;
-      return `October and November 2026 repeat each part of September's estimate at its daily rate, with no growth, plus judged allowances for openings and added service area (about ${fmtWhole(v.octAdd)} in October and ${fmtWhole(v.novAdd)} in November), less those pauses. Nothing is taken off November for Waymo's halt of freeway driving (California's DMV barred its driverless cars from freeways on Nov 11, 2026, and Waymo then kept its robotaxis off freeways in every market): no source gives the freeway share of its miles, and California's driverless miles a day did not fall through the freeway suspension of May 21 to late July 2026 (about ${fmtWhole(v.caDay[0])} in May, ${fmtWhole(v.caDay[1])} in June and ${fmtWhole(v.caDay[2])} in July, by CPUC's count). Waymo's rates run through ${fmtMonth(vmtCountedMonths("Waymo").at(-1))}; the months after it show only on the charts, and the last, ${fmtMonth(last)}, held flat, sets the low edge of Waymo's miles forecast (${fmtFigure(low)}, below). December starts from September's daily rate before its weather deduction. Openings and service-area expansions add an estimated ${fmtWhole(v.decAdd)} miles over December, including the Texas and Florida additions on Dec 8.`;
+      return `No source splits Waymo's miles after September 2026 by month. Its [year-end post](https://waymo.com/blog/2026/12/2026-year-in-review/) of ${fmtDay(v.post)} gives two floors: a lifetime total of 'over ${fmtWhole(v.lifetime / 1e6)} million fully autonomous miles' and a pace of 'more than ${fmtWhole(v.weekly / 1e6)} million miles every week'. October to December follow the least steady growth that meets both: miles a day rise in a straight line from September's daily rate before its weather deduction, ${fmtWhole(v.start)}, to ${fmtWhole(v.end)} on ${fmtDay(v.through)}, the last whole day before the post, less those pauses, and hold there to the month's end. On that line the lifetime total reaches ${fmtWhole(v.lifetime / 1e6)} million on that day and the week to it runs at ${v.week} million miles, so Waymo's two figures agree with each other and with September's total. Growth may have come in steps instead, and since both figures are floors the true miles are likelier above the estimate than below it. The lifetime figure is taken to count the same miles as this page's total, the California miles beyond the hub's counties included (above); if it leaves those out, as the hub does, these months' miles ran about ${v.higher}% higher, inside their ranges (below). Nothing separate is taken off for Waymo's halt of freeway driving from November 11, 2026, since both figures came after it. Waymo's rates run through ${fmtMonth(vmtCountedMonths("Waymo").at(-1))}; the months after it show only on the charts, and the last, ${fmtMonth(last)}, held flat, sets the low edge of Waymo's miles forecast (${fmtFigure(low)}, below).`;
     },
     covers: {Waymo: ["2026-10", "2026-12"]},
-    where: [["data/vmt.csv", "waymo 2026-10 – 2026-12"], ["data/README.md", "Ghost months"], ["quals/waymo-vmt-model.qual.mjs", "OPENINGS, PAUSES"], ["data/waymo-ca.csv", ""]]},
-  {id: "waymo-ghost-range", group: "waymo", values: {caTo: "2026-09"},
+    where: [["data/vmt.csv", "waymo 2026-10 – 2026-12"], ["data/README.md", "Ghost months"], ["quals/waymo-vmt-model.qual.mjs", "STATED, PAUSES"]]},
+  {id: "waymo-ghost-range", group: "waymo", values: {shape: 0.2, caFrom: "2024-01", inside: 86, tested: 90, sinceLo: 72008341, sinceHi: 81522125, top: 8000000},
     text: v => {
-      const [oct, nov] = ["2026-10", "2026-11"].map(month => vmtRowAt("Waymo", month));
-      const edge = (row, side) => (row[side] / row.vmtBest).toFixed(3);
-      return `Their ranges, ${edge(oct, "vmtMin")} to ${edge(oct, "vmtMax")} times the estimate for October and ${edge(nov, "vmtMin")} to ${edge(nov, "vmtMax")} for November, come from a backtest of extrapolating CPUC's monthly California miles and the hub's quarterly county miles k months ahead. They widen with the months since the latest quarter both have measured, the third quarter of 2026 (through ${fmtMonth(v.caTo)}, CPUC's filings and the hub's release of December 16, 2026 alike): October one month out, November two and December three. The newer metros' estimate has no allowance of its own in them.`;
+      const row = vmtRowAt("Waymo", "2026-10");
+      const edge = side => (row[side] / row.vmtBest).toFixed(3);
+      return `Each of those months ranges from ${edge("vmtMin")} to ${edge("vmtMax")} times its estimate, two parts combined as independent errors. One is how far a month can lie from the line, ${v.shape.toFixed(2)} either way on a log scale, the allowance the months through March 2026 have (above): rebuilding California's measured months the same way, three at a time from their total and the month before them, from ${fmtMonth(v.caFrom)} on, put ${v.inside} of ${v.tested} within it, the misses all around June 2025's shutdown. The other is the total from October 1 through ${fmtDay("2026-12-21")}, ${fmtFigure(v.sinceLo)} to ${fmtFigure(v.sinceHi)} miles: from the lifetime floor less September's total at its high edge, to a last week just under ${fmtWhole(v.top / 1e6)} million.`;
     },
-    where: [["data/README.md", "Ghost months"], ["quals/waymo-vmt-model.qual.mjs", "GHOST_BAND"]]},
+    where: [["data/README.md", "Ghost months"], ["quals/waymo-vmt-model.qual.mjs", "STATED, MONTH_SHAPE"]]},
 
   // --- Zoox's miles ---------------------------------------------------------
   {id: "zoox-statements", group: "zoox", values: {s0: [1250000, 1350000], s1: [1880000, 2000000], s2: [3000000, 3200000]},
     text: v => `Zoox's four mileage statements are read as ranges: its millionth mile, 'just last week' in Fortune's report of what its CTO said on Monday, Dec 8, 2025, as December 1 to 7; 'approximately 1.3 million' at Dec 31, 2025 as ${fmtFigure(v.s0[0])} to ${fmtFigure(v.s0[1])}; 'nearly two million' (Mar 24, 2026) as ${fmtFigure(v.s1[0])} to ${fmtFigure(v.s1[1])}; 'more than 3 million' (Aug 5, 2026) as ${fmtFigure(v.s2[0])} to ${fmtFigure(v.s2[1])}, though the month-end ranges take only its floor. Each is taken as all-time driverless miles in every city, without safety-driver testing; every Zoox rate from June 2025 rests on them.`,
     where: [["quals/zoox-vmt-model.qual.mjs", "S0, S1, S2, CROSS"], ["data/README.md", "Zoox anchors"]]},
-  {id: "zoox-path", group: "zoox", values: {},
-    text: () => `Zoox's miles outside California, mostly Las Vegas, follow the smoothest path those statements allow: the least month-to-month change in their daily rate from May 2025. It runs along two of the statements' edges, the most miles allowed through Nov 30, 2025 (the millionth mile not before Dec 1) and the fewest through Dec 31, 2025 (1.25 million), so June to November 2025's miles sit at the high end of what the statements allow and December 2025's, and the rate held after them, at the low end; the ranges allow the rest.`,
+  {id: "zoox-path", group: "zoox", values: {rateLo: 5635, rateHi: 7049},
+    text: v => `Zoox's miles outside California, mostly Las Vegas, follow the smoothest path those statements allow: the least month-to-month change in their daily rate from May 2025. It runs along two of the statements' edges, the most miles allowed through Nov 30, 2025 (the millionth mile not before Dec 1) and the fewest through Dec 31, 2025 (1.25 million), so June to November 2025's miles sit at the high end of what the statements allow and December 2025's at the low end. The rate held after December (below) is at neither end: the statements allow any flat rate from ${fmtWhole(v.rateLo)} to ${fmtWhole(v.rateHi)} miles a driving day. The ranges allow the rest.`,
     where: [["quals/zoox-vmt-model.qual.mjs", "BINDING, CONSTRAINTS"]]},
   {id: "zoox-flat-rate", group: "zoox", values: {rate: 6500.65, pause: 5, cap: 100, nhtsaCars: 600},
     text: v => `From December 2025 that path holds Las Vegas at ${v.rate.toLocaleString(NUMBER_LOCALE, {minimumFractionDigits: 2})} miles a driving day through ${fmtMonth(vmtLineMonths("Zoox").at(-1))}, with no growth, since no later statement requires a change; a passenger outage on January 22 to 26, 2026 counts as ${v.pause} days without driving there. The end of Las Vegas's ${v.cap}-car cap (Sep 25, 2026) and the ${v.nhtsaCars} cars NHTSA now allows at once are not modeled.`,
@@ -6998,24 +7241,28 @@ const ASSUMPTIONS = [
     text: v => `A month's Monthly reports, due on the 15th of the next month, are taken to be in NHTSA's file by that same release, unless half or more of a company's Monthly reports for its latest checked month came a release late: that company's months just before the newest are then pending too (none now). Yet ${v.late} of Waymo's ${v.of} ${fmtMonth(v.month)} Monthly-track reports came a release late, so a month can be counted short for one release; no range carries this.`,
     where: [["data/slurp.py", "MONTHLY_ARRIVAL_LAG, MONTHLY_ARRIVAL_OBSERVATIONS, MONTHLY_ARRIVAL_MONTHS_EXCLUDED, check_monthly_arrivals"]]},
   {id: "reporting-sgo-exemption", group: "reporting", values: {},
-    text: () => `Since June 16, 2025 NHTSA has not required a report of a minor crash in which another vehicle struck the AV (under $1,000 of damage, nobody taken to a hospital, no airbag or other trigger). The page does not add such crashes back (the sanity section's note on reporting thresholds sizes the loss at roughly a quarter to a third of Waymo's property-damage reports of a stopped AV being struck), so its all-incident and nonstationary counts run low against the human benchmarks, which include them. The at-fault metrics lose less but are not immune, and nothing adds that back either: as rated since November 2026, Waymo's crashes of that kind before ${fmtMonth(SGO_EXEMPT_KIND.before)} (the AV stopped or parked, the other vehicle moving, nobody injured) average ${SGO_EXEMPT_KIND.faultPct}% fault and carried ${SGO_EXEMPT_KIND.massPct}% of its at-fault mass in the twelve months before the exemption, so the at-fault counts run low too, by a share that is not known and that no range carries.`,
+    text: () => `Since June 16, 2025 NHTSA has not required a report of a minor crash in which another vehicle struck the AV (under $1,000 of damage, nobody taken to a hospital, no airbag or other trigger). The page does not add such crashes back. Per million miles, Waymo's reports of a stopped or parked AV struck by a moving vehicle with nobody injured fell from ${SGO_EXEMPT_KIND.perMillion[0]} in the twelve months before to ${SGO_EXEMPT_KIND.perMillion[1]} in ${SGO_EXEMPT_KIND.after.map(fmtMonth).join(" to ")}, and its other reports from ${SGO_EXEMPT_KIND.othersPerMillion[0]} to ${SGO_EXEMPT_KIND.othersPerMillion[1]}, so more than a third of that kind look to be missing beyond the general fall. The human benchmarks include such crashes, so the all-incident and nonstationary comparisons lean toward the AVs: had that kind fallen only as much as the others, Waymo's miles per incident of any kind would be about a quarter lower. The at-fault metrics lose less but are not immune, and nothing adds that back either: as rated since November 2026, Waymo's crashes of that kind before ${fmtMonth(SGO_EXEMPT_KIND.before)} average ${SGO_EXEMPT_KIND.faultPct}% fault and carried ${SGO_EXEMPT_KIND.massPct}% of its at-fault mass in the twelve months before the exemption, so the at-fault counts run low too, by a share that is not known and that no range carries.`,
     where: [["crashla.js", "METRIC_DEFS, SGO_EXEMPT_KIND"]]},
-  {id: "reporting-unfiled", group: "reporting", values: {},
-    text: () => `Companies are taken to file every crash NHTSA requires; only when reports arrive is measured, and a crash never filed has no allowance anywhere.`,
+  {id: "reporting-unfiled", group: "reporting", values: {audit: "AQ25002", opened: "2025-08-19"},
+    text: v => `Companies are taken to file every crash NHTSA requires; only when reports arrive is measured, and a crash never filed has no allowance anywhere. On ${fmtDay(v.opened)} NHTSA opened [an audit of Tesla's crash reporting](https://static.nhtsa.gov/odi/inv/2025/INOA-${v.audit}-18184.pdf), over reports filed months after their crashes, to find among other things whether any crash is still unreported.`,
     where: [["data/slurp.py", "MONTHLY_ARRIVAL_OBSERVATIONS"]]},
 
   // --- Which crashes count, and fault ---------------------------------------
   {id: "incidents-operator-scope", group: "incidents", values: {n: 3},
-    text: v => `A crash counts when the car was in a mode whose miles are in its company's denominator: for Tesla with or without a safety monitor aboard or a remote operator, and for Waymo and Zoox only with no safety driver aboard, remote help included. ${v.n} Waymo reports' operator codes are corrected from their narratives.`,
+    text: v => `A crash counts when the car was in a mode whose miles are in its company's denominator: for Tesla with or without a safety monitor aboard or a remote operator, and for Waymo and Zoox only with no safety driver aboard, remote help included. ${v.n} Waymo reports' operator codes are corrected from their narratives, in one of them, whose narrative names no driver, because Waymo's own list of driverless crashes also holds it.`,
     where: [["data/slurp.py", "PUBLIC_SERVICE_OPERATOR_TYPES, EXCLUDED_OPERATOR_TYPES, OPERATOR_TYPE_OVERRIDE, SAFETY_DRIVER_EXEMPT_ENTITIES"]]},
   {id: "incidents-remote-driving", group: "incidents", values: {n: 6, remote: 3, manual: 1},
     text: v => `The ${v.n} Tesla crashes in which a remote operator, not the software, was driving count on no line. The miles such operators drive stay in Tesla's denominators, taken as negligible since remote takeovers are low-speed recoveries. Reports that mention a remote operator or carry its operator code (${v.remote}), or mention manual driving (${v.manual}), count: on review the software was driving at contact.`,
     where: [["data/slurp.py", "TELEOP_DRIVEN_REPORTS, REMOTE_LANGUAGE_ADS_DRIVEN, SAFETY_DRIVER_LANGUAGE_ADS_DRIVEN"]]},
   {id: "incidents-no-monitor-list", group: "incidents", values: {teleop: 3, additions: 14},
-    text: v => `A Tesla crash counts on the Tesla (no safety monitor) line exactly when a remote operator was not driving (${v.teleop} on Tesla's list were, and count on no line) and either Tesla's own list of no-monitor crashes holds it or it is newer than that list and its narrative names no safety monitor (${v.additions} so far, each reviewed at the release that brings it until a list holds it; in a month the list covers, such a crash is pending until NHTSA's file is complete for the month). That second rule takes a narrative to name the monitor whenever one was aboard, as every in-scope Tesla narrative of 2026 has. Reports whose narratives put a monitor aboard count only on the all-modes line.`,
+    text: v => `A Tesla crash counts on the Tesla (no safety monitor) line exactly when a remote operator was not driving (${v.teleop} on Tesla's list were, and count on no line) and either Tesla's own list of no-monitor crashes holds it or it is newer than that list and its narrative names no safety monitor (${v.additions} so far, each reviewed at the release that brings it until a list holds it; in a month the list covers, such a crash is pending until NHTSA's file is complete for the month). That second rule takes a narrative to name the monitor whenever one was aboard, as every in-scope Tesla narrative of 2026 that Tesla's list can check does. Reports whose narratives put a monitor aboard count only on the all-modes line.`,
     where: [["data/slurp.py", "TESLA_NO_MONITOR_REPORTS, TESLA_NO_MONITOR_ADDITIONS, TESLA_MONITOR_ABOARD_REPORTS, SAFETY_MONITOR_PATTERN, TESLA_NO_MONITOR_FROM"]]},
-  {id: "incidents-other-files", group: "incidents", values: {n: 1},
-    text: v => `Only NHTSA's files for automated driving systems are counted, plus ${splur(v.n, "report")} found misfiled in its other files and the crashes on Tesla's own list that NHTSA has not yet published (below). A report in those other files with the operator type Consumer or In-Vehicle (Commercial / Test) is taken without review as a person's driving, and one of any other type is reviewed: among the first, Tesla's own-fleet reports in the driver-assistance file, though some from Austin and Dallas in 2026 cannot be ruled out as robotaxi trips, and an alleged fatality in Austin in July 2026 coded Consumer in its OTHER file.`,
+  {id: "incidents-other-files", group: "incidents", values: {n: 1, own: 10, from: "2025-09", to: "2026-09", cities: ["Austin", "Dallas", "Tampa"], transports: 4, airbags: 4},
+    text: v => {
+      const own = incidents.filter(r => r.helmer === "Tesla");
+      const transports = own.filter(r => HOSPITALIZATION_SEVERITIES.has(r.severity)).length, airbags = own.filter(r => r.airbagAny).length;
+      return `Only NHTSA's files for automated driving systems are counted, plus ${splur(v.n, "report")} found misfiled in its other files and the crashes on Tesla's own list that NHTSA has not yet published (below). A report in those other files with the operator type Consumer or In-Vehicle (Commercial / Test) is taken without review as a person's driving, and one of any other type is reviewed. Among the first are ${v.own} reports from Tesla's own fleet in the driver-assistance file, of crashes from ${fmtMonth(v.from)} to ${fmtMonth(v.to)} in ${v.cities.slice(0, -1).join(", ")} and ${v.cities.at(-1)} after its robotaxis had started there. Their narratives are redacted, so none can be ruled out as a robotaxi trip; ${v.transports} had a hospital transport and ${v.airbags} an airbag deployment. Counting them all would take Tesla's hospitalization+ count from ${transports} to ${transports + v.transports} and its airbag count from ${airbags} to ${airbags + v.airbags}, so leaving them out can only favor Tesla, as can leaving out an alleged fatality in Austin in July 2026 coded Consumer in the OTHER file.`;
+    },
     where: [["data/slurp.py", "MISFILED_ADS_REPORTS, NON_ADS_FILE_REVIEW_TYPES, NON_ADS_FILE_EXCLUDED"]]},
   {id: "incidents-preprints", group: "incidents", values: {through: "2026-10-18", operator: "None", type: "Preprint", version: "1",
     blank: ["Incident Time (24:00)", "SV Pre-Crash Movement", "CP Pre-Crash Movement", "Were All Passengers Belted?", "Report Submission Date", "Narrative - CBI?"], published: 32},
@@ -7055,23 +7302,45 @@ const ASSUMPTIONS = [
         SEVERITY_INFO["Moderate W/ Hospitalization"].hosp === true && SEVERITY_INFO["Minor"].injury === true &&
         SEVERITY_INFO["Moderate"].injury === true && SEVERITY_INFO["Minor"].hosp === undefined && SEVERITY_INFO["Moderate"].hosp === undefined,
         "the assumptions list's severity entry says 'W/ Hospitalization' and a bare 'Serious' are a hospital transport and a bare 'Minor' or 'Moderate' an injury without one; SEVERITY_INFO must say so too");
-      return `Injury, hospitalization+, serious injury+ and fatality count the severity each filing alleges for anyone in the crash: 'W/ Hospitalization' and a bare 'Serious' are read as a hospital transport, and the older bare 'Minor' and 'Moderate' as none. Where a filing's severity is Unknown or its narrative flatly contradicts it, a reviewed value from the narrative replaces it, a stated transport becoming Minor W/ Hospitalization unless a source says the injury was serious. A hospital transport the narrative states counts whatever its cause (in one crash the other driver, in a medical emergency, was taken away by ambulance), as the human benchmark counts anyone transported.`;
+      return `Injury, hospitalization+, serious injury+ and fatality count the severity each filing alleges for anyone in the crash: 'W/ Hospitalization' and a bare 'Serious' are read as a hospital transport, and the older bare 'Minor' and 'Moderate' as none. Where a filing's severity is Unknown or its narrative flatly contradicts it, a reviewed value from the narrative replaces it. An Unknown with a stated transport becomes Minor W/ Hospitalization unless police said how bad the injury was (below). A hospital transport the narrative states counts whatever its cause (in one crash the other driver, in a medical emergency, was taken away by ambulance), as the human benchmark counts anyone transported.`;
     },
     where: [["crashla.js", "SEVERITY_INFO"], ["data/slurp.py", "SEVERITY_OVERRIDE"]]},
-  {id: "incidents-airbag", group: "incidents", values: {},
-    text: () => `An airbag deployment in any vehicle in the crash counts, and a deployment the filing leaves unknown counts as none. A few deployments a narrative states but the filing's fields cannot record are added. Waymo's own published crash list, which disagrees with its filings on a few reports in both directions, is not used: NHTSA's field and the report's own narrative are the sources for every company.`,
+  // Since 2026-12-25: until then the entry above told the Tempe crash as the
+  // one severity from outside NHTSA's data, an exception to the page's own
+  // rule. The rule here and the crash that rests on it in the entry after.
+  {id: "incidents-police-severity", group: "incidents", values: {searched: 17, others: 22, hurt: 12},
+    text: v => {
+      const settled = [...incidents, ...pendingIncidents].filter(r => r.policeSeverity === true && r.secondOf === undefined).length;
+      return `Where a filing gives the severity as Unknown and its narrative says that someone was taken to a hospital, or away by ambulance, but not how badly they were hurt, what police said about the crash decides. That holds for every company, and for police words passed on by the press or by the company itself. Police words never replace a severity a filing gives. A company's own crash list does not count as police: in Waymo's, 'not serious' can also mean 'not known' (below). If police call an injury serious, severe, critical or life-threatening, the crash is stored as Serious W/ Hospitalization. If nothing found settles it ('non-life-threatening' does not), it stays Minor W/ Hospitalization, which is the page's guess and not a finding. ${v.searched} reports are of this kind, and each was looked up with two web searches unless the first one settled it. Police words settled ${settled}: a Waymo crash in Tempe (below), and a Zoox crash in Las Vegas in September 2026, [a minor injury](https://www.fox5vegas.com/2026/09/25/police-respond-crash-involving-zoox-vehicle-near-las-vegas-strip/), as the page would have guessed. News reaches some crashes and not others. Police words can only confirm the guess or raise it, and a serious injury the news missed counts as minor, which favors the AVs. The incident browser marks the crashes that police settled, not the ${v.searched - settled} left at the guess. The other ${v.others} reports filed Unknown, ${v.hurt} of them with an injury alleged, state no such transport and were not looked up.`;
+    },
+    where: [["data/slurp.py", "POLICE_SEVERITY, POLICE_SILENT"]]},
+  // Waymo's multiple without the crash is worked out from the default window's
+  // own estimate, on the same miles with its cars taken off the count.
+  {id: "incidents-police-tempe", group: "incidents", values: {},
+    text: () => {
+      const months = fullMonthSeries.months, human = METRIC_BY_KEY.seriousInjury.humanMPI.HumansAV;
+      const est = windowSummaryRows(sliceSeries(fullMonthSeries, months.indexOf(DEFAULT_START_MONTH), months.length - 1))
+        .find(row => row.helmer === "Waymo").mpiEstimates.seriousInjury;
+      const cars = incidents.filter(r => r.helmer === "Waymo" && r.policeSeverity === true && SERIOUS_INJURY_SEVERITIES.has(r.severity) &&
+        monthKeyFromIncidentLabel(r.date) >= DEFAULT_START_MONTH).length;
+      const without = multiplierInterval(estimateMpiWindow(est.k - cars, est.fracs, est.vmtMin, est.vmtBest, est.vmtMax), human);
+      return `One crash counts as serious on the word of police alone (above). In Tempe in January 2026 a car ran a red light, hit a second car and was deflected into two stopped Waymos. Waymo's filing gives the severity as Unknown. [FOX 10](https://www.fox10phoenix.com/news/2-waymos-involved-multi-vehicle-collision-tempe-suspected-dui-driver-arrested-police), citing Tempe police, said the second car's driver was 'hospitalized with life-threatening injuries'. [Waymo's release notes](https://storage.googleapis.com/waymo-uploads/files/documents/safety/safety-impact-data/Waymo_Safety_Impact_Data_Hub_Release_Notes_20261216.pdf) describe a 'General Offense Report', which is a police document but not the police crash report, that calls a driver's injuries life-threatening. [ABC15](https://www.abc15.com/news/region-southeast-valley/tempe/multi-vehicle-crash-involving-waymo-cars-shuts-down-baseline-road-in-tempe), also citing Tempe police, said the three people taken to a hospital were 'in stable condition'. Waymo does not count the crash as serious while no police crash report is available, and gives its rate with the crash as well as without. The page counts it for both Waymos. Without this crash Waymo's serious injury+ multiple since ${fmtMonth(DEFAULT_START_MONTH)} would be ${fmtRatio(without.median)}x (95% interval ${fmtRatio(without.lo)}x to ${fmtRatio(without.hi)}x), not ${fmtRatio(multiplierInterval(est, human).median)}x. The page has stored it as serious since September 2026; the rule above dates from December, when these reports were known. A severity in a new filing, or the police crash report, would replace what police said.`;
+    },
+    where: [["data/slurp.py", "POLICE_SEVERITY"], ["crashla.js", "multiplierInterval"]]},
+  {id: "incidents-airbag", group: "incidents", values: {through: "2026-09", differ: 9, shows: 7, pctLo: 4, pctHi: 7},
+    text: v => `An airbag deployment in any vehicle in the crash counts, and a deployment the filing leaves unknown counts as none. A few deployments that a narrative states and the filing's fields do not are added. NHTSA's field and the report's own narrative are the sources for every company, so Waymo's own published crash list is not used. Through ${fmtMonth(v.through)} it differs from the page on ${v.differ} reports: ${v.shows} have a deployment there that neither the filing nor its narrative mentions, and in the other ${v.differ - v.shows} Waymo's car was parked or untouched, which that list leaves out (below). Using it would lower Waymo's miles per airbag crash by ${v.pctLo}% to ${v.pctHi}%.`,
     where: [["data/slurp.py", "AIRBAG_OVERRIDE"]]},
   {id: "incidents-fatal-fraction", group: "incidents", values: {narrative: 6, outside: 7},
-    text: v => `Each fatal crash counts as 1 divided by the number of vehicles involved, whoever was at fault, and the model treats that fraction as a count of incidents. The number of vehicles is the one the report's own narrative gives, a floor where the narrative says 'at least': for Waymo's fatal crash of January 2025 in San Francisco the narrative gives ${v.narrative} vehicles and outside reports (firefighters, by local news) ${v.outside}, so it counts as 1/${v.narrative} of a death where 1/${v.outside} may be right. No count is taken from outside NHTSA's data: outside reporting reaches some crashes and companies more than others, and a count used only where it exists could bias the comparison.`,
-    where: [["crashla.js", "FRACTIONAL_DEATH_NOTE"], ["data/slurp.py", "VEHICLES_INVOLVED"]]},
+    text: v => `Each fatal crash counts as 1 divided by the number of vehicles involved, whoever was at fault, and the model treats that fraction as a count of incidents. The number of vehicles is the one the report's own narrative gives, a floor where the narrative says 'at least': for Waymo's fatal crash of January 2025 in San Francisco the narrative gives ${v.narrative} vehicles and outside reports (firefighters, by local news) ${v.outside}, so it counts as 1/${v.narrative} of a death where 1/${v.outside} may be right. No count is taken from outside NHTSA's data: outside reporting reaches some crashes and companies more than others, and a count used only where it exists could bias the comparison. A severity from police (above) has the same weakness, but there NHTSA's record gives nothing and the page would have to guess; here it gives a number, if sometimes only a floor.`,
+    where: [["crashla.js", "monthSeriesData, FRACTIONAL_DEATH_NOTE"], ["data/slurp.py", "VEHICLES_INVOLVED"]]},
   {id: "incidents-passengers", group: "incidents", values: {},
-    text: () => `For the passenger table only, Tesla's safety monitor is not a passenger, and a Tesla narrative silent on who was aboard counts as unknown.`,
-    where: [["data/slurp.py", "PASSENGER_OVERRIDE"], ["crashla.js", "PAX_PRESENT"]]},
+    text: () => `Tesla's safety monitor is not a passenger in the passenger table, and is somebody aboard in the estimates of a multiple if human cars were empty as often (below). A Tesla narrative silent on who was aboard counts as unknown.`,
+    where: [["data/slurp.py", "PASSENGER_OVERRIDE"], ["crashla.js", "PAX_PRESENT, monitorAboard"]]},
   {id: "fault-criterion", group: "incidents", values: {},
     text: () => `An incident's fault value is the chance that an expert human driver in the AV's place would have avoided the crash, not legal fault, judged from the company's own report in steps of ${1 / FAULT_GRID}: a stopped AV hit with no time or room to react is 0, and an easy-to-see stationary object driven into is 1. The at-fault metrics rest on it.`,
     where: [["data/fault-criterion.md", ""], ["crashla.js", "FAULT_GRID"]]},
   {id: "fault-raters", group: "incidents", values: {raters: 3, model: "claude-opus-5-5", effort: "medium"},
-    text: v => `Each value is the median of ${v.raters} independent ratings by ${v.model} at ${v.effort} effort, each rater given one report, with the company's name masked, and the rating criterion above (data/fault-criterion.md) as its instructions, and nothing else. Nobody adjusts a value afterward, and the raters' spread is in no range or 95% CI.`,
+    text: v => `Each value is the median of ${v.raters} independent ratings by ${v.model} at ${v.effort} effort, each rater given one report, with the company's name masked, and the rating criterion above (data/fault-criterion.md) as its instructions, and nothing else. A narrative's other words can still give the company away ('safety monitor' in some of Tesla's). Nobody adjusts a value afterward, and the raters' spread is in no range or 95% CI.`,
     where: [["data/faultrate.py", "MODEL, EFFORT, RATERS, MASK_NAME"]]},
 
   // --- The statistical model ------------------------------------------------
@@ -7082,7 +7351,7 @@ const ASSUMPTIONS = [
     text: () => {
       const a = mixtureComponents(0, null)[0].a, tail = (1 - CI_MASS_DEFAULT_PCT / 100) / 2;
       const times = p => 1 / gammaquant(a, 1, p);
-      return `The rate's prior is the Jeffreys prior, so with no incidents the ${CI_MASS_DEFAULT_PCT}% CI runs from ${times(1 - tail).toPrecision(3)} to ${fmtWhole(times(tail))} times the miles, and the printed figure, the median, is ${times(0.5).toFixed(2)} times. With few incidents the prior decides much of the result, and no other prior is shown.`;
+      return `The rate's prior is the Jeffreys prior, so with no incidents the ${CI_MASS_DEFAULT_PCT}% CI runs from ${times(1 - tail).toPrecision(3)} to ${fmtWhole(times(tail))} times the miles, and the printed figure, the median, is ${times(0.5).toFixed(2)} times, before the range of the miles themselves widens the one and shifts the other a little. With few incidents the prior decides much of the result, and no other prior is shown.`;
     },
     where: [["crashla.js", "mixtureComponents"]]},
   {id: "model-miles-prior", group: "model", values: {},
@@ -7095,31 +7364,50 @@ const ASSUMPTIONS = [
     text: () => `Each incident's fault value is used as an independent probability that the AV was at fault, so the at-fault count's spread comes only from those values. An error shared by the ratings is not carried, except in the fault-flip table, which moves every value toward 1 by one shared fraction.`,
     where: [["crashla.js", "poissonBinomialWeights, faultFlipMultiplier"]]},
   {id: "model-benchmark-readings", group: "model", values: {},
-    text: () => `A human benchmark range is read three ways. In the sensitivity table it is hard limits ('robustly safer' needs the AV's whole 95% CI above the range's top); in the cards' multipliers and the distribution chart it is a 95% range drawn independently of the line; and in the MPI-over-time chart's fan it is one flat band at every level. So a card can color a multiplier green where the table calls the comparison ambiguous.`,
+    text: () => `A human benchmark range is read three ways. In the sensitivity table it is hard limits ('robustly safer' needs the AV's whole 95% CI above the range's top); in the cards' multipliers and the distribution chart it is a 95% range drawn independently of the line, its geometric middle the likeliest value (for at-fault no source gives a middle, so that one is judgment); and in the MPI-over-time chart's fan it is one flat band at every level. So a card can color a multiplier green where the table calls the comparison ambiguous.`,
     where: [["crashla.js", "helmerHumanStress, multiplierInterval"]]},
   {id: "model-dispersion", group: "model", values: {},
-    text: () => `The Poisson dispersion table calls fewer than ${DISPERSION_LIMITS.minIncidents} incidents too few to tell. Otherwise it reads Pearson's chi-squared statistic against its distribution with one degree of freedom fewer than the line's months: overdispersed when a statistic that large has a chance under ${100 * DISPERSION_LIMITS.alpha}% if the incidents are Poisson, underdispersed when one that small does, and consistent with Poisson otherwise; an overdispersed line is called mildly so while its index, the statistic over its degrees of freedom, is under ${DISPERSION_LIMITS.mild}. Those limits are judgment and feed no other figure. The test takes each month's miles as exact, so an error in how a line's miles are split among its months also reads as dispersion.`,
+    text: () => `The Poisson dispersion table calls fewer than ${DISPERSION_LIMITS.minIncidents} incidents too few to tell, and gives a line with fewer than three months in the window no verdict. Otherwise it reads Pearson's chi-squared statistic against its distribution with one degree of freedom fewer than the line's months: overdispersed when a statistic that large has a chance under ${100 * DISPERSION_LIMITS.alpha}% if the incidents are Poisson, underdispersed when one that small does, and consistent with Poisson otherwise; an overdispersed line is called mildly so while its index, the statistic over its degrees of freedom, is under ${DISPERSION_LIMITS.mild}. Those limits are judgment and feed no other figure. The test takes each month's miles as exact, so an error in how a line's miles are split among its months also reads as dispersion.`,
     where: [["crashla.js", "DISPERSION_LIMITS, dispersionVerdict"]]},
 
   // --- Human benchmarks -----------------------------------------------------
-  {id: "humans-all-incidents", group: "humans", values: {},
-    text: () => {
+  {id: "humans-all-incidents", group: "humans", values: {adjusted: 9.67, police: 4.68, withLots: 5.13},
+    text: v => {
       const h = METRIC_BY_KEY.all.humanMPI;
-      return `Humans (AV cities) all incidents, ${fmtFigure(h.HumansAV.lo)} to ${fmtFigure(h.HumansAV.hi)} miles per crashed vehicle, run from Kusano et al. 2024's underreporting-adjusted rate to its police-reported rate for Waymo's benchmark areas, taken to stand for every line's cities in 2025 and 2026. Humans (US average) runs from CRSS 2024's police-reported national rate (${fmtFigure(h.HumansUS.hi)}) to that rate roughly doubled for unreported crashes by Blincoe et al.'s shares (${fmtFigure(h.HumansUS.lo)}).`;
+      return `Humans (AV cities) all incidents runs from ${fmtFigure(h.HumansAV.lo)} to ${fmtFigure(h.HumansAV.hi)} miles per crashed vehicle, by Kusano et al. 2024's rates for passenger cars on surface streets in the counties of Phoenix, San Francisco and Los Angeles in 2022, weighted by where Waymo had driven (three quarters Phoenix). The low edge is their rate raised for crashes without a police report (${v.adjusted} crashed vehicles per million miles). The high edge is their police-reported rate (${v.police}) with crashes in parking lots added (${v.withLots}; the entry on parking lots, below, says how). Both are taken to stand for every line's cities in 2025 and 2026. Humans (US average) runs the same way, from CRSS 2024's police-reported national rate roughly doubled for crashes without a police report by Blincoe et al.'s shares (${fmtFigure(h.HumansUS.lo)}) to that rate with crashes in parking lots added (${fmtFigure(h.HumansUS.hi)}).`;
     },
     bands: [["all", "HumansAV"], ["all", "HumansUS"]],
-    where: [["crashla.js", "METRIC_DEFS"]]},
+    where: [["crashla.js", "METRIC_DEFS"], ["quals/human-benchmark-provenance.qual.mjs", "ROAD_CRASHES, KUSANO_ADJUSTED, UNREPORTED, LOT_SURVEY"]]},
   {id: "humans-stopped", group: "humans", values: {av: 14.6, us: 12.9},
-    text: v => `The nonstationary bands remove the vehicles stopped in the roadway at impact, ${v.av}% in AV cities and ${v.us}% nationally (CRSS 2024), to match the AV side's dropping of its 0 mph incidents. Vehicles coded as slowing or starting before the crash, some of them at 0 mph at impact, stay in, so the share is a floor. Both benchmarks already leave out parking lots, so nonstationary non-parking-lot uses the same bands.`,
-    bands: [["nonstationary", "HumansAV"], ["nonstationary", "HumansUS"], ["roadwayNonstationary", "HumansAV"], ["roadwayNonstationary", "HumansUS"]],
+    text: v => `The nonstationary bands are the all-incidents ones without the vehicles stopped in the roadway at impact, to match the AV side's dropping of its 0 mph incidents. The shares are national ones (CRSS 2024): ${v.av}% of urban passenger vehicles off the interstates for AV cities, ${v.us}% of all vehicles for the US average. Vehicles coded as slowing or starting before the crash, some of them at 0 mph at impact, stay in, so the share is a floor, which favors the AVs. CRSS covers roads only, and the same share is taken for crashes in parking lots.`,
+    bands: [["nonstationary", "HumansAV"], ["nonstationary", "HumansUS"]],
     where: [["crashla.js", "METRIC_DEFS"], ["quals/human-benchmark-provenance.qual.mjs", "CRSS2024"]]},
-  {id: "humans-at-fault", group: "humans", values: {share: 0.5},
+  {id: "humans-parking-lots", group: "humans", values: {damage: 17.6, damageCi: [15.1, 20.1], injury: 3.8, injuryCi: [1.7, 6], addDamage: 14, addInjury: 3},
+    text: v => {
+      const inLot = r => ROADWAY_CLASS[r.road] === "parking";
+      const mass = rows => rows.reduce((s, r) => s + r.fault.faultfrac, 0);
+      const shares = ADS_HELMERS.map(helmer => {
+        const own = incidents.filter(r => r.helmer === helmer), lot = own.filter(inLot);
+        return `${fmtWhole(lot.length)} of ${helmer}'s ${fmtWhole(own.length)} incidents and ${Math.round(100 * mass(lot) / mass(own))}% of its at-fault count`;
+      });
+      const hurt = incidents.filter(r => INJURY_SEVERITIES.has(r.severity));
+      return `The AV counts keep crashes in parking lots, and so do the human all-incidents, nonstationary and at-fault ranges. How often people crash there comes from NHTSA's [telephone survey](https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812183) of crashes from December 2008 to May 2010, reported to police or not: ${v.damage}% of damage-only crashes (95% range ${v.damageCi[0]}% to ${v.damageCi[1]}%) and ${v.injury}% of crashes that hurt a driver or passenger (${v.injuryCi[0]}% to ${v.injuryCi[1]}%). The all-incidents and nonstationary high edges come from police data on roads, so they add crashes in parking lots, at the survey's ratio to road crashes among those police were told of (${v.addDamage}% for damage-only crashes, ${v.addInjury}% for injury crashes). The low edges held them already: their share of crashes without a police report rests on insurance claims and on this survey, which take in a crash anywhere ([Blincoe et al. 2015](https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812013); the 2023 edition, which took over those shares and raised the injury one, says its crashes leave parking lots out but describes no step that removes them). Nonstationary non-parking-lot has them taken out of its low edge; its high edge never had any. On the AV side, ${shares.slice(0, -1).join("; ")}; and ${shares.at(-1)} were in a parking lot or garage. Two leans are in no range. The companies must report any contact that does damage (but for minor crashes in which another vehicle hits the AV, exempt since June 2025, above), where people may not think to tell a survey or an insurer about a scraped curb, which would lean against the AVs. And the police-based human rates are over miles on public roads, where the AVs' miles include those inside parking lots, for which no figure was found, which leans toward them. Nor does a range carry the survey's age or sampling error. The injury ranges add nothing for parking lots: ${fmtWhole(hurt.filter(inLot).length)} of the companies' ${fmtWhole(hurt.length)} injury crashes were there.`;
+    },
+    bands: [["roadwayNonstationary", "HumansAV"], ["roadwayNonstationary", "HumansUS"]],
+    where: [["data/slurp.py", "ROADWAY_CLASS"], ["crashla.js", "METRIC_DEFS, monthSeriesData"], ["quals/human-benchmark-provenance.qual.mjs", "LOT_SURVEY"]]},
+  // Added 2026-12-24 with the entry above: what the human rates leave out
+  // and the AV counts keep.
+  {id: "humans-in-transport", group: "humans", values: {through: "2026-09", shared: 2262, out: 119, otherLo: 1, otherHi: 3},
+    text: v => `The police-reported human crash rates count a vehicle only while it is 'traveling (moving or stopped) in the roadway' (in the parking-lot crashes added to them, only with someone inside it), so not while it stands parked and empty, and only if it struck something or was struck. The low edges are looser: they are raised by insurance claims, which a parked car that is hit brings too. The AV counts also keep crashes in which the AV was parked or untouched, which NHTSA's data does not clearly mark. [Kusano et al., 2024](https://arxiv.org/abs/2312.12675), the study behind the all-incidents rates, left them out of its own AV counts, since they 'would inflate the ADS crash count relative to the benchmark'. Waymo's own crash list marks them: ${fmtWhole(v.out)} of the ${fmtWhole(v.shared)} Waymo reports it shares with the page through ${fmtMonth(v.through)}, which hold ${v.otherLo}% to ${v.otherHi}% of Waymo's injury, hospitalization+, airbag and at-fault counts. So the comparisons other than fatality lean a little against the AVs: all incidents by up to about ${Math.round(100 * v.out / v.shared)}%, and the nonstationary ones, which drop every AV standing still, hardly at all.`,
+    where: [["crashla.js", "METRIC_DEFS, monthSeriesData"]]},
+  {id: "humans-at-fault", group: "humans", values: {claims: 2.955, below: 93.1, waymoClaims: 0.204, usClaims: 2.318, per100: 2.5, milesPerCar: 10787, withDoors: 0.426},
     text: v => {
       const h = METRIC_BY_KEY.atfault.humanMPI;
-      return `The human at-fault bands run from every crash at the any-damage level being the driver's fault (a share of 1, judgment, the edge kindest to the AVs) to ${Math.round(100 * v.share)}% of police-reported crashes (the legal-fault floor): Humans (AV cities) ${fmtFigure(h.HumansAV.lo)} to ${fmtFigure(h.HumansAV.hi)}, Humans (US average) ${fmtFigure(h.HumansUS.lo)} to ${fmtFigure(h.HumansUS.hi)}.`;
+      const waymo = incidents.filter(r => r.helmer === "Waymo").reduce((s, r) => s + r.fault.faultfrac, 0) / vmtRows.filter(r => r.helmer === "Waymo").reduce((s, r) => s + r.vmtBest / 1e6, 0);
+      return `The human at-fault bands' low edge takes every crash at the any-damage level to be the driver's fault (a share of 1, judgment, the edge kindest to the AVs). Their high edge is how often insurers paid, or set money aside, for damage a driver did to other people's property in a crash in 2024, parking lots included: ${v.claims} claims per million miles for cars garaged in five of Waymo's metros, worked out from [Swiss Re's study](https://www.swissre.com/dam/jcr:4383f392-74c4-4aea-930e-2b452fb5ccfd/Waymo%20Driver_Brochure.pdf), which puts Waymo's rate, ${v.waymoClaims}, ${v.below}% below it; and ${v.usClaims} nationally ([${v.per100.toFixed(2)} paid claims per 100 insured cars](https://www.iii.org/table-chart/private-passenger-auto-insurance-losses-2015-2024-1), without Massachusetts, Michigan and New Jersey, at the [${fmtWhole(v.milesPerCar)} miles an average light vehicle drove](https://www.fhwa.dot.gov/policyinformation/statistics/2024/vm1.cfm)). That gives Humans (AV cities) ${fmtFigure(h.HumansAV.lo)} to ${fmtFigure(h.HumansAV.hi)} and Humans (US average) ${fmtFigure(h.HumansUS.lo)} to ${fmtFigure(h.HumansUS.hi)}. Read the claims rate as a minimum for how often people are at fault: it misses the crashes nobody claimed for and those that damaged only the driver's own car, though an insurer now and then pays where its driver was not at fault. Swiss Re has worked with Waymo on this research for five years. The page's fault values count far more of Waymo's crashes than insurers do, ${waymo.toFixed(2)} per million miles against those ${v.waymoClaims} (${v.withDoors} with the claims from riders opening doors, which the study sets apart for Waymo and could not for people), so at that edge the comparison leans against the AVs.`;
     },
     bands: [["atfault", "HumansAV"], ["atfault", "HumansUS"]],
-    where: [["crashla.js", "METRIC_DEFS"]]},
+    where: [["crashla.js", "METRIC_DEFS"], ["quals/human-benchmark-provenance.qual.mjs", "SWISS_RE, US_CLAIMS"]]},
   {id: "humans-at-fault-injury", group: "humans", values: {p: 94, half: 50},
     text: v => {
       const h = METRIC_BY_KEY.atfaultInjury.humanMPI;
@@ -7127,10 +7415,11 @@ const ASSUMPTIONS = [
     },
     bands: [["atfaultInjury", "HumansAV"], ["atfaultInjury", "HumansUS"]],
     where: [["crashla.js", "METRIC_DEFS"]]},
-  {id: "humans-hub-areas", group: "humans", values: {},
-    text: () => {
+  {id: "humans-hub-areas", group: "humans", values: {through: "2026-09", police: 4, open: 8},
+    text: v => {
       const band = key => METRIC_BY_KEY[key].humanMPI.HumansAV;
-      return `Humans (AV cities) injury (${fmtFigure(band("injury").lo)} to ${fmtFigure(band("injury").hi)}), airbag (${fmtFigure(band("airbag").lo)} to ${fmtFigure(band("airbag").hi)}) and serious injury+ (${fmtFigure(band("seriousInjury").lo)} to ${fmtFigure(band("seriousInjury").hi)}) span the highest and lowest human rates Waymo's Safety Impact hub gives for its eleven areas, from 2022 crashes weighted to where Waymo drove through September 2026. The injury band carries the hub's correction for injury crashes never reported to police (after Blincoe et al. 2023), the airbag band none. They are taken to stand for Tesla's and Zoox's cities too.`;
+      const serious = incidents.filter(r => r.helmer === "Waymo" && SERIOUS_INJURY_SEVERITIES.has(r.severity) && monthKeyFromIncidentLabel(r.date) <= v.through).length;
+      return `Humans (AV cities) injury (${fmtFigure(band("injury").lo)} to ${fmtFigure(band("injury").hi)}), airbag (${fmtFigure(band("airbag").lo)} to ${fmtFigure(band("airbag").hi)}) and serious injury+ (${fmtFigure(band("seriousInjury").lo)} to ${fmtFigure(band("seriousInjury").hi)}) span the highest and lowest human rates Waymo's Safety Impact hub gives for its eleven areas, from 2022 crashes weighted to where Waymo drove through September 2026. The injury band carries the hub's correction for injury crashes never reported to police (after Blincoe et al. 2023), the airbag band none. The serious injury+ range counts injuries that police coded as serious, where the AV side counts what the companies' filings allege or, where a filing leaves it unknown, what police said (above). Through ${fmtMonth(v.through)} the page counts ${serious} for Waymo (a crash that hit two Waymos counts twice), and Waymo's own list, coded from police reports, has ${v.police}, or ${v.open} with the crashes still waiting for one. So that comparison leans against the AVs. The ranges are taken to stand for Tesla's and Zoox's cities too.`;
     },
     bands: [["injury", "HumansAV"], ["airbag", "HumansAV"], ["seriousInjury", "HumansAV"]],
     where: [["crashla.js", "METRIC_DEFS"], ["quals/human-benchmark-provenance.qual.mjs", "SRC"]]},
@@ -7162,10 +7451,10 @@ const ASSUMPTIONS = [
     },
     bands: [["fatality", "HumansUS"]],
     where: [["crashla.js", "METRIC_DEFS"]]},
-  {id: "humans-rideshare-fatal-basis", group: "humans", values: {},
-    text: () => {
+  {id: "humans-rideshare-fatal-basis", group: "humans", values: {uberLater: 0.87},
+    text: v => {
       const h = METRIC_BY_KEY.fatality.humanMPI.HumansRideshare, rates = RIDESHARE_FATALITY_RATES, fars = FARS_2024_FATAL_CRASHES;
-      return `Humans (Uber/Lyft) fatality (${fmtFigure(h.lo)} to ${fmtFigure(h.hi)}) starts from Uber's and Lyft's own reported death rates for 2019 to 2022, ${rates.uber.toFixed(2)} to ${rates.lyft.toFixed(2)} per 100 million miles. Those rates charge every death in a crash that involved a platform car to the platform in full, where the AV side splits each fatal crash among the vehicles in it, so the band divides them by ${(fars.vehicles / fars.crashes).toFixed(2)}, the national number of vehicles per fatal crash (FARS 2024: ${fmtWhole(fars.vehicles)} vehicles in ${fmtWhole(fars.crashes)} fatal crashes). Uber and Lyft publish no such figure for their own fatal crashes; city driving has more single-vehicle crashes that kill a pedestrian, which would make the true factor smaller, so the band may sit too far toward safe. Like the AV-cities band, it counts deaths where the AV side's count sums to fatal crashes, the same small lean toward the AVs.`;
+      return `Humans (Uber/Lyft) fatality (${fmtFigure(h.lo)} to ${fmtFigure(h.hi)}) starts from Uber's and Lyft's own reported death rates per 100 million miles: Uber's ${rates.uber.toFixed(2)} for 2019 and 2020, and ${rates.lyft.toFixed(2)}, Lyft's for 2021 and 2022 averaged by miles. Uber's for those two years, ${v.uberLater}, lies between them; on those years alone the band would run from ${fmtFigure(h.lo)} to ${fmtFigure(rideshareFatalMpi(v.uberLater))}. Those rates charge every death in a crash that involved a platform car to the platform in full, where the AV side splits each fatal crash among the vehicles in it, so the band divides them by ${(fars.vehicles / fars.crashes).toFixed(2)}, the national number of vehicles per fatal crash (FARS 2024: ${fmtWhole(fars.vehicles)} vehicles in ${fmtWhole(fars.crashes)} fatal crashes). Uber and Lyft publish no such figure for their own fatal crashes; city driving has more single-vehicle crashes that kill a pedestrian, which would make the true factor smaller, so the band may sit too far toward safe. Like the AV-cities band, it counts deaths where the AV side's count sums to fatal crashes, the same small lean toward the AVs.`;
     },
     bands: [["fatality", "HumansRideshare"]],
     where: [["crashla.js", "RIDESHARE_FATALITY_RATES, FARS_2024_FATAL_CRASHES, rideshareFatalMpi"], ["quals/human-benchmark-provenance.qual.mjs", "RIDESHARE_REPORTS, FARS2024_FATAL"]]},
@@ -7174,13 +7463,36 @@ const ASSUMPTIONS = [
     bands: METRIC_DEFS.filter(m => m.humanMPI.HumansRideshare.derived === true).map(m => [m.key, "HumansRideshare"]),
     where: [["crashla.js", "RIDESHARE_WORST, RIDESHARE_BEST"]]},
   {id: "humans-constant", group: "humans", values: {fall: 16},
-    text: v => `Human rates are held constant over every month, though the crash data behind them span 2005 to 2024 (NHTSA's critical-reason share, from 2005 to 2007 crashes; Blincoe et al.'s 24%, from 2010; the hub's rates, from 2022; CRSS, FARS and IIHS through 2024), and IIHS's urban death rate alone fell ${v.fall}% from 2021 to 2024.`,
+    text: v => `Human rates are held constant over every month, though the crash data behind them span 2005 to 2024 (NHTSA's critical-reason share, from 2005 to 2007 crashes; its telephone survey's parking-lot shares, from 2008 to 2010; Blincoe et al.'s 24%, from 2010; Kusano et al.'s and the hub's rates, from 2022; CRSS, FARS, IIHS and the insurance claims through 2024), and IIHS's urban death rate alone fell ${v.fall}% from 2021 to 2024.`,
     where: [["crashla.js", "METRIC_DEFS"]]},
   {id: "humans-comparator", group: "humans", values: {austinSep: 72.5},
-    text: v => `Cards and the sensitivity table compare every line with Humans (AV cities) only. For injury, at-fault injury, hospitalization+, airbag and serious injury+ that range spans the eleven areas Waymo's hub benchmarks, which hold Tesla's Austin, Dallas, Houston, San Antonio, Miami and Orlando but not Fort Worth or Tampa; for all incidents, nonstationary and at-fault it comes from Kusano et al. 2024's rates for Waymo's benchmark areas, and for fatality from IIHS's urban rate for the whole US. Zoox drives mostly in Las Vegas, which is none of those areas; most of Tesla's miles are Austin's (every Tesla mile through March 2026, and ${v.austinSep}% of September 2026's no-monitor miles).`,
-    where: [["crashla.js", "helmerHumanStress"]]},
+    text: v => `Cards and the sensitivity table compare every line with Humans (AV cities) only. For injury, at-fault injury, hospitalization+, airbag and serious injury+ that range spans the eleven areas Waymo's hub benchmarks, which hold Tesla's Austin, Dallas, Houston, San Antonio, Miami and Orlando but not Fort Worth or Tampa; for all incidents and nonstationary it comes from Kusano et al. 2024's rates for Phoenix, San Francisco and Los Angeles, none of them in Tesla's miles here; for at-fault from those and from insurance claims on cars garaged there and in Austin and Atlanta; and for fatality from IIHS's urban rate for the whole US. Zoox drives mostly in Las Vegas, which is none of those areas; most of Tesla's miles are Austin's (every Tesla mile through March 2026, and ${v.austinSep}% of September 2026's no-monitor miles). What match there is is by area, and for the hub's rates by where in each area Waymo drives; nothing matches the hours, weather or speeds the AVs drive in, and robotaxis pause in some of the worst weather, which favors them.`,
+    where: [["crashla.js", "helmerHumanStress, multiplierInterval"]]},
+  // Added 2026-12-24, from checking the page against Philip Koopman's essay
+  // (README.md's task): of the limits he lists, the two the list lacked. Since
+  // 2026-12-25 it describes the estimate under the cards' multiples; until then
+  // it gave Koopman's "up to a factor of 3", a bound for people inside the car
+  // alone. The figures cover every counted Waymo crash but where the text gives
+  // months.
+  {id: "humans-occupancy", group: "humans", values: {from: "2025-06", to: "2026-09", emptyMiles: 44.6, overAll: 20.8, overNewer: 18.4},
+    text: v => {
+      const waymo = incidents.filter(r => r.helmer === "Waymo").map(r => ({...r, month: monthKeyFromIncidentLabel(r.date)}));
+      const split = crashes => [somebodyAboard, nobodyAboard].map(is => crashes.filter(is));
+      const hurt = crashes => crashes.filter(r => INJURY_SEVERITIES.has(r.severity)).length;
+      const emptyOf = ([aboard, empty]) => empty.length / (aboard.length + empty.length);
+      const [aboard, empty] = split(waymo), alleged = crashes => fmtPct1(hurt(crashes) / crashes.length);
+      const filed = split(waymo.filter(r => r.state === "CA" && r.month >= v.from && r.month <= v.to));
+      const spared = Object.values(INSIDE_ONLY).filter(s => s.hi > 0), pct = x => `${Math.round(100 * x)}%`;
+      // The injury multiple over the miles and crashes with a passenger aboard
+      // alone: miles per such crash over the human range's geometric middle.
+      const recent = split(waymo.filter(r => r.month >= DEFAULT_START_MONTH)), human = METRIC_BY_KEY.injury.humanMPI.HumansAV;
+      const miles = vmtRows.filter(r => r.helmer === "Waymo" && r.month >= DEFAULT_START_MONTH).reduce((sum, r) => sum + r.vmtBest, 0);
+      const occupied = miles * (1 - emptyOf(recent)) / hurt(recent[0]) / Math.sqrt(human.lo * human.hi);
+      return `The injury, at-fault injury, hospitalization+, serious injury+ and fatality comparisons make no allowance for who is in the car. A robotaxi has no driver to hurt and drives many of its miles empty, so at the same crash rate it hurts fewer people than a car with a driver: a gain whatever its cause, but no sign of better driving. Under each of those multiples the cards estimate what it would be if human cars were empty as often, and the sensitivity table marks a verdict that would change. The share of a robotaxi's miles with nobody aboard is taken from its own crashes in the window, with that share's 95% interval (Tesla's safety monitor counts as somebody). Where both are known they agree: ${v.emptyMiles}% of the California miles Waymo filed for ${fmtMonth(v.from)} to ${fmtMonth(v.to)} had no rider, and ${fmtPct1(emptyOf(filed))} of its crash reports there. An empty human car is taken to crash as often, and to be spared only the crashes in which everyone harmed was in it: ${pct(Math.min(...spared.map(s => s.lo)))} to ${pct(Math.max(...spared.map(s => s.hi)))} of them, by metric and area, from CRSS 2024 and, for deaths, FARS 2024. The estimate may not take out the whole effect. Someone alleged an injury in ${alleged(aboard)} of Waymo's ${fmtWhole(aboard.length)} crashes with a passenger aboard and in ${alleged(empty)} of its ${fmtWhole(empty.length)} with none, a wider gap than those shares give, perhaps because a company hears of its own riders' minor injuries and not of everyone else's. Over only the miles and crashes with a passenger aboard, Waymo's injury multiple since ${fmtMonth(DEFAULT_START_MONTH)} would be about ${occupied.toFixed(1)}x. For serious injury+ a larger lean runs the other way (above). Philip Koopman [describes the effect](https://avsafety.substack.com/p/a-guide-to-the-limitations-of-robotaxi) and notes that an empty car may also deploy fewer airbags in the same crash; the airbag comparison gets no estimate. Nor is there an allowance for robotaxis being newer than the average car, with newer crash protection and automatic braking: in [Swiss Re's study of liability claims](https://waymo.com/blog/2026/12/swissre220milestudy/), Waymo's lead in bodily-injury claims is ${v.overAll} times over all insured cars and ${v.overNewer} times over those of model year 2020 or later. Both favor the AVs, and no human range carries either.`;
+    },
+    where: [["crashla.js", "bandIfEmpty, INSIDE_ONLY, somebodyAboard, nobodyAboard"], ["quals/human-benchmark-provenance.qual.mjs", "OWN_PEOPLE_ONLY, CRASH_MIX, OWN_DEAD_ONLY"]]},
   {id: "humans-surface-streets", group: "humans", values: {},
-    text: () => `Most AV-cities bands are surface-street rates while the AV counts include some freeway driving (Waymo's from late 2025, Tesla's highway rides from September 2025); the difference is taken as immaterial.`,
+    text: () => `Most AV-cities bands are surface-street rates while the AV counts include some freeway driving (Waymo's from late 2025, Tesla's highway rides from September 2025); the difference, which favors the AVs since freeways have fewer crashes a mile, is taken as immaterial.`,
     where: [["crashla.js", "METRIC_DEFS"]]},
 
   // --- Growth and forecasts -------------------------------------------------
@@ -7205,7 +7517,7 @@ const ASSUMPTIONS = [
       const [a, b] = TESLA_ROBOTAXI_SCENARIOS;
       return `Their weights, A ${a.weight}, B ${b.weight} and C ${TESLA_EYES_OFF.weight}, are judgment. Until Dec 16, 2026 they were fit so the forecast matched one thinly traded Manifold market's price (${v.price}%) that Tesla will have more ride-hail cars than Waymo on Dec 31, 2027, but that price dates from its last trade on ${fmtDay(v.lastTrade)}, when Tesla drove about a fifth of its mid-December miles a day, and no weights fit it once A and B were rebuilt on the December pace. The weights' own uncertainty is not carried. The Prediction Markets panel feeds no figure.`;
     },
-    where: [["quals/tesla-forecast-inputs.qual.mjs", "C_WEIGHT"], ["crashla.js", "TESLA_ROBOTAXI_SCENARIOS, TESLA_EYES_OFF"]]},
+    where: [["crashla.js", "TESLA_ROBOTAXI_SCENARIOS, TESLA_EYES_OFF"], ["quals/tesla-forecast-inputs.qual.mjs", "C_WEIGHT"]]},
   {id: "growth-eyes-off", group: "growth", values: {},
     text: () => {
       const e = TESLA_EYES_OFF;
@@ -7246,11 +7558,11 @@ const ASSUMPTIONS = [
     },
     forecasts: [["FLEET_FORECAST", "Zoox"], ["MILES_FORECAST", "Zoox"], ["RIDES_FORECAST", "Zoox"]],
     where: [["crashla.js", "FLEET_FORECAST, MILES_FORECAST, RIDES_FORECAST"]]},
-  {id: "growth-history", group: "growth", values: {ridersLo: 1.2, ridersHi: 2},
-    text: v => `On the growth chart, Waymo's and Zoox's fleet and ride points between and after published figures are hand estimates run on at judged monthly paces, and their ranges are judgment with no stated coverage. Zoox's rides also assume ${v.ridersLo.toFixed(1)} to ${v.ridersHi.toFixed(1)} riders a ride.`,
+  {id: "growth-history", group: "growth", values: {ridersLo: 1.2, ridersHi: 2, stated: 7000, driving: 5300},
+    text: v => `On the growth chart, Waymo's and Zoox's fleet and ride points between and after published figures are hand estimates run on at judged monthly paces, and their ranges are judgment with no stated coverage. December 2026's Waymo fleet is Waymo's own 'over ${fmtWhole(v.stated)} vehicles', which it does not define and which may include cars not yet carrying riders, so its low edge is the roughly ${fmtWhole(v.driving)} cars its stated weekly miles would take at September's miles per car. Zoox's rides also assume ${v.ridersLo.toFixed(1)} to ${v.ridersHi.toFixed(1)} riders a ride.`,
     where: [["crashla.js", "FLEET_HISTORY, RIDES_HISTORY"]]},
   {id: "growth-floor", group: "growth", values: {},
-    text: () => `Quals hold the forecasts to a prior that fleets, miles and rides do not shrink: a fleet forecast's 5th percentile may not sit below the newest observed low edge, nor its median below the newest observed value; Tesla's robotaxi miles and fleet medians may not sit below what the last week its safety page measured implies, held flat to the forecast date; and Waymo's rides median may not sit below its newest low edge plus the weekly ride floor Waymo has stated.`,
+    text: () => `Quals hold the forecasts to a prior that fleets, miles and rides do not shrink: a fleet forecast's 5th percentile may not sit below the newest observed low edge, nor its median below the newest observed value; Tesla's robotaxi miles and fleet medians may not sit below its path's starting pace (above) held flat to the forecast date; and Waymo's rides median may not sit below its newest low edge plus the weekly ride floor Waymo has stated.`,
     where: [["quals/fleet-forecast.qual.mjs", ""], ["quals/tesla-forecast-floor.qual.mjs", ""], ["quals/rides-provenance.qual.mjs", ""]]},
   {id: "growth-trajectory", group: "growth", values: {},
     text: () => `The growth chart joins the last point to each forecast with a straight line on its log scale, which implies steady growth. Its shaded band joins the last point's range to the forecast's 90% range, ranges set at different confidence.`,
@@ -7319,7 +7631,6 @@ function buildSanityChecks() {
 <p>
 Note that Waymo's advertised "rider-only miles" includes so-called deadhead miles, where the car is completely empty.
 Per CPUC California data, ~56% of rider-only miles have a passenger, the other ~44% being deadhead.
-For our purposes, we don't care about that breakdown.
 All miles without a human driver count towards Vehicle Miles Traveled (VMT) and thus towards the Miles Per Incident (MPI) denominator.
 </p>
 <p>
@@ -7586,13 +7897,15 @@ amount.
 Claude: 
 So the carve-out is asymmetric and deflates post-June-2025 all-incident 
 counts in the AV-favorable direction. 
-Waymo's own pre/post discontinuity suggests roughly a quarter to a third of its
-stopped-AV-struck property-damage reports stopped appearing, and Waymo now calls
-the property-damage-vs-human benchmark comparison impossible.
+Per million miles, Waymo's reports of a stopped or parked AV struck by a moving
+vehicle with nobody injured fell from ${SGO_EXEMPT_KIND.perMillion[0]} in the twelve months before to
+${SGO_EXEMPT_KIND.perMillion[1]} in ${SGO_EXEMPT_KIND.after.map(fmtMonth).join(" to ")}, and its other reports from
+${SGO_EXEMPT_KIND.othersPerMillion[0]} to ${SGO_EXEMPT_KIND.othersPerMillion[1]}, so more than a third of that kind look to be missing beyond
+the general fall, and Waymo now calls the property-damage-vs-human benchmark
+comparison impossible.
 Within-AV comparisons stay consistent (same rules for all three companies), and
 the at-fault metrics are less exposed but not immune: as rated since November
-2026, Waymo's crashes of the exempted kind before ${fmtMonth(SGO_EXEMPT_KIND.before)}
-(the AV stopped or parked, the other vehicle moving, nobody injured) average
+2026, Waymo's crashes of that kind before ${fmtMonth(SGO_EXEMPT_KIND.before)} average
 ${SGO_EXEMPT_KIND.faultPct}% fault and carried ${SGO_EXEMPT_KIND.massPct}% of its at-fault mass in the twelve months
 before the carve-out.
 </p>
@@ -7653,7 +7966,7 @@ Maybe that affects AVs too?
 
   // --- 8. VMT sources ---
   // A window also lists the rationales of the pending and ghost months it
-  // shows (windowGhostRows; rule 9: shown and marked, not left out), after
+  // shows (windowGhostRows; anti-magic: shown and marked, not left out), after
   // each line's analysis months, each headed by its month and the note its
   // VMT chart's dot ends with. The note is the human's English, or a Latin
   // placeholder for it, so its span is styled as the human's text inside the
@@ -7804,7 +8117,9 @@ Claude notes:
   // Oct-2-2026 release; that edition of the release notes, which the hub and
   // this page link, p. 2 on 30270-13817 and p. 9 on relying on the police
   // crash report (pp. 2 and 8 in the Sep-24 edition).
-  // The AV SSI+ numerator stays SGO-alleged: the human's open method call.)
+  // The AV SSI+ numerator stays SGO-alleged, the human's open method call,
+  // but where the filing says Unknown and police gave the severity, as for
+  // that last crash: assumptions entry incidents-police-tempe, 2026-12-25.)
   // DONE (open question 27): "and one (30270-13817) still awaits a police crash report" reads as a fourth SGO "Serious" filing. It isn't one: Waymo filed it with severity "Unknown", and the page counts it as serious from the police General Offense Report quoted in Waymo's release notes (the other driver "was treated at a hospital for injuries described as life threatening"), while Waymo waits for the police crash report. Until 2026-11-03 waymo-reconciliation.qual required the note to name 30270-8968, -10112, -15547 and -13817 in one span; the human's edit that day cut the IDs from the note, and no qual checks its wording.
   const waySsiNote = `The serious-injury+ ratio is far from 1 because, for one thing, the page counts the severity alleged in the SGO filing, while Waymo counts police reports.`;
   sections.push(`
@@ -8601,6 +8916,10 @@ function checkIncidentRecord(inc, all) {
   assert(inc.narrativeOf === undefined ||
     (typeof inc.narrativeOf === "string" && inc.narrativeOf !== "" && inc.narrativeOf !== inc.reportId),
     "incident narrativeOf must be another report's ID or absent", {reportId: inc.reportId, narrativeOf: inc.narrativeOf});
+  // A record whose severity police gave (data/slurp.py POLICE_SEVERITY) says
+  // so with true; no other record has the field.
+  assert(inc.policeSeverity === undefined || inc.policeSeverity === true,
+    "incident policeSeverity must be true or absent", {reportId: inc.reportId, policeSeverity: inc.policeSeverity});
   if (inc.fault !== null) {
     const f = inc.fault.faultfrac;
     assert(typeof f === "number" && f >= 0 && f <= 1,
@@ -8700,7 +9019,9 @@ function loadIncidents(counted, pending) {
   // once. Until 2026-10-05 this task took ~0.3 s on a desktop and ~1.3 s at
   // 4x CPU throttling (audit #25); it is ~15-20% shorter since the views
   // compute their summary rows once and stop the fault-flip search at printed
-  // precision (audit #23).
+  // precision (audit #23). Going back in WebKit, the reader can be put in place
+  // before this script runs, the data still on its way: until then index.html's
+  // own script holds the page's last height (2026-12-25).
   buildMonthlyViews();
   byId("chart-fleet-timeseries").innerHTML = renderFleetTimeSeriesChart();
   byId("chart-fleet-forecast").innerHTML = renderFleetForecastChart();

@@ -12,7 +12,8 @@ beside them), keeps one report per Same Incident ID (a reviewed table says
 which when two are filed: SUPERSEDED_REPORTS, SPLIT_SAME_INCIDENT_REPORTS),
 adds a record for the second AV of each crash one report files for two of a
 helmer's AVs (SECOND_INVOLVEMENTS), marks a report filed with another report's
-narrative (NARRATIVE_COPIES), reads beside NHTSA's files the reports a
+narrative (NARRATIVE_COPIES) and a crash whose severity NHTSA's record leaves
+unknown and police gave (POLICE_SEVERITY), reads beside NHTSA's files the reports a
 company has published that NHTSA's files do not hold yet (preprints:
 PREPRINT_LIST),
 joins in the in-repo VMT master (data/vmt.csv) and fault inputs
@@ -241,7 +242,7 @@ NHTSA_DATA_THROUGH_DATE = "2026-11-16"
 # a month at its first release, then at every later one: Dec 2025 13->55
 # then flat; Jan 2026 21->63 then flat; Feb 19->38 then flat x6; Apr 3->58
 # flat; May 16->58 flat; Jun 17->61 flat; Jul 12->58 flat; Aug 10->48 flat;
-# Sep 7->61; Mar ran 25->53->72 because its second release was the truncated
+# Sep 7->61 flat; Oct 18->66; Mar ran 25->53->72 because its second release was the truncated
 # May-15-2026 one). And its Monthly-track reports, due the 15th of the next
 # month, arrive by that same release unless the company's lag says otherwise
 # (below).
@@ -835,7 +836,9 @@ NARRATIVE_AIRBAG_CORRECTION = re.compile(
 # The sources are NHTSA's field and the report's own narrative, for every
 # company (the human, 2026-11-21: "consistently respect the NHTSA data"): a
 # company's own published crash list is not one (data/README.md, pipeline
-# step 9, has the comparison with Waymo's). And a hospital transport the
+# step 9, has the comparison with Waymo's). Where both leave the severity of
+# someone taken to a hospital unknown, what police said decides (since
+# 2026-12-25: POLICE_SEVERITY, below). And a hospital transport the
 # narrative states counts whatever its cause (30270-8940, below).
 SEVERITY_OVERRIDE = {
     # Detached object from pickup; Waymo passenger alleged unspecified injury
@@ -906,9 +909,8 @@ SEVERITY_OVERRIDE = {
     # Waymo deflected crate into scooterist who fell; no injuries mentioned
     "30270-9287": ("Unknown", "Property Damage. No Injured Reported"),
     # Red-runner chain crash into stopped Waymo; occupant transported to
-    # hospital. Was Minor W/ until Waymo's Sep-24-2026 hub release notes quoted
-    # a police General Offense Report: the other driver "was treated at a
-    # hospital for injuries described as life threatening" (30270-13817)
+    # hospital. Serious by what police said (POLICE_SEVERITY); Minor W/ until
+    # 2026-09-25
     "30270-13817": ("Unknown", "Serious W/ Hospitalization"),
     # Freeway chain shoved car into Waymo; driver transported, AV passenger minor
     "30270-13955": ("Unknown", "Minor W/ Hospitalization"),
@@ -982,6 +984,70 @@ SEVERITY_OVERRIDE = {
     # rule, about why a person was taken. So the 2026-07-15 convention's
     # value for a stated transport, Minor W/ Hospitalization
     "30270-8940": ("No Injuries Reported", "Minor W/ Hospitalization"),
+}
+
+# What police said of the injuries, where NHTSA's record leaves them unknown
+# (since 2026-12-25: the human's "ok" to a rule that a panel of five had agreed
+# on, AGENTS.md, ledger 2026-12-25 (later 3)). NHTSA's field and the report's
+# own narrative decide wherever they say how badly anyone was hurt. Where the
+# field says "Unknown" and the narrative says only that someone was taken to a
+# hospital, what police said about that crash decides, for every company, and
+# whether the press or the company passes it on; a company's own crash list is
+# no such statement. Every such report is searched for it (data/README.md, Each
+# NHTSA release, step 6: how, and which words make an injury serious), and
+# check_police_severity() stops the run on one that is in neither table.
+# POLICE_SEVERITY holds the reports whose severity police gave: their crash's
+# records carry `policeSeverity`, which the incident browser marks.
+# POLICE_SILENT holds those searched without finding that, which keep the
+# 2026-07-15 convention's Minor W/ Hospitalization. An entry is (police's
+# words, verbatim, the page they were read at), both empty where the search
+# found none; the severity stored is SEVERITY_OVERRIDE's.
+# The first 17 were searched on 2026-12-25, with two web searches a report,
+# the second a deeper one, unless the first settled it.
+POLICE_SEVERITY = {
+    # Jan 18, 2026, Tempe: a car ran a red light, hit a second car and was
+    # deflected into two stopped Waymos. The page names the Tempe Police
+    # Department as its source. A "General Offense Report" (Tempe police's
+    # name for their reports, by the city's open data) says the same, by
+    # Waymo's release notes of Sep 24 and Dec 16, 2026 ("treated at a hospital
+    # for injuries described as life threatening"), and so does AZFamily,
+    # naming no source for it. ABC15, whose article also cites Tempe police,
+    # has the three people "taken to the hospital in stable condition", which
+    # does not say how badly they were hurt
+    "30270-13817": (
+        "The driver in the second car was hospitalized with life-threatening "
+        "injuries",
+        "https://www.fox10phoenix.com/news/2-waymos-involved-multi-vehicle-"
+        "collision-tempe-suspected-dui-driver-arrested-police"),
+    # Sep 25, 2026, Las Vegas. KTNV has the same: "minor upper-body injuries,
+    # state police said"
+    "30610-16953": (
+        "The driver of the Nissan was transported to a local hospital with a "
+        "minor injury to their upper body, according to police.",
+        "https://www.fox5vegas.com/2026/09/25/police-respond-crash-involving-"
+        "zoox-vehicle-near-las-vegas-strip/"),
+}
+POLICE_SILENT = {
+    "30270-6149": ("", ""),
+    "30270-8217": ("", ""),
+    "30270-8243": ("", ""),
+    "30270-13167": ("", ""),
+    "30270-13198": ("", ""),
+    "30270-13955": ("", ""),
+    "30270-15022": ("", ""),
+    "30270-15096": ("", ""),
+    # Not life-threatening is not minor either: it does not say
+    "30270-15301": (
+        "The driver of the scooter was taken to the hospital for "
+        "non-life-threatening injuries, SFPD said.",
+        "https://www.yahoo.com/news/us/articles/jeep-scooter-involved-crash-"
+        "sf-224144892.html"),
+    "30270-15468": ("", ""),
+    "30270-15636": ("", ""),
+    "30610-15707": ("", ""),
+    "30270-16278": ("", ""),
+    "30270-16736": ("", ""),
+    "13781-17203": ("", ""),
 }
 
 # Known-erroneous or missing upstream location fields, keyed by Report ID (by
@@ -1103,7 +1169,10 @@ AIRBAG_LANGUAGE_REVIEWED = {
 # Passengers Belted?" value the review read, the value to store), for reports
 # whose filed code disagrees with their own narrative about whether anyone was
 # aboard (the sanity section's Passenger presence table counts riders, as
-# against deadhead). check_passenger_reviews() must()s that each filed value
+# against deadhead; and since 2026-12-25 the share of a line's crashes with
+# nobody aboard, a safety monitor counted as somebody, sets the cards'
+# estimates of a multiple if human cars were empty as often, crashla.js
+# bandIfEmpty). check_passenger_reviews() must()s that each filed value
 # is the one its entry was reviewed against (a re-filing, or NHTSA's row
 # taking a preprint's place, stops the run for a re-read, one stop listing
 # every such entry), and check_passengers_reviewed() that every entry is an
@@ -2890,6 +2959,12 @@ must(all(len(v) == 2 and set(v) <= EXPECTED_SEVERITIES and v[1] != "Unknown"
          for v in SEVERITY_OVERRIDE.values()),
      "SEVERITY_OVERRIDE entries must be (reviewed filed severity, severity to "
      "store), both NHTSA values and the stored one not Unknown")
+must(all(len(v) == 2 and v[0] and v[1].startswith("https://")
+         for v in [*POLICE_SEVERITY.values(),
+                   *(v for v in POLICE_SILENT.values() if v != ("", ""))]),
+     "POLICE_SEVERITY and POLICE_SILENT entries must be (police's words, the "
+     "https address they were read at), or (\"\", \"\") for a POLICE_SILENT "
+     "report whose search found none")
 must(all(len(v) == 2 and isinstance(v[0], str) and isinstance(v[1], bool)
          for v in AIRBAG_OVERRIDE.values()),
      "AIRBAG_OVERRIDE entries must be (reviewed filed value, deployed)")
@@ -3601,6 +3676,35 @@ def check_reviewed_quotes(rows):
          stale=stale)
 
 
+def check_police_severity():
+    """Stop the run unless each report filed Unknown and stored as a hospital
+    transport (SEVERITY_OVERRIDE) was searched for what police said of the
+    injuries, so is in one of POLICE_SEVERITY and POLICE_SILENT, and no other
+    report is in either: police words never replace a severity the filing
+    gives. A silent report keeps the convention's value, since nothing says
+    more."""
+    transports = {rid: stored for rid, (filed, stored) in SEVERITY_OVERRIDE.items()
+                  if filed == "Unknown" and stored.endswith(" W/ Hospitalization")}
+    searched = [*POLICE_SEVERITY, *POLICE_SILENT]
+    must(sorted(searched) == sorted(transports),
+         "each report filed severity Unknown and stored as a hospital "
+         "transport needs a search for what police said of the injuries, and "
+         "one entry for what it found, in POLICE_SEVERITY or POLICE_SILENT in "
+         "data/slurp.py; no other report has one: data/README.md, Each NHTSA "
+         "release, step 6",
+         notSearched=sorted(transports.keys() - set(searched)),
+         notSuchAReport=sorted(set(searched) - transports.keys()),
+         inBoth=sorted(POLICE_SEVERITY.keys() & POLICE_SILENT.keys()))
+    guessed = {rid: transports[rid] for rid in POLICE_SILENT
+               if transports[rid] != "Minor W/ Hospitalization"}
+    must(not guessed,
+         "a POLICE_SILENT report is stored as something other than Minor W/ "
+         "Hospitalization, though no police words say how bad the injury was "
+         "(if they do, its entry belongs in POLICE_SEVERITY): data/README.md, "
+         "Each NHTSA release, step 6",
+         stored=guessed)
+
+
 def check_overrides_apply(incidents):
     """Stop the run unless every entry of the field overrides keyed by Report
     ID names an in-scope incident of the analysis window (<incidents>, the
@@ -4051,6 +4155,7 @@ def main():
     check_superseded_reviewed(rows)
     check_reviewed_quotes(rows)
     check_narrative_copies(rows)
+    check_police_severity()
 
     # Deduplicate by Report ID over every filed row, filter the surviving
     # versions to each entity's public-service operator types (see
@@ -4062,9 +4167,10 @@ def main():
     # whose crash-level fields and overrides its record takes, its "_fields"
     # what the record adds: `preprint` on a company list's row (PREPRINT_LIST),
     # `secondOf` on a second AV, `narrativeOf` on a report filed with another
-    # report's narrative (NARRATIVE_COPIES: the other report's ID). The
-    # Monthly-report arrival counts read NHTSA's filings themselves (they
-    # measure when reports arrive).
+    # report's narrative (NARRATIVE_COPIES: the other report's ID),
+    # `policeSeverity` on each AV of a crash whose severity police gave
+    # (POLICE_SEVERITY). The Monthly-report arrival counts read NHTSA's
+    # filings themselves (they measure when reports arrive).
     in_scope = public_service_incidents(rows)
     by_incident = {r["Report ID"]: {
         "_row": r, "_crash": r["Report ID"],
@@ -4075,6 +4181,8 @@ def main():
     for rid, second in second_involvement_rows(in_scope.values()).items():
         by_incident[second["Report ID"]] = {"_row": second, "_crash": rid,
                                             "_fields": {"secondOf": rid}}
+    for entry in [e for e in by_incident.values() if e["_crash"] in POLICE_SEVERITY]:
+        entry["_fields"]["policeSeverity"] = True
 
     # The VMT master. The archive includes years of data; we only need
     # months with VMT.
@@ -4251,7 +4359,9 @@ def main():
              "in-scope incident with severity Unknown, which the app counts as "
              "no injury (read its narrative and add a SEVERITY_OVERRIDE entry "
              "in data/slurp.py with the severity it supports, the 2026-07-15 "
-             "convention: a hospital transport is Minor W/ Hospitalization, an "
+             "convention: a hospital transport is Minor W/ Hospitalization "
+             "unless a search finds that police said how bad the injury was "
+             "(POLICE_SEVERITY, POLICE_SILENT), an "
              "injury without one Minor W/O Hospitalization, none mentioned "
              "Property Damage: data/README.md, Each NHTSA release, step 6)",
              reportId=rid, narrative=rec["narrative"][:300])

@@ -29,9 +29,7 @@ const active = page => page.evaluate(() => {
 
 for (const [engine, launcher] of Object.entries(ENGINES)) {
   const browser = await launcher.launch();
-  // Refused market requests answer after 1.5 s, so a refresh is in flight
-  // long enough to put focus on a market link first.
-  const page = await openPage(browser, server.url + DEFAULT_QUERY, { viewport: { width: 1200, height: 900 } }, 1500);
+  const page = await openPage(browser, server.url + DEFAULT_QUERY, { viewport: { width: 1200, height: 900 } });
 
   // --- every control a re-render replaces carries a unique key -------------
 
@@ -62,10 +60,12 @@ ${keys.ids} ids, duplicated ${JSON.stringify(keys.dupeIds)}.`);
     ["a market's question link", "#predmarket-panel .pm-card:not(.pm-subcard) a[href]"],
     ["a multi-outcome market's outcome link", "#predmarket-panel .pm-subcard a[href]"],
   ]) {
+    const answer = await page.holdMarkets();
     await page.focus(".pm-refresh");
     await page.keyboard.press("Enter");
     await page.focus(`${sel} >> nth=1`);
     const before = await active(page);
+    answer();
     await page.waitForFunction(() => document.querySelector(".pm-refresh").getAttribute("aria-disabled") !== "true");
     const after = await active(page);
     assert.ok(before.tag === "A" && after.tag === "A" && after.text === before.text && after.href === before.href,

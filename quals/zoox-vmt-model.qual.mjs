@@ -99,7 +99,7 @@ import { parseCsv } from "./csv-parse.mjs";
 // the month's end at 0.7x-1.3x the model's daily miles, rounded outward).
 // The July bound is a floor only: "more than" sets no ceiling, and Zoox's own
 // "more than one million autonomous miles" of Mar 11, 2026 came when the
-// series stood near 1.84M. The early rows' monthly bands (May 2024-May 2025,
+// series stood near 1.74M. The early rows' monthly bands (May 2024-May 2025,
 // the 2026-10-03 rule) are read from the master.
 
 const rows = parseCsv(fs.readFileSync("data/vmt.csv", "utf8")).slice(1)
@@ -344,7 +344,7 @@ const SHAPES = {
     vals: [45892, 64849, 95252, 120825, 168940, 219441, 253452] },
 };
 // Each shape a description and one finite value for each June-December 2025
-// month (rule 12: a short entry would compare undefined against its month's
+// month (anti-robustness: a short entry would compare undefined against its month's
 // band, false both ways, and pass silently). The message writes NaN and the
 // infinities by name (JSON.stringify alone writes them as null).
 for (const [name, shape] of Object.entries(SHAPES)) {

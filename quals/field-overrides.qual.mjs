@@ -28,9 +28,8 @@ const SEVERITY_PINS = {
   "30270-9860":  "Moderate W/ Hospitalization", // three transported; bare Moderate
   "30270-11450": "Moderate W/ Hospitalization", // transport stated as SGO trigger; field said W/O
   "30610-10473": "Minor W/O Hospitalization",  // v2 filed to add injury claim; field never updated
-  // Field "Unknown"; narrative says transported with unknown injuries; Waymo's
-  // Sep-24-2026 hub release notes quote a police General Offense Report:
-  // "treated at a hospital for injuries described as life threatening"
+  // Field "Unknown"; narrative says transported with unknown injuries; police
+  // said life-threatening (slurp.py POLICE_SEVERITY, police-severity.qual)
   "30270-13817": "Serious W/ Hospitalization",
   // Field "Property Damage. No Injured Reported"; narrative: the passenger
   // "reported feeling \"dazed\" and \"kind of woozy\" and requested emergency

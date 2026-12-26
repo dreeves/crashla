@@ -97,22 +97,65 @@ const q2Ratio = 30625484 / 28957564; // Q2 California hub miles / CPUC miles
 // The judged parts of the July-December 2026 rows (data/vmt.csv's
 // rationales; data/README.md, Waymo anchors and Ghost months), named so that
 // the page's list of assumptions (crashla.js ASSUMPTIONS) is checked against
-// them (quals/assumptions-list.qual.mjs reads these consts): the weather
-// pauses taken off (PAUSES) and the openings and added service area put on
-// (OPENINGS), by month and part; and GHOST_BAND, the range of each month
-// after September, e^-(lo[0] + lo[1] k) to e^(hi[0] + hi[1] k) times the
-// estimate for a month k months past Q3 2026, the latest quarter both CPUC
-// and the hub have measured (Q2 until 2026-12-17). PAUSES and OPENINGS are
-// also the rule entries of the months after September: each such month of
-// data/vmt.csv needs an entry in both (an empty one where nothing is taken
-// off or put on), or this qual stops on it (below). For November the two Bay
-// Area ride-hailing pauses use the hub's measured Q3 SF Bay Area rider-only
-// miles per hour (thousands of miles in its CSV1 files: 99,105 thru
-// September, 82,421 thru June); for December LA's 12 hours, assumed between
-// two app observations, use LA's (82,461 and 67,098), and Denver's four snow
-// days its one of the 22 September reports in the newer metros outside San
-// Diego as its share of their September miles. The freeway restriction of
-// Nov 11 has no separate deduction (the row explains why).
+// them (quals/assumptions-list.qual.mjs reads these consts).
+//
+// PAUSES: the weather pauses taken off whose miles are judged from an app's
+// availability record, by month and part. Each month of data/vmt.csv after
+// September needs an entry (an empty one where nothing is judged off), or
+// this qual stops on it (below).
+//
+// TIMED_PAUSES: the pauses whose place and length are known (local clock
+// times): each costs its place's share of Waymo's U.S. miles, as these rows
+// count them (placeShare, below), at the line's pace over its hours. The two
+// Bay Area ride-hailing pauses of November; Los Angeles's 12 hours, assumed
+// between two app observations a day apart; Denver's four snow days. A Bay
+// Area or Los Angeles share is the hub's measured Q3 miles there
+// (HUB_Q3_PLACES, from thousands in its CSV1 files: 99,105 thru September
+// and 82,421 thru June; 82,461 and 67,098) over its four California
+// counties', times California's share of the rows' Q3 miles; Denver's is its
+// one of the 22 September reports in the newer metros outside San Diego
+// (SEPTEMBER_NEWER, recounted below) as its share of their September miles.
+// All of December's came before STATED.through. Until 2026-12-24 (audit) the
+// November and December pauses were priced at the hub's own Q3 miles an hour
+// there (627,000, 83,000 and 23,000 miles), below the rows' basis for
+// California and below the paces those months ran at. The freeway restriction
+// of Nov 11 has no separate deduction (the November row explains why).
+//
+// STATED: since 2026-12-24 the months after September rest on Waymo's
+// year-end post of Dec 22, 2026
+// (https://waymo.com/blog/2026/12/2026-year-in-review/): "Today the Waymo
+// Driver travels more than 7 million miles every week, and last week,
+// provided more than 925,000 rides. Our expansions this year brought our
+// lifetime mileage to over 420 million fully autonomous miles, with more than
+// half of those miles driven this year." Both are floors, each read as at
+// least its figure and under the next one at the same rounding (430 million;
+// 8 million), as of Dec 21, the last whole day before the post. The rule: the
+// least steady growth that meets both. Miles a day rise in a straight line
+// from September's pace before its weather deduction, at the middle of
+// September, to Dec 21, the slope the smallest that puts the lifetime total,
+// from September's knot and less the pauses, at 420 million by the end of Dec
+// 21 and the last seven days at 7 million; then the line's last pace is held
+// flat (no growth or fall assumed where nothing is stated). The two floors
+// agree: at the slope the lifetime figure needs, the last week runs at 7.08
+// million.
+//
+// MONTH_SHAPE: how far, on a log scale, a month may lie from that line given
+// the total: data/waymo_vmt.py's ALLOC, its allowance for a month of a
+// three-month interval (asserted), checked below for this very method on
+// California's measured months. A month's range combines it, in quadrature,
+// with the range of the miles from October 1 through Dec 21: at least 420
+// million less September's knot at its high edge, at most what the line gives
+// when the last week runs at 8 million.
+//
+// GHOST_BAND: for a month after the one the post covers, whose central holds
+// that last pace: the range e^-(lo[0] + lo[1] k) to e^(hi[0] + hi[1] k) times
+// it, k months past December 2026, from k-month-ahead backtests (data/README
+// .md, Ghost months). Until 2026-12-24 it was the range of October to
+// December, k counted from Q3 2026, and those months held September's pace
+// flat plus judged allowances for openings and added service area (OPENINGS:
+// 170,000 in October, 380,000 in November and 490,000 in December), which
+// gave 25,263,000, 24,201,000 and 25,647,000 miles: 411.7 million lifetime
+// miles on Dec 21, under Waymo's floor.
 const CA_BAND = [0.97, 1.03];
 const MEASURED_SPLIT = [0.9, 1.1];
 const HUB = { mar: 220613000, jun: 271329379, sep: 339101659 }; // CSV4 totals (Sep: CSV1's All Locations reads 339.098M; its Miami-Dade 4.017M against CSV4's 4.020M)
@@ -126,15 +169,19 @@ const newerSepShare = SHAPE.newer[2] / SHAPE.newer.reduce((a, b) => a + b, 0);
 const PAUSES = {
   "2026-09": { phoenix: 100000 },
   "2026-10": { phoenix: 50000, storms: 50000, rain: 70000 },
-  "2026-11": { bayArea: 1000 * Math.round((99105 - 82421) / 92 / 24 * (22 + 61)) },
-  "2026-12": { denver: 23000, losAngeles: 1000 * Math.round((82461 - 67098) / 92 / 24 * 12) },
+  "2026-11": {},
+  "2026-12": {},
 };
-const OPENINGS = {
-  "2026-10": { opened: 150000, area: 20000 },
-  "2026-11": { opened: 250000, area: 130000 },
-  // Prior openings at November's daily pace; the Dec 8 expansion for 24 days.
-  "2026-12": { opened: 260000, area: 230000 },
-};
+const TIMED_PAUSES = [
+  { month: "2026-11", place: "bayArea", from: "2026-11-18T11:00Z", hours: 22 },
+  { month: "2026-11", place: "bayArea", from: "2026-11-23T04:00Z", hours: 61 },
+  { month: "2026-12", place: "losAngeles", from: "2026-12-01T12:00Z", hours: 12 },
+  { month: "2026-12", place: "denver", from: "2026-12-04T00:00Z", hours: 96 },
+];
+const HUB_Q3_PLACES = { bayArea: 1000 * (99105 - 82421), losAngeles: 1000 * (82461 - 67098) };
+const SEPTEMBER_NEWER = { reports: 22, denver: 1 };
+const STATED = { through: "2026-12-21", lifetime: [420000000, 430000000], weekly: [7000000, 8000000] };
+const MONTH_SHAPE = 0.2;
 const GHOST_BAND = { lo: [0.17, 0.028], hi: [0.15, 0.02] };
 const total = parts => Object.values(parts).reduce((a, b) => a + b, 0);
 // 95% intervals: Wilson's for a share of reports; the exact (Garwood) one for
@@ -197,6 +244,12 @@ Resultata: unlisted ${JSON.stringify(unlisted)}.`);
     counted[group] = {};
     for (const p of places.filter(p => GROUPS[group].includes(p.place))) counted[group][quarterOf(p.month)] = (counted[group][quarterOf(p.month)] ?? 0) + 1;
   }
+  const newerSeptember = places.filter(p => p.month === "2026-09" && [...GROUPS.six, ...GROUPS.others].includes(p.place));
+  const september = { reports: newerSeptember.length, denver: newerSeptember.filter(p => p.place === "Denver, CO").length };
+  assert.deepEqual(september, SEPTEMBER_NEWER,
+    `Replicata: recount the in-scope Waymo reports of September 2026 in the newer metros outside San Diego, and Denver's among them, in data/incidents.js.
+Expectata: ${JSON.stringify(SEPTEMBER_NEWER)}, which sets Denver's share of Waymo's miles for its December snow pause.
+Resultata: ${JSON.stringify(september)}.`);
   assert.deepEqual(counted, REPORTS,
     `Replicata: recount the in-scope Waymo reports of the six counties the hub added on Dec 16, 2026 and of Denver, Las Vegas and Tampa, by quarter of 2026, in data/incidents.js.
 Expectata: the counts this qual's REPORTS holds, ${JSON.stringify(REPORTS)}, on which the March, June and September 2026 knots and the July-September rows rest. A changed count (a late report is enough) moves them: redo REPORTS, data/waymo_vmt.py's March and June knots, the rows of data/vmt.csv from October 2025 on, their rationales, quals/waymo-vmt-provenance.qual.mjs's knots and data/README.md's Waymo anchors (Each NHTSA release, step 4).
@@ -225,46 +278,108 @@ Q3_MONTHS.forEach((month, i) => {
 });
 const caQ3 = sum(Q3_MONTHS.map(month => Number(caMonths.find(r => r[0] === month)[totalCol]) * q2Ratio));
 const eSep = { best: Math.round(caQ3 - CA_HUB_Q3 + othersQ3), lo: down1k(caQ3 * CA_BAND[0] - CA_HUB_Q3 + othersLo), hi: up1k(caQ3 * CA_BAND[1] - CA_HUB_Q3 + othersHi) };
-{
-  const denver = 1000 * Math.round(newer.best * newerSepShare / 22 * 4 / 30 / 1000);
-  assert.equal(PAUSES["2026-12"].denver, denver,
-    `Replicata: price Denver's four snow days of December 2026 at its one of the 22 September reports in the newer metros outside San Diego, as its share of their September miles (${Math.round(newer.best * newerSepShare)}), to the thousand.
-Expectata: PAUSES' December denver, ${PAUSES["2026-12"].denver}.
-Resultata: ${denver}.`);
-}
 const wantedMonthly = Array.from(q3, ([month, miles]) => [month, ...miles.map(Math.round)]);
 const septemberBeforePhoenixPause = q3.get("2026-09")[0] + total(PAUSES["2026-09"]);
+// Each paused place's share of Waymo's U.S. miles, as these rows count them.
+const placeShare = {
+  ...Object.fromEntries(Object.entries(HUB_Q3_PLACES).map(([place, miles]) => [place, miles / CA_HUB_Q3 * caQ3 / sum(Q3_MONTHS.map(month => q3.get(month)[0]))])),
+  denver: newer.best * newerSepShare * SEPTEMBER_NEWER.denver / SEPTEMBER_NEWER.reports / septemberBeforePhoenixPause,
+};
 // The months after September, each as data/vmt.csv has a waymo row for it:
-// September's estimate before its weather deduction at its per-day rate for
-// the month's days, plus the month's openings and added area (OPENINGS) less
-// its pauses (PAUSES), in the range GHOST_BAND gives a month k months past
-// Q3 2026 (data/README.md, Ghost months). A month with no entry in both
-// tables has no rule, and stops this qual.
+// the straight line of miles a day that Waymo's year-end figures set (STATED,
+// above), less the month's pauses, judged and timed. A month with no entry in PAUSES has no
+// rule, and stops this qual.
 const monthNumber = month => 12 * Number(month.slice(0, 4)) + Number(month.slice(5, 7));
 const daysIn = month => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 const carried = master.map(r => r.month).filter(month => month > "2026-09");
-const missingMonths = Object.keys(OPENINGS).filter(month => !carried.includes(month));
+const missingMonths = Object.keys(PAUSES).filter(month => month > "2026-09" && !carried.includes(month));
 assert.deepEqual(missingMonths, [],
-  `Replicata: look up each month with documented Waymo openings in the master VMT table.
+  `Replicata: look up each month after September 2026 of this qual's PAUSES in the master VMT table.
 Expectata: a full-month estimate for each, including the month in progress.
 Resultata: missing ${JSON.stringify(missingMonths)}.`);
-const unruled = carried.filter(month => !(month in OPENINGS && month in PAUSES));
+const unruled = carried.filter(month => !(month in PAUSES));
 assert.deepEqual(unruled, [],
-  `Replicata: list data/vmt.csv's waymo months after 2026-09 and look each up in this qual's OPENINGS and PAUSES.
-Expectata: an entry in both for each month (the openings and added area put on and the pauses taken off, in miles by part; an empty entry where there are none): a month after September follows the rule this qual recomputes, September's per-day rates plus those adjustments (data/README.md, Ghost months).
-Resultata: no entry in one or both for ${JSON.stringify(unruled)} (the rows: ${JSON.stringify(master.filter(r => unruled.includes(r.month)).map(r => [r.month, r.vmt, r.vmt_min, r.vmt_max]))}).`);
+  `Replicata: list data/vmt.csv's waymo months after 2026-09 and look each up in this qual's PAUSES.
+Expectata: an entry for each month (the pauses judged off, in miles by part; an empty entry where there are none): a month after September follows the rule this qual recomputes, the line Waymo's year-end figures set, less those (data/README.md, Ghost months).
+Resultata: no entry for ${JSON.stringify(unruled)} (the rows: ${JSON.stringify(master.filter(r => unruled.includes(r.month)).map(r => [r.month, r.vmt, r.vmt_min, r.vmt_max]))}).`);
+const DAY = 86400000;
+const daysBetween = (first, last) => Array.from({ length: (last - first) / DAY + 1 }, (_, i) => first + i * DAY);
+const daysOf = month => daysBetween(Date.parse(`${month}-01`), Date.parse(`${month}-${daysIn(month)}`));
+// middleOf: the middle of a month. elapsed: the days from a time to the
+// middle of a day.
+const middleOf = month => Date.parse(`${month}-01`) + daysIn(month) * DAY / 2;
+const elapsed = (day, from) => (day + DAY / 2 - from) / DAY;
+const startPace = septemberBeforePhoenixPause / daysIn("2026-09");
+const lastStated = Date.parse(STATED.through);
+const statedDays = daysBetween(Date.parse("2026-10-01"), lastStated);
+const sinceSeptember = day => elapsed(day, middleOf("2026-09"));
+// Each timed pause as the days of all of Waymo's U.S. driving it cost
+// (lost) and the days from mid-September to its middle (at): on a straight
+// line its miles are those days times the pace at its middle.
+const timed = TIMED_PAUSES.map(p => ({ ...p, lost: placeShare[p.place] * p.hours / 24, at: (Date.parse(p.from) + p.hours * DAY / 48 - middleOf("2026-09")) / DAY }));
+const misplaced = TIMED_PAUSES.filter(p => !(p.from.slice(0, 7) === p.month && Date.parse(p.from) + p.hours * DAY / 24 <= lastStated + DAY && p.month in PAUSES));
+assert.deepEqual(misplaced, [],
+  `Replicata: read TIMED_PAUSES. Expectata: each starts in its month, a month of PAUSES, and ends by the end of ${STATED.through}, the span the line is drawn through. Resultata: ${JSON.stringify(misplaced)}.`);
+// The days driven from October 1 through the stated day, and their elapsed
+// days summed, the timed pauses' taken out.
+const drivenDays = statedDays.length - sum(timed.map(p => p.lost));
+const elapsedSum = sum(statedDays.map(sinceSeptember)) - sum(timed.map(p => p.lost * p.at));
+const judgedMiles = sum(Object.entries(PAUSES).filter(([month]) => month > "2026-09" && month <= STATED.through.slice(0, 7)).map(([, parts]) => total(parts)));
+const lifetimeAt = e => HUB.sep + e;                       // at the end of September
+// The slopes (miles a day, each day) that meet the two floors.
+const lifetimeSlope = (STATED.lifetime[0] - lifetimeAt(eSep.best) + judgedMiles - drivenDays * startPace) / elapsedSum;
+const weekSlope = weekly => (weekly / 7 - startPace) / (sum(statedDays.slice(-7).map(sinceSeptember)) / 7);
+const slope = Math.max(lifetimeSlope, weekSlope(STATED.weekly[0]));
+const paceOn = day => startPace + slope * sinceSeptember(Math.min(day, lastStated));
+const timedMiles = month => sum(timed.filter(p => p.month === month).map(p => p.lost * (startPace + slope * p.at)));
+const statedMiles = {
+  best: drivenDays * startPace + slope * elapsedSum - judgedMiles,
+  lo: STATED.lifetime[0] - lifetimeAt(eSep.hi),
+  hi: drivenDays * startPace + weekSlope(STATED.weekly[1]) * elapsedSum - judgedMiles,
+};
+assert.ok(slope > 0 && statedMiles.lo < statedMiles.best && statedMiles.best < statedMiles.hi && lifetimeAt(eSep.best) + statedMiles.hi < STATED.lifetime[1],
+  `Replicata: draw the line of miles a day from September 2026's pace that meets Waymo's year-end floors (STATED), and take the miles from October 1 through ${STATED.through} on it, at their low edge (the lifetime floor less September's knot at its high edge) and at their high edge (the line to ${STATED.weekly[1]} miles in the last week).
+Expectata: a rising line, its miles inside their range, and the lifetime total at the high edge still under ${STATED.lifetime[1]}, so the two figures read alike.
+Resultata: ${JSON.stringify({ slope, statedMiles, lifetimeAtHigh: lifetimeAt(eSep.best) + statedMiles.hi })}.`);
+// MONTH_SHAPE is the builder's allowance for a month of a three-month
+// interval, and covers this method's error on California's measured months:
+// each month from January 2024 on that three measured months follow, the
+// three rebuilt from their total on the straight line from that month's pace
+// (June 2025's shutdown the misses).
+{
+  const alloc = /^ALLOC = ([\d.]+)/m.exec(fs.readFileSync("data/waymo_vmt.py", "utf8"));
+  assert.ok(alloc !== null && Number(alloc[1]) === MONTH_SHAPE,
+    `Replicata: read ALLOC in data/waymo_vmt.py, the log half-width of a month in a three-month interval.
+Expectata: this qual's MONTH_SHAPE, ${MONTH_SHAPE}.
+Resultata: ${alloc && alloc[1]}.`);
+  const ca = caMonths.map(r => ({ month: r[0], miles: Number(r[totalCol]) }));
+  const errors = ca.flatMap((start, i) => {
+    const next = ca.slice(i + 1, i + 4);
+    if (start.month < "2024-01" || next.length < 3) return [];
+    const pace = start.miles / daysIn(start.month), days = next.flatMap(m => daysOf(m.month));
+    const since = day => elapsed(day, middleOf(start.month));
+    const rise = (sum(next.map(m => m.miles)) - days.length * pace) / sum(days.map(since));
+    return next.map(m => ({ from: start.month, month: m.month, error: Math.log(m.miles / sum(daysOf(m.month).map(day => pace + rise * since(day)))) }));
+  });
+  const missed = errors.filter(e => Math.abs(e.error) > MONTH_SHAPE);
+  assert.ok(errors.length >= 90 && 1 - missed.length / errors.length >= 0.9,
+    `Replicata: for each month of data/waymo-ca.csv from January 2024 on, rebuild the next three measured months from their total on the straight line of miles a day from that month's pace, and compare each with its measured miles.
+Expectata: at least 90 rebuilt months, at least 90% of them within ${MONTH_SHAPE} on a log scale (a coarse guard, as quals/waymo-allocation.qual.mjs's).
+Resultata: ${errors.length} months, ${missed.length} outside: ${JSON.stringify(missed)}.`);
+}
+const shapeBand = [Math.hypot(MONTH_SHAPE, Math.log(statedMiles.best / statedMiles.lo)), Math.hypot(MONTH_SHAPE, Math.log(statedMiles.hi / statedMiles.best))];
 for (const month of carried) {
-  const k = monthNumber(month) - monthNumber("2026-09");
-  const best = septemberBeforePhoenixPause * daysIn(month) / 30 + total(OPENINGS[month]) - total(PAUSES[month]);
-  const band = [best, best * Math.exp(-(GHOST_BAND.lo[0] + GHOST_BAND.lo[1] * k)), best * Math.exp(GHOST_BAND.hi[0] + GHOST_BAND.hi[1] * k)];
-  wantedMonthly.push([month, ...band.map(miles => 1000 * Math.round(miles / 1000))]);
+  const k = monthNumber(month) - monthNumber(STATED.through.slice(0, 7));   // months past the one the post covers
+  const best = sum(daysOf(month).map(paceOn)) - total(PAUSES[month]) - timedMiles(month);
+  const [down, up] = k > 0 ? [GHOST_BAND.lo[0] + GHOST_BAND.lo[1] * k, GHOST_BAND.hi[0] + GHOST_BAND.hi[1] * k] : shapeBand;
+  wantedMonthly.push([month, ...[best, best * Math.exp(-down), best * Math.exp(up)].map(r1k)]);
 }
 const actualMonthly = wantedMonthly.map(([month]) => {
   const row = master.find(r => r.month === month);
   return [month, row.vmt, row.vmt_min, row.vmt_max];
 });
 assert.deepEqual(actualMonthly, wantedMonthly,
-  `Replicata: combine filed Q3 California miles with the hub's measured Q3 counties and the newer metros' share of their reports, and carry September's daily rate into each later month of data/vmt.csv (${carried.join(", ")}), with that month's OPENINGS and PAUSES.
+  `Replicata: combine filed Q3 California miles with the hub's measured Q3 counties and the newer metros' share of their reports, and run each later month of data/vmt.csv (${carried.join(", ")}) on the line from September's pace that meets Waymo's year-end figures (STATED: ${Math.round(startPace)} miles a day in mid-September to ${Math.round(paceOn(lastStated))} on ${STATED.through}, then flat), less that month's PAUSES and TIMED_PAUSES (${carried.map(month => `${month} ${Math.round(timedMiles(month))}`).join(", ")}).
 Expectata: monthly US miles and bounds ${JSON.stringify(wantedMonthly)}.
 Resultata: ${JSON.stringify(actualMonthly)}.`);
 
@@ -283,13 +398,18 @@ Resultata: ${JSON.stringify([mar.helmer_cumulative_vmt, mar.kyoom_min, mar.kyoom
 // The authored rows after the model (April 2026 on) chain their cumulative
 // bands from the model's March 2026 knot with their own monthly bands, each
 // knot (June and September 2026: the hub's total plus E, less the offset's
-// range) bounding its month, then back from each knot to the months before it.
+// range; December 2026: Waymo's year-end lifetime figure) bounding its month,
+// then back from each knot to the months before it.
 {
   const after = master.filter(r => r.month > "2026-03");
   const mar = master.find(r => r.month === "2026-03");
+  // December 2026's: the post's lifetime range at the end of Dec 21 plus the
+  // held days after it, each way by MONTH_SHAPE, to the thousand outward.
+  const heldMiles = sum(daysOf("2026-12").filter(day => day > lastStated).map(paceOn));
   const knots = {
     "2026-06": [HUB.jun + eJun.lo - OFFSET.hi, HUB.jun + eJun.hi - OFFSET.lo],
     "2026-09": [HUB.sep + eSep.lo - OFFSET.hi, HUB.sep + eSep.hi - OFFSET.lo],
+    "2026-12": [down1k(STATED.lifetime[0] + heldMiles * Math.exp(-MONTH_SHAPE)) - OFFSET.hi, up1k(STATED.lifetime[1] + heldMiles * Math.exp(MONTH_SHAPE)) - OFFSET.lo],
   };
   const chain = [];
   let prev = {kmin: mar.kyoom_min, kmax: mar.kyoom_max};
@@ -305,7 +425,7 @@ Resultata: ${JSON.stringify([mar.helmer_cumulative_vmt, mar.kyoom_min, mar.kyoom
   const off = after.flatMap((r, i) => r.kyoom_min === chain[i].kmin && r.kyoom_max === chain[i].kmax ? []
     : [`${r.month}: [${r.kyoom_min}, ${r.kyoom_max}], chain [${chain[i].kmin}, ${chain[i].kmax}]`]);
   assert.deepEqual(off, [],
-    `Replicata: chain Waymo's April 2026-on cumulative bands from the model's March 2026 knot and the June and September 2026 knots.
+    `Replicata: chain Waymo's April 2026-on cumulative bands from the model's March 2026 knot and the June, September and December 2026 knots.
 Expectata: each row's band is the chain's.
 Resultata: ${off.join("; ")}.`);
   const centrals = ["2026-06", "2026-09"].map(month => {
@@ -318,4 +438,4 @@ Resultata: ${off.join("; ")}.`);
 Expectata: each within 0.1% (E June ${eJun.best}, September ${eSep.best}).
 Resultata: ${JSON.stringify(centrals)}.`);
 }
-console.log("qual pass: Waymo's rows from July 2021 reproduce the measured-California/residual model and source-precision knots, and from April 2026 the hub's thru-Sep-2026 release with California on CPUC's basis");
+console.log(`qual pass: Waymo's rows from July 2021 reproduce the measured-California/residual model and source-precision knots, from April 2026 the hub's thru-Sep-2026 release with California on CPUC's basis, and from October the straight line of miles a day that meets Waymo's figures of Dec 22, 2026 (${Math.round(startPace).toLocaleString("en-US")} in mid-September to ${Math.round(paceOn(lastStated)).toLocaleString("en-US")} on ${STATED.through}, the last week at ${(sum(statedDays.slice(-7).map(paceOn)) / 1e6).toFixed(2)}M, the timed pauses ${timed.map(p => `${p.place} ${Math.round(p.lost * (startPace + slope * p.at)).toLocaleString("en-US")}`).join(", ")}, each month x${Math.exp(-shapeBand[0]).toFixed(3)} to x${Math.exp(shapeBand[1]).toFixed(3)})`);

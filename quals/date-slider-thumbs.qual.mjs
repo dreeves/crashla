@@ -188,7 +188,12 @@ try {
         await p.mouse.down();
         await p.mouse.move(at.x + dMonths * at.perStep, at.y, { steps: 20 });
         await p.mouse.up();
-        await p.waitForTimeout(300);
+        // The page commits a release in its next frame (crashla.js drawFrame),
+        // however late that is drawn: two frames, then 300 ms (until
+        // 2026-12-25 the 300 ms alone, which a frame outran in WebKit at a
+        // load average of 450, so the heading and the URL read as before the
+        // release).
+        await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 300)))));
         // The heading names the window by its months (YYYY-MM).
         const after = await p.evaluate(() => ({
           label: document.querySelector(".date-range-label").textContent,

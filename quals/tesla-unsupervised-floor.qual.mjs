@@ -26,7 +26,8 @@ import { everyMode } from "./tesla-every-mode.mjs";
 // Two Tesla publications give the no-monitor miles per month (the first value
 // of each pair, then the second):
 // (1) tesla.com/robotaxi/safety, live 2026-10-21, embeds weekly cumulative
-//     miles per city in <script data-info="react-data-tesla_robotaxi_graph_1">
+//     miles per city in <script data-info="react-data-tesla_robotaxi_graph_2">
+//     (graph_1 until the captures of December 2026)
 //     (week-start Mondays, each value cumulative through that Sunday; read
 //     from Wayback captures 2026-10-21 18:51 and 2026-10-23 13:24 UTC, which
 //     hold identical data). A month's miles take the city sums at its month

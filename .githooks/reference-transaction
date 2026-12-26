@@ -1,5 +1,5 @@
 #!/bin/sh
-# AGENTS.md rule 15: git is human-only in this repo.
+# AGENTS.md, "Git off my lawn": git is human-only in this repo.
 #
 # git runs this hook whenever any command is about to change a ref (commit,
 # reset to another commit, branch, tag, merge, rebase, cherry-pick, stash,
@@ -27,7 +27,9 @@
 [ "${CLAUDE_CODE_CHILD_SESSION:-}" = 1 ] || exit 0
 if [ "${1:-}" = committed ] || [ "${1:-}" = aborted ]; then exit 0; fi
 # Claude's errorcopy: "git-guard: this git change is blocked. In this
-# repo git is human-only (AGENTS.md rule 15): an agent's process may read git
-# (status, diff, log) and never change it. Don't try to get around this rule."
+# repo git is human-only (AGENTS.md, "Git off my lawn"): an agent's process may
+# read git (status, diff, log) and never change it. Don't try to get around
+# this rule." The human's own words, below, give the rule the number it had
+# until 2026-12-16; it is rule 18 now.
 echo "git-guard: Mutating git commands are human-only; see AGENTS.md rule 15." >&2
 exit 1

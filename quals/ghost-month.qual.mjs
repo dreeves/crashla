@@ -35,7 +35,7 @@ import { markLabel } from "./page-text.mjs";
 // and on a row for a month that has not begun (a forecast, not miles driven).
 // In the same windows the sanity section's VMT sources table lists each such
 // row's rationale after its line's analysis months, headed by its month and
-// its note (rule 9: shown and marked, not left out); the ghost note
+// its note (anti-magic: shown and marked, not left out); the ghost note
 // is the human's English, so the notes sit outside the table's AI-text colour.
 // A window that ends earlier shows only its own months: no ghost month, and a
 // pending row only where its month lies inside the window.
@@ -146,6 +146,12 @@ out = {
 }
 # An observation can arrive before NHTSA's next release. The date of the
 # observation matters even if the table was copied in a later month.
+def projection_outcome():
+    try:
+        slurp.check_projection_month()
+    except AssertionError as e:
+        return str(e)
+    return ''
 def projection_stop(observed, ca_month):
     from unittest.mock import patch
     import datetime, pathlib, tempfile
@@ -154,15 +160,11 @@ def projection_stop(observed, ca_month):
         (root / 'waymo-ca.csv').write_text('month,total\n' + ca_month + ',1\n')
         table = (root / 'camera.tsv', datetime.date(2031, 3, 2), '', [(datetime.date.fromisoformat(observed), {})])
         with patch.object(slurp, 'newest_camera_table', return_value=table), patch.object(slurp, 'DATA_DIR', root), patch.object(slurp, 'read_vmt_master', return_value=fine):
-            try:
-                slurp.check_projection_month()
-            except AssertionError as e:
-                return str(e)
-            return ''
+            return projection_outcome()
 out['cameraAhead'] = projection_stop('2031-03-01', '2031-01')
 out['filingAhead'] = projection_stop('2031-02-28', '2031-03')
 out['lateCopy'] = projection_stop('2031-02-28', '2031-01')
-slurp.check_projection_month()
+out['realProjection'] = projection_outcome()
 try:
     slurp.ghost_vmt_csv(fine, '2031-01', '2031-02', analysis(fine, '2031-01') | {('Waymo', '2031-02')})
     out['aheadAnalysis'] = ''
@@ -176,6 +178,10 @@ assert.equal(run.status, 0,
 Expectata: it exists and runs.
 Resultata: exit ${run.status}; stderr ${run.stderr.slice(-1500)}.`);
 const guards = JSON.parse(run.stdout);
+assert.equal(guards.realProjection, "",
+  `Replicata: set the newest day of the saved camera tables and the newest month of data/waymo-ca.csv against data/vmt.csv's newest month (slurp.check_projection_month()).
+Expectata: data/vmt.csv reaches that month. If it does not, observations of a new month have arrived: add every line's full-month estimate for it (data/README.md, Each NHTSA release, step 4, and "Ghost months" for each line's rule).
+Resultata: slurp stops: ${guards.realProjection}`);
 assert.ok(guards.cameraAhead.includes("2031-03") && guards.filingAhead.includes("2031-03") && guards.lateCopy === "",
   `Replicata: leave projections through February and save a March camera observation, a March CPUC mileage filing, or a February observation copied in March.
 Expectata: the first two require a March projection. The February observation leaves February current.

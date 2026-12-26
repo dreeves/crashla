@@ -46,19 +46,36 @@ export function serveRepo() {
 }
 
 // A page on `url` in a fresh context. Requests that leave localhost (the
-// prediction-market refresh) are answered with a network error after
-// `offlineDelayMs`, so a qual never depends on the network and the refresh
-// still runs its failure path. Uncaught page errors are collected in
-// page.errors for the caller to assert on.
-export async function openPage(browser, url, contextOptions = {}, offlineDelayMs = 0) {
+// prediction-market refresh) are answered with a network error, so a qual
+// never depends on the network and the refresh still runs its failure path.
+// Uncaught page errors are collected in page.errors for the caller to assert
+// on.
+//
+// After page.holdMarkets() such requests get no answer until the function it
+// returns is called, so a refresh started in between runs for as long as the
+// qual looks at it, on a machine of any speed. (The page gives a market fetch
+// up by itself after PREDMARKET_FETCH_TIMEOUT_MS, which
+// quals/market-state.qual.mjs tests; on a held page that clock never runs
+// out.) Until 2026-12-25 four quals had each answer come a fixed 150 ms to
+// 1.5 s late instead. On the overloaded laptop two of them looked after the
+// refresh had ended and went red, and the other two, which put the focus on
+// something during the refresh, would have passed without testing that.
+export async function openPage(browser, url, contextOptions = {}) {
   const context = await browser.newContext(contextOptions);
+  let answers = Promise.resolve();
   await context.route(/^https?:\/\/(?!127\.0\.0\.1[:/])/, async route => {
-    await new Promise(resolve => setTimeout(resolve, offlineDelayMs));
+    await answers;
     await route.abort("internetdisconnected");
   });
   const page = await context.newPage();
   page.errors = [];
   page.on("pageerror", err => page.errors.push(err.message));
+  page.holdMarkets = async () => {
+    await page.evaluate(() => { AbortSignal.timeout = () => new AbortController().signal; });
+    let answer;
+    answers = new Promise(resolve => { answer = resolve; });
+    return answer;
+  };
   await loadPage(page, url);
   return page;
 }
@@ -80,8 +97,14 @@ export async function openPage(browser, url, contextOptions = {}, offlineDelayMs
 // needed: 60 s is the first step above 30 s. 120 s since 2026-12-16, when
 // quals/fragment-landing.qual.mjs's navigation to the page outran 60 s in a
 // suite run at a load average of about 400-445 (other projects' python jobs).
+// 240 s since 2026-12-24, when quals/ai-text-links.qual.mjs's read of where
+// one link is drawn outran 120 s at a load average of about 300 (the qual
+// passed when run again alone, in 441 s). 480 s since later that day, when
+// quals/browser-waits.qual.mjs's own reload outran 240 s at a load average of
+// about 300 (other projects' jobs, and three node quals of the same suite run
+// beside it).
 // quals/browser-waits.qual.mjs holds it.
-export const WAIT_LIMIT_MS = 120000;
+export const WAIT_LIMIT_MS = 480000;
 
 // Loads `url` in `page` and waits for every view the page draws at load,
 // each wait on the page then and later limited to WAIT_LIMIT_MS. A page error

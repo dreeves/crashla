@@ -19,7 +19,10 @@
 // Hospitalization+ and nonstationary bands to their CRSS 2024 derivations
 // (blocks below), beside its older pins of WAYMO_PUBLISHED_IPMM and the
 // Uber/Lyft fatality band, which since 2026-11-21 is re-derived from the two
-// companies' published rates and FARS 2024's vehicles per fatal crash.
+// companies' published rates and FARS 2024's vehicles per fatal crash. Since
+// 2026-12-24 one block derives the all-incidents, nonstationary, nonstationary
+// non-parking-lot and at-fault bands of both cohorts from their sources, with
+// crashes in parking lots on every edge whose metric counts them.
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { appScript, dataScript } from "./load-app.mjs";
@@ -269,46 +272,180 @@ Expectata: they state the inputs this qual derives the bands from: ${stated.join
 Resultata: not stated: ${JSON.stringify(unstated)}.`);
 }
 
-// --- Nonstationary bands: remove the CRSS share stopped in the roadway (2026-10-03, audit #2) ---
-// The AV side drops every 0-mph incident (nonstationaryIncidentCount). The
-// human benchmarks count in-transport vehicles only (Kusano et al. 2024:
-// "traveling (moving or stopped) in the roadway"; CRSS vehicle.csv), so
-// parked cars were never in them; until 2026-10-03 the bands nonetheless
-// divided the all-crash band by 0.95-0.97 for "hit-while-parked" and kept the
-// vehicles stopped in traffic that the AV side removes. Now: all-crash band /
-// (1 - the CRSS 2024 share of crashed in-transport vehicles whose pre-crash
-// movement was "Stopped in Roadway", P_CRASH1 = 5): 14.587% for urban
-// non-interstate passenger vehicles (AV cities), 12.937% for all vehicles on
-// all roads (US average). The non-parking-lot band equals the nonstationary
-// band: CRSS covers trafficway crashes only, the state police data behind
-// Kusano's benchmark covers roadway crashes, and Blincoe et al. 2023's
-// underreporting estimate "does not include off-road or parking lot crashes"
-// (p. 1, note 1), so both human benchmarks already exclude parking lots.
+// --- All incidents, nonstationary, non-parking-lot and at-fault: parking lots on both sides (2026-12-24) ---
+// The AV side counts its crashes in parking lots (all but the nonstationary
+// non-parking-lot metric), so the human bands of those metrics hold them too:
+// the human, 2026-12-24, offered roads only on both sides: "any way to have
+// the best of both worlds here? ... could we estimate human parking lot
+// crashes, with whatever error bars we need?", then "i think so" to building
+// it. Until then this qual held that "both human benchmarks already exclude
+// parking lots". That is true of the high edges, police-reported rates on
+// roads (California's file excludes private property, and Kusano et al. count
+// vehicles "traveling (moving or stopped) in the roadway"), and not of the
+// low ones: the 59.7% of damage-only crashes that go unreported rests on a
+// total of insurance claims, which pay for a crash wherever it happens
+// (Blincoe et al. 2015, NHTSA 812013, pp. 140-142: 16.9M vehicles with claims
+// over the 78.8% the telephone survey below found reported to insurance; the
+// 2023 edition, 813403, adopts the share, p. 45, though its footnote 1 says its
+// crashes "does not include off-road or parking lot crashes").
+//
+// Each band, in crashed vehicles per million miles turned into miles:
+//  - all incidents: lo = the rates on roads over one minus the shares without
+//    a police report (for AV cities Kusano et al.'s printed 9.67); hi = the
+//    police-reported rates on roads plus the crashes in parking lots reported
+//    to police, at the survey's ratio of lots to roads among crashes their
+//    drivers say they reported;
+//  - nonstationary: the all-incidents band over one minus the CRSS 2024 share
+//    of crashed in-transport vehicles whose pre-crash movement was "Stopped in
+//    Roadway" (P_CRASH1 = 5; CRSS2024 above), since the AV side drops every
+//    0-mph incident. Parked cars were in neither benchmark (until 2026-10-03
+//    the bands divided by 0.95-0.97 for "hit-while-parked" and kept the
+//    vehicles stopped in traffic; audit #2);
+//  - nonstationary non-parking-lot: the same division, of the all-incidents lo
+//    with the survey's share in parking lots taken out, and of the
+//    police-reported rate on roads, which never had them;
+//  - at-fault: lo = the all-incidents lo (every crash at the any-damage level
+//    the driver's fault); hi = what insurers paid or reserved for damage a
+//    driver did to other people's property, one claim a collision, wherever it
+//    was. Until 2026-12-24 hi was half the police-reported rate on roads
+//    (428,000 and 600,000), which had drivers at fault less often than their
+//    insurers paid for.
+// Edges to three significant figures; the US all-incidents band, whose inputs
+// are rounder, to two.
+const ROAD_CRASHES = {
+  // Kusano et al. 2024 (arXiv 2312.12675), Table 3: police-reported 4.68, of
+  // which 1.92 in crashes with an injury (observed).
+  HumansAV: { damageOnly: 2.76, injury: 1.92 },
+  // CRSS 2024 (CRSS2024CSV.zip, accident.csv: WEIGHT x VE_FORMS, injury crashes
+  // MAX_SEV 1-6) over 3,294,031M miles (813791): 10,966,018 vehicles, 2,984,639
+  // of them in injury crashes; recomputed 2026-12-24.
+  HumansUS: { damageOnly: 2.42298, injury: 0.90607 },
+};
+const KUSANO_ADJUSTED = 9.67; // Table 3's "Blincoe-Adjusted" rate
+// Without a police report (drivers told police of 5.1M of the 12.8M such
+// damage-only vehicles, and no report was written): 813403 Table 2-9 for the
+// vehicles in damage-only crashes and, for AV cities, in injury crashes; for
+// the US the middle of the 2015 edition's 24% and the 2023 one's 32% (the US
+// injury band's own share).
+const UNREPORTED = { damageOnly: 0.597, injury: { HumansAV: BLINCOE2023_INJURY_UNREPORTED, HumansUS: 0.28 } };
+// NHTSA's telephone survey of crashes from December 2008 to May 2010, reported
+// to police or not (M. Davis & Co. 2015, DOT HS 812 183), weighted percents:
+// in a parking lot, among all crashes [95% CI] (Tables 3.6.3d and a), and in a
+// lot and on a road among those reported to police (Tables 3.6.3e and b). The
+// injury crashes are those that hurt the respondent as a driver or passenger;
+// people hurt on foot were not asked where.
+const LOT_SURVEY = {
+  damageOnly: { share: 17.6, ci: [15.1, 20.1], reportedLot: 12.0, reportedRoad: 84.5 },
+  injury: { share: 3.8, ci: [1.7, 6.0], reportedLot: 2.7, reportedRoad: 94.0 },
+};
+// At-fault property damage claims. AV cities: Swiss Re's human benchmark for
+// cars garaged where Waymo drives (Atlanta, Austin, Los Angeles, Phoenix, San
+// Francisco Bay Area), accident year 2024, the year nearest the AVs' miles:
+// Waymo's 45 claims in 220.709169M miles are 93.10% below it (Table 9). US:
+// 2.50 paid claims per 100 insured car-years in 2024 (Triple-I, from ISO;
+// without Massachusetts, Michigan and New Jersey) over the average light-duty
+// vehicle's 10,787 miles that year (FHWA, Highway Statistics 2024, Table VM-1).
+// withDoors: Waymo's rate with the claims from riders opening doors, which its
+// 45 leave out and the human rate could not (Section 8.1).
+const SWISS_RE = { waymoClaims: 45, waymoMilesM: 220.709169, pctBelow2024: 93.10, withDoors: 0.426 };
+const US_CLAIMS = { per100CarYears: 2.50, milesPerCar: 10787 };
+const PARKING_SOURCES = {
+  survey: "https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/812183",
+  swissRe: "https://www.swissre.com/dam/jcr:4383f392-74c4-4aea-930e-2b452fb5ccfd/Waymo%20Driver_Brochure.pdf",
+  usClaims: "https://www.iii.org/table-chart/private-passenger-auto-insurance-losses-2015-2024-1",
+  usMiles: "https://www.fhwa.dot.gov/policyinformation/statistics/2024/vm1.cfm",
+};
 {
-  const defs = Object.fromEntries(["all", "nonstationary", "roadwayNonstationary"].map(k => [k, humanBands(k)]));
-  const near = (x, y) => Math.abs(x - y) / y <= 0.01;
-  for (const [cohort, stopped] of [["HumansAV", CRSS2024.stoppedAV], ["HumansUS", CRSS2024.stoppedUS]]) {
-    const all = defs.all[cohort], ns = defs.nonstationary[cohort], rw = defs.roadwayNonstationary[cohort];
-    const expLo = all.lo / (1 - stopped), expHi = all.hi / (1 - stopped);
-    assert.ok(near(ns.lo, expLo) && near(ns.hi, expHi),
-      `Replicata: remove the CRSS 2024 stopped-in-roadway share (${(stopped * 100).toFixed(3)}%) from the ${cohort} all-crash band [${all.lo}, ${all.hi}].
-Expectata: nonstationary lo ≈ ${Math.round(expLo)}, hi ≈ ${Math.round(expHi)} (within 1%).
-Resultata: [${ns.lo}, ${ns.hi}].`);
-    assert.ok(rw.lo === ns.lo && rw.hi === ns.hi,
-      `Replicata: compare the ${cohort} non-parking-lot band with its nonstationary band.
-Expectata: identical, since both human benchmarks already exclude parking-lot crashes.
-Resultata: non-parking-lot [${rw.lo}, ${rw.hi}], nonstationary [${ns.lo}, ${ns.hi}].`);
-    // CRSS is named by the srcLinks, not required of the src sentence (the
-    // human's English; 2026-10-04, as for Hospitalization+ above). The src
-    // keeps one check: neither the parked-share step nor the claim that
-    // Kusano's base is "CRSS trafficway-only" may return (audit #2).
-    for (const [key, h] of [["nonstationary", ns], ["roadwayNonstationary", rw]]) {
-      assert.ok(!/hit-while-parked|trafficway-only/.test(h.src) && h.srcLinks.includes(CRSS2024_URL),
-        `Replicata: read the ${cohort} ${key} band's src and srcLinks.
-Expectata: srcLinks cite CRSS 2024 (${CRSS2024_URL}), and the src has neither the parked-share step nor the claim that Kusano's base is "CRSS trafficway-only".
-Resultata: srcLinks ${JSON.stringify(h.srcLinks)}; src ${h.src}`);
-    }
-  }
+  const sig = (x, n) => Number(x.toPrecision(n));
+  const KINDS = ["damageOnly", "injury"], sum = f => KINDS.reduce((n, kind) => n + f(kind), 0);
+  const claimsPerM = {
+    HumansAV: SWISS_RE.waymoClaims / SWISS_RE.waymoMilesM / (1 - SWISS_RE.pctBelow2024 / 100),
+    HumansUS: US_CLAIMS.per100CarYears / 100 / US_CLAIMS.milesPerCar * 1e6,
+  };
+  const derived = Object.fromEntries([["HumansAV", 3, CRSS2024.stoppedAV], ["HumansUS", 2, CRSS2024.stoppedUS]].map(([cohort, figures, stopped]) => {
+    const roads = ROAD_CRASHES[cohort];
+    const adjusted = kind => roads[kind] / (1 - (kind === "injury" ? UNREPORTED.injury[cohort] : UNREPORTED.damageOnly));
+    const reported = sum(kind => roads[kind]);
+    const reportedWithLots = sum(kind => roads[kind] * (1 + LOT_SURVEY[kind].reportedLot / LOT_SURVEY[kind].reportedRoad));
+    const outsideLots = sum(kind => adjusted(kind) * (1 - LOT_SURVEY[kind].share / 100)) / sum(adjusted);
+    const all = { lo: sig(1e6 / sum(adjusted), figures), hi: sig(1e6 / reportedWithLots, figures) };
+    const moving = mpi => sig(mpi / (1 - stopped), 3);
+    return [cohort, { adjusted: sum(adjusted), reported, reportedWithLots, outsideLots, bands: {
+      all,
+      nonstationary: { lo: moving(all.lo), hi: moving(all.hi) },
+      roadwayNonstationary: { lo: moving(all.lo / outsideLots), hi: moving(sig(1e6 / reported, figures)) },
+      atfault: { lo: all.lo, hi: sig(1e6 / claimsPerM[cohort], 3) },
+    } }];
+  }));
+  const av = derived.HumansAV;
+  assert.ok(Math.abs(av.adjusted - KUSANO_ADJUSTED) < 0.005 && Math.abs(av.reported - 4.68) < 1e-9,
+    `Replicata: raise Kusano et al.'s police-reported rates (${JSON.stringify(ROAD_CRASHES.HumansAV)}) for the shares without a police report (${JSON.stringify(UNREPORTED)}).
+Expectata: Table 3's two rates, 4.68 police-reported and ${KUSANO_ADJUSTED} adjusted, so the adjusted rate rests on those shares and nothing else.
+Resultata: ${av.reported} and ${av.adjusted}.`);
+  const METRICS = Object.keys(av.bands);
+  const got = Object.fromEntries(Object.keys(derived).map(cohort => [cohort, Object.fromEntries(METRICS.map(key => {
+    const { lo, hi } = humanBands(key)[cohort];
+    return [key, { lo, hi }];
+  }))]));
+  const want = Object.fromEntries(Object.entries(derived).map(([cohort, d]) => [cohort, d.bands]));
+  const off = Object.keys(want).flatMap(cohort => METRICS.filter(key => got[cohort][key].lo !== want[cohort][key].lo || got[cohort][key].hi !== want[cohort][key].hi)
+    .map(key => `${cohort} ${key} [${got[cohort][key].lo}, ${got[cohort][key].hi}], want [${want[cohort][key].lo}, ${want[cohort][key].hi}]`));
+  assert.ok(off.length === 0,
+    `Replicata: derive each cohort's all-incidents, nonstationary, nonstationary non-parking-lot and at-fault bands from their sources: the rates on roads, the shares without a police report, the survey's parking-lot shares, the CRSS share stopped in the roadway, and the claims rates (${claimsPerM.HumansAV.toFixed(4)} and ${claimsPerM.HumansUS.toFixed(4)} per million miles).
+Expectata: ${JSON.stringify(want)}: every edge holds the parking-lot crashes its metric counts, and the non-parking-lot band none.
+Resultata: ${off.join("; ")}.`);
+  // Each band's links cite the sources of its own numbers.
+  const cites = {
+    all: { HumansAV: [PARKING_SOURCES.survey, BLINCOE2023_URL], HumansUS: [PARKING_SOURCES.survey, BLINCOE2023_URL, CRSS2024_URL] },
+    nonstationary: { HumansAV: [PARKING_SOURCES.survey, CRSS2024_URL], HumansUS: [PARKING_SOURCES.survey, CRSS2024_URL] },
+    roadwayNonstationary: { HumansAV: [PARKING_SOURCES.survey, CRSS2024_URL], HumansUS: [PARKING_SOURCES.survey, CRSS2024_URL] },
+    atfault: { HumansAV: [PARKING_SOURCES.swissRe], HumansUS: [PARKING_SOURCES.usClaims, PARKING_SOURCES.usMiles] },
+  };
+  const uncited = Object.entries(cites).flatMap(([key, byCohort]) => Object.entries(byCohort).flatMap(([cohort, urls]) =>
+    urls.filter(u => !humanBands(key)[cohort].srcLinks.includes(u)).map(u => `${cohort} ${key}: ${u}`)));
+  assert.ok(uncited.length === 0,
+    `Replicata: read the srcLinks of both cohorts' all-incidents, nonstationary, nonstationary non-parking-lot and at-fault bands.
+Expectata: each cites the sources its numbers come from (the telephone survey for the parking lots, CRSS 2024 for the stopped share and the US rates, Swiss Re or Triple-I and FHWA for the claims).
+Resultata: not cited: ${uncited.join("; ")}.`);
+  // A src that states an edge as one over a rate ("lo: 1M/9.67 ...", "hi: ~3
+  // IPMM ...") states its own band's edge: to the edge's precision, or within
+  // 5% after a "~". Read where that form appears, required nowhere.
+  const wrongEdge = Object.entries(derived).flatMap(([cohort, d]) => METRICS.flatMap(key =>
+    [...humanBands(key)[cohort].src.matchAll(/\b(lo|hi): (?:1M\/|(~))(\d+(?:\.\d+)?)/g)].filter(([, edge, about, rate]) => {
+      const mpi = 1e6 / Number(rate), want = d.bands[key][edge];
+      return about === undefined ? sig(mpi, cohort === "HumansAV" || key === "atfault" ? 3 : 2) !== want : Math.abs(mpi - want) / want > 0.05;
+    }).map(([stated, edge]) => `${cohort} ${key}: "${stated}", where ${edge} is ${d.bands[key][edge]}`)));
+  assert.ok(wrongEdge.length === 0,
+    `Replicata: read each edge those bands' srcs state as one over a rate per million miles.
+Expectata: the rate gives the band's own edge.
+Resultata: ${wrongEdge.join("; ")}.`);
+  // Every figure an AI-written src (srcAiText) of these bands states is one
+  // its derivation holds. No figure is required to appear (the human's rule of
+  // 2026-11-03), and the srcs that are the human's words are not read here.
+  const pct = x => String(Number((x * 100).toFixed(1)));
+  const held = cohort => new Set([
+    ...[derived[cohort].adjusted, derived[cohort].reported, derived[cohort].reportedWithLots].map(x => x.toFixed(2)), claimsPerM[cohort].toFixed(3),
+    ...KINDS.map(kind => String(LOT_SURVEY[kind].share)),
+    pct(cohort === "HumansAV" ? CRSS2024.stoppedAV : CRSS2024.stoppedUS),
+    ...(cohort === "HumansAV" ? [(SWISS_RE.waymoClaims / SWISS_RE.waymoMilesM).toFixed(3), String(SWISS_RE.pctBelow2024)]
+      : [US_CLAIMS.per100CarYears.toFixed(2), US_CLAIMS.milesPerCar.toLocaleString("en-US")]),
+    "1", "100", "2024"]); // "1M/x" and "(1 - 14.6%)", "per 100 insured cars", the year of CRSS and of the claims
+  const unheld = Object.keys(derived).flatMap(cohort => METRICS.filter(key => humanBands(key)[cohort].srcAiText === true).flatMap(key => {
+    const { src } = humanBands(key)[cohort], known = held(cohort);
+    return [...src.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g)].map(m => m[0]).filter(f => !known.has(f)).map(f => `${cohort} ${key}: ${f} (${src})`);
+  }));
+  assert.ok(unheld.length === 0,
+    `Replicata: read every figure in the AI-written srcs of those bands.
+Expectata: each is one its derivation holds: ${Object.keys(derived).map(cohort => `${cohort} ${[...held(cohort)].join(", ")}`).join("; ")}.
+Resultata: ${unheld.join("; ")}.`);
+  // Neither the parked-share step nor the claim that Kusano's base is "CRSS
+  // trafficway-only" may return (audit #2).
+  const stale = Object.keys(derived).flatMap(cohort => ["nonstationary", "roadwayNonstationary"]
+    .filter(key => /hit-while-parked|trafficway-only/.test(humanBands(key)[cohort].src)).map(key => `${cohort} ${key}: ${humanBands(key)[cohort].src}`));
+  assert.ok(stale.length === 0,
+    `Replicata: read the srcs of the two nonstationary metrics' bands.
+Expectata: none has the parked-share step or the claim that Kusano's base is "CRSS trafficway-only".
+Resultata: ${stale.join("; ")}.`);
 }
 
 // --- HumansRideshare fatality band: Uber's and Lyft's rates on the AV side's basis ---
@@ -499,4 +636,91 @@ Resultata: band [${h.lo}, ${h.hi}]; srcLinks ${JSON.stringify(h.srcLinks)}; comm
   }
 }
 
-console.log("qual pass: AV-cities injury/airbag/serious-injury+ bands pinned to the Waymo hub per-area rates (thru Sep 2026, eleven areas); geomean centrals ~match the blended benchmark; Hospitalization+ and nonstationary bands pinned to CRSS 2024; HumansUS fatality band pinned to the FARS 2024 deaths/fatal-crash numerators; Uber/Lyft fatality band re-derived from the two reports' rates over FARS 2024's vehicles per fatal crash");
+// --- INSIDE_ONLY: the crashes an empty human car would spare (2026-12-25) ---
+// Beside the multiples of the metrics that count people hurt, the page prints
+// what each would be if human cars were empty as often as the line's
+// robotaxis (crashla.js bandIfEmpty; if-empty.qual). An empty car would crash
+// all the same, but a crash that hurt only its own people would then hurt
+// nobody, and would not count. INSIDE_ONLY is the share of those crashes among
+// the ones each Humans (AV cities) range counts, at the range's two edges, to
+// two decimals:
+//  - OWN_PEOPLE_ONLY, CRSS 2024 (CRSS2024CSV.zip), weighted, over the urban
+//    non-interstate passenger vehicles the hospitalization ratios take: of the
+//    vehicles in crashes that hurt someone, the share in which nobody outside
+//    that vehicle was hurt, by class of crash: `vru`, with someone on foot or
+//    on a bike (PER_TYP 5-7) or a motorcycle (another vehicle's BODY_TYP
+//    80-89); `one`, one vehicle and nobody else; `rest`, every other. Hurt is
+//    INJSEV_IM 1-5; transported, HOSPITAL 1-6 or INJSEV_IM 3-4; seriously hurt,
+//    INJSEV_IM 3-4. Over all classes: 0.375, 0.410 and 0.394, each with a 95%
+//    sampling error of 1.1 to 2.4 points (a jackknife over CRSS's 39 areas).
+//  - CRASH_MIX, the area whose rate sets an edge (by HUB_AREAS) weighs them by
+//    its own crashes: the shares of the hub's benchmark rate in its crash types
+//    Pedestrian, Cyclist and Motorcycle together, and in Single Vehicle (the
+//    same CSV3, rows "Aggregate Crash Type", Dynamic). For hospital transports
+//    those are the observed injury rate's, times CRSS's transports per injury
+//    crash of the class (TRANSPORTS_PER_INJURY). With each area's rate lowered
+//    by its own share, the same areas set the edges whatever the share of empty
+//    miles; but for serious injury above 75% San Antonio would set the high
+//    one, at most 3% above Phoenix's.
+//  - at-fault injury: the range takes 94% of injury crashes at the low edge and
+//    50% at the high one to be the driver's fault, a crash of one vehicle
+//    always (the 50%'s own basis): those are taken whole, the others at the one
+//    share that makes up the rest.
+//  - OWN_DEAD_ONLY, FARS 2024 (FARS2024NationalCSV.zip), urban, each fatal
+//    crash split evenly among its vehicles, as the page counts one: the share
+//    in which only that vehicle's own people died, for passenger vehicles (the
+//    low edge) and for all vehicles (the high one). The range itself is one
+//    national rate at two dates, so no area sets its edges.
+// The metrics that count a crash whoever it hurt hold 0 at both edges. Read
+// from the source files and recomputed on 2026-12-25.
+const OWN_PEOPLE_ONLY = {
+  injury: { vru: 0.0011, one: 0.9808, rest: 0.3466 },
+  transport: { vru: 0.0034, one: 0.9895, rest: 0.3879 },
+  serious: { vru: 0.0100, one: 0.9852, rest: 0.4051 },
+};
+const TRANSPORTS_PER_INJURY = { vru: 0.7358, one: 0.6312, rest: 0.4983 };
+const CRASH_MIX = { // [vru, one]
+  injury: { "SF Bay Area": [0.2895, 0.0729], "Phoenix (Maricopa)": [0.0799, 0.0554] },
+  observed: { "SF Bay Area": [0.2905, 0.0732], "Los Angeles": [0.1301, 0.0796] },
+  serious: { "SF Bay Area": [0.5553, 0.0872], "Phoenix (Maricopa)": [0.2801, 0.0821] },
+};
+const OWN_DEAD_ONLY = { passenger: 0.4125, all: 0.4487 };
+{
+  const mixOf = (kind, area) => {
+    const m = CRASH_MIX[kind][area];
+    assert.ok(m !== undefined,
+      `Replicata: find the mix of crash classes of ${area}, whose rate sets an edge of the AV-cities range by HUB_AREAS, in this qual's CRASH_MIX.${kind}.
+Expectata: its shares, read from the same CSV3 as its rate.
+Resultata: CRASH_MIX.${kind} holds ${JSON.stringify(Object.keys(CRASH_MIX[kind]))}.`);
+    return { vru: m[0], one: m[1], rest: 1 - m[0] - m[1] };
+  };
+  const classes = ["vru", "one", "rest"], sum = xs => xs.reduce((a, b) => a + b, 0);
+  const weigh = (mix, own) => sum(classes.map(c => mix[c] * own[c])) / sum(classes.map(c => mix[c]));
+  // The areas with the highest and the lowest rate, by a rate of its row.
+  const edges = rateOf => { const by = Object.entries(HUB_AREAS).sort((a, b) => rateOf(b[1]) - rateOf(a[1])); return [by[0][0], by.at(-1)[0]]; };
+  const [injLo, injHi] = edges(r => r[0]), [serLo, serHi] = edges(r => r[3]);
+  const [hospLo] = edges(r => Math.max(r[1] * CRSS2024.hospPerInjury, r[2] * CRSS2024.hospPerAirbag));
+  const [, hospHi] = edges(r => Math.min(r[1] * CRSS2024.hospPerInjury, r[2] * CRSS2024.hospPerAirbag));
+  const transported = area => { const m = mixOf("observed", area); return Object.fromEntries(classes.map(c => [c, m[c] * TRANSPORTS_PER_INJURY[c]])); };
+  const atFault = (area, share) => {
+    const m = mixOf("injury", area), others = (share - m.one) / (1 - m.one);
+    return weigh({ vru: m.vru * others, one: m.one, rest: m.rest * others }, OWN_PEOPLE_ONLY.injury);
+  };
+  const none = { lo: 0, hi: 0 }, two = (lo, hi) => ({ lo: Number(lo.toFixed(2)), hi: Number(hi.toFixed(2)) });
+  const want = {
+    all: none, nonstationary: none, roadwayNonstationary: none, atfault: none,
+    injury: two(weigh(mixOf("injury", injLo), OWN_PEOPLE_ONLY.injury), weigh(mixOf("injury", injHi), OWN_PEOPLE_ONLY.injury)),
+    atfaultInjury: two(atFault(injLo, 0.94), atFault(injHi, 0.5)),
+    hospitalization: two(weigh(transported(hospLo), OWN_PEOPLE_ONLY.transport), weigh(transported(hospHi), OWN_PEOPLE_ONLY.transport)),
+    airbag: none,
+    seriousInjury: two(weigh(mixOf("serious", serLo), OWN_PEOPLE_ONLY.serious), weigh(mixOf("serious", serHi), OWN_PEOPLE_ONLY.serious)),
+    fatality: two(OWN_DEAD_ONLY.passenger, OWN_DEAD_ONLY.all),
+  };
+  const got = JSON.parse(vm.runInContext(`JSON.stringify(typeof INSIDE_ONLY === "undefined" ? null : INSIDE_ONLY)`, ctx));
+  assert.deepEqual(got, want,
+    `Replicata: derive, for each metric's AV-cities range, the share of the human cars in its crashes in which only that car's own people were hurt, at its two edges, from CRSS 2024's shares by class of crash, each edge's area's own mix of those classes (the hub's CSV3) and FARS 2024, and read crashla.js's INSIDE_ONLY.
+Expectata: ${JSON.stringify(want)} (edges set by ${JSON.stringify({ injury: [injLo, injHi], hospitalization: [hospLo, hospHi], seriousInjury: [serLo, serHi] })}).
+Resultata: ${JSON.stringify(got)}.`);
+}
+
+console.log("qual pass: AV-cities injury/airbag/serious-injury+ bands pinned to the Waymo hub per-area rates (thru Sep 2026, eleven areas); geomean centrals ~match the blended benchmark; Hospitalization+ bands pinned to CRSS 2024; all-incidents, nonstationary, non-parking-lot and at-fault bands of both cohorts re-derived from their sources, parking lots included; HumansUS fatality band pinned to the FARS 2024 deaths/fatal-crash numerators; Uber/Lyft fatality band re-derived from the two reports' rates over FARS 2024's vehicles per fatal crash; INSIDE_ONLY re-derived from CRSS 2024, the edge areas' crash mixes and FARS 2024");

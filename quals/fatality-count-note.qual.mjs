@@ -14,7 +14,8 @@
 //    Sensitivity table's fatality rows (their count's tooltip);
 //  - nowhere else: no other metric's count, tooltip or row carries it.
 // The note's words are new reader-facing copy, so they start in Latin with a
-// to-do recap above them (rule 7) and are the human's to change; they are read
+// to-do recap above them (the Latin-microcopy rule) and are the human's to
+// change; they are read
 // from the app, not pinned here.
 import assert from "node:assert/strict";
 import fs from "node:fs";

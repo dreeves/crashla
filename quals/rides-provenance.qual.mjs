@@ -50,6 +50,19 @@ Expectata: a 2026-09 row whose low edge is at least May's low edge plus ${weeks.
 Resultata: May ${JSON.stringify(may)}, September ${JSON.stringify(sep)}.`);
 }
 
+// "last week, provided more than 925,000 rides" (Waymo, Dec 22, 2026,
+// https://waymo.com/blog/2026/12/2026-year-in-review/): that week and
+// December's other 24 days at the 500k-a-week floor are the least December
+// can add, on every edge.
+{
+  const nov = byMonth["2026-11"], dec = byMonth["2026-12"], least = Math.round(925000 + 24 / 7 * 500000);
+  const short = ["best", "lo", "hi"].filter(k => !(nov !== undefined && dec !== undefined && dec[k] - nov[k] >= least));
+  assert.deepEqual(short, [],
+    `Replicata: read RIDES_HISTORY.Waymo's 2026-11 and 2026-12 rows against Waymo's Dec-22 "last week, provided more than 925,000 rides".
+Expectata: each edge of December's row at least ${least} above November's (925,000 in that week, the floor of 500,000 a week in the month's other 24 days).
+Resultata: too little on ${JSON.stringify(short)}: November ${JSON.stringify(nov)}, December ${JSON.stringify(dec)}.`);
+}
+
 vm.runInContext("vmtRows = parseVmtCsv(VMT_CSV_TEXT);", ctx);
 
 // Tesla's rides derive from its (deck-anchored) cumulative miles at the
@@ -190,4 +203,4 @@ Expectata: median >= ${Math.round(floor)}.
 Resultata: ${JSON.stringify(waymoEnd)}.`);
 }
 
-console.log("qual pass: Waymo cumulative rides track the published 10M/20M milestones and the Sep-14 weekly floor; Tesla's rows follow data/vmt.csv through its newest month; all rides lanes monotone");
+console.log("qual pass: Waymo cumulative rides track the published 10M/20M milestones and the Sep-14 and Dec-22 weekly floors; Tesla's rows follow data/vmt.csv through its newest month; all rides lanes monotone");

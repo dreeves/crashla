@@ -47,9 +47,9 @@ const sweep = page => page.evaluate(() => {
 
 for (const [engine, launcher] of Object.entries(ENGINES)) {
   const browser = await launcher.launch();
-  // Refused market requests fail after 400 ms, so every market row stays
-  // grayed (its odds the snapshot's) and a refresh lasts long enough to watch.
-  const page = await openPage(browser, server.url + DEFAULT_QUERY, { viewport: { width: 1200, height: 900 } }, 400);
+  // The market requests are refused, so every market row stays grayed (its
+  // odds the snapshot's).
+  const page = await openPage(browser, server.url + DEFAULT_QUERY, { viewport: { width: 1200, height: 900 } });
   // A key press first, so the focus the sweep gives counts as keyboard focus.
   await page.focus("#month-metric-select");
   await page.keyboard.press("Shift");
@@ -66,6 +66,7 @@ e.g. ${JSON.stringify(s.dim.slice(0, 4))}.`);
 
   // The refresh button keeps keyboard focus while it refreshes (its graying
   // says it is busy) and must then show its ring at full strength too.
+  const answer = await page.holdMarkets();
   await page.focus(".pm-refresh");
   await page.keyboard.press("Enter");
   const busy = await page.evaluate(() => {
@@ -77,6 +78,7 @@ e.g. ${JSON.stringify(s.dim.slice(0, 4))}.`);
     `[${engine}] Replicata: focus the market refresh button and press Enter; read it while the refresh runs.
 Expectata: it keeps keyboard focus, reads aria-disabled="true", and is drawn at opacity 1 while focused.
 Resultata: ${JSON.stringify(busy)}.`);
+  answer();
   await page.waitForFunction(() => document.querySelector(".pm-refresh").getAttribute("aria-disabled") !== "true");
 
   assert.deepEqual(page.errors, [], `[${engine}] uncaught page errors: ${JSON.stringify(page.errors)}`);

@@ -1,5 +1,6 @@
 // The git hooks of .githooks/ refuse git changes made from an agent's
-// process, however git was started (AGENTS.md rule 15: git is human-only).
+// process, however git was started (AGENTS.md, "Git off my lawn": git is
+// human-only).
 //
 // Why hooks: the other guards read a command line (.claude/settings.json's
 // deny list, ~/.claude/hooks/git-guard.py, Codex's rules), so git run from

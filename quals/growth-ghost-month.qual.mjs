@@ -14,8 +14,8 @@ import { TESLA_PAGE_PART } from "./tesla-page-part.mjs";
 // Those rows are the ghost months (after NHTSA's data-through month: the
 // ghost note) and, since 2026-11-21, a company's pending months (at or
 // before it, in no rate yet: the pending note; quals/pending-months.qual.mjs),
-// so a company's faded months are its own: today Waymo's and Zoox's start a
-// month before Tesla's, whose list covers the data-through month. Until
+// so a company's faded months are its own: while a list of Tesla's covers the
+// data-through month, Waymo's and Zoox's start a month before Tesla's. Until
 // 2026-10-28 the Miles lines stopped at the newest NHTSA month (milesHistory
 // read the analysis rows only) and the Fleet and Rides tables at rows written
 // by hand on Oct 3 (Waymo and Tesla rides and Waymo and Zoox fleet at
@@ -118,12 +118,15 @@ const MILES_PER_CAR_DAY = 180;
 const PER_DAY_FROM = "2025-09"; // Tesla's first fleet point on this basis
 const daysIn = month => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 const fleetHistory = plain(vm.runInContext("FLEET_HISTORY", ctx));
-// Early December deployment estimates, including Zoox's correction to Axios.
-// https://www.axios.com/2026/12/04/zoox-robotaxi-growing-pains-waymo
-for (const [helmer, count] of [["Waymo", 4500], ["Zoox", 150]]) {
+// December 2026's company counts: "grew our fleet to over 7,000 vehicles"
+// (Waymo, Dec 22, https://waymo.com/blog/2026/12/2026-year-in-review/; until
+// 2026-12-24 Axios's 4,500 deployed of Dec 3) and Zoox's about 150, as it
+// corrected Axios
+// (https://www.axios.com/2026/12/04/zoox-robotaxi-growing-pains-waymo).
+for (const [helmer, count, source] of [["Waymo", 7000, "Waymo's year-end post"], ["Zoox", 150, "Zoox's correction to Axios"]]) {
   const point = fleetHistory[helmer].find(p => p.month === "2026-12");
   if (point?.best !== count || !(point.lo < count && count < point.hi))
-    problems.push(`fleet · ${helmer} 2026-12: ${JSON.stringify(point)}; want the early-December estimate of about ${count}, with a range`);
+    problems.push(`fleet · ${helmer} 2026-12: ${JSON.stringify(point)}; want about ${count} (${source}), with a range`);
 }
 const master = parseCsv(fs.readFileSync("data/vmt.csv", "utf8")).slice(1)
   .filter(r => r[0] === "tesla")
@@ -177,7 +180,7 @@ for (const p of fleetHistory.Tesla.filter(q => q.month >= PER_DAY_FROM)) {
   // through Oct 18, tesla.com/robotaxi/safety); the page has not moved since,
   // so for November it is the 5,190,000 through Nov 29 of the split of
   // Tesla's counter miles (quals/tesla-camera-miles.qual.mjs: the month's
-  // 5,425,939 less Nov 30's 236,300, to the thousand), which leaves the
+  // 5,426,174 less Nov 30's 236,106, to the thousand), which leaves the
   // month's last day as the last stretch (data/README.md, Ghost months). Until
   // 2026-12-04 it was the camera estimate's 2,289,000 through Nov 22, the
   // days after it running at the last camera week's rate. A newer month, or a
@@ -186,16 +189,16 @@ for (const p of fleetHistory.Tesla.filter(q => q.month >= PER_DAY_FROM)) {
   // 2026-11-21 October's was a literal here); a month the page measured no
   // part of has its estimate here (the name dates from the camera rule).
   // December's first stretch runs to Tesla's newest reading of its counter,
-  // 11:00 Central on Dec 15 (quals/tesla-camera-miles.qual.mjs READINGS,
+  // 11:00 Central on Dec 23 (quals/tesla-camera-miles.qual.mjs READINGS,
   // rule 9): the split's 369,504 miles through the Dec 2 reset (13:00
-  // Central) and the reading's 14,641,584.229 less the reset's 10,159,095;
-  // the reading's stated pace (milesPerMs 0.004438040954034392, here a day)
+  // Central) and the reading's 17,577,351.847 less the reset's 10,159,095;
+  // the reading's stated pace (milesPerMs 0.004296012771164023, here a day)
   // runs the rest, more precise than subtracting a partial month from a row
-  // rounded to 1k. Until 2026-12-15 the stretch ended at the reset, at its
-  // pace of 232,122 a day.
+  // rounded to 1k. Until 2026-12-24 the stretch ended at the reading of Dec
+  // 15, and until 2026-12-15 at the reset, at its pace of 232,122 a day.
   const cameraEstimated = {
     "2026-11": {through: 29, miles: 5190000},
-    "2026-12": {through: 14 + 11 / 24, miles: 369504 + 14641584.229 - 10159095, pace: 0.004438040954034392 * 86400000},
+    "2026-12": {through: 22 + 11 / 24, miles: 369504 + 17577351.847 - 10159095, pace: 0.004296012771164023 * 86400000},
   };
   const twice = Object.keys(cameraEstimated).filter(m => m in TESLA_PAGE_PART);
   assert.deepEqual(twice, [],

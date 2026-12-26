@@ -1,7 +1,7 @@
 // slurp.py's reviewed field overrides cannot go stale silently (2026-10-31).
 //
 // 1. A re-filing that changes a reviewed field stops the run for a re-read
-//    (open question 10, decided by rules 12 and the existing pattern):
+//    (open question 10, decided by anti-robustness and the existing pattern):
 //    SEVERITY_OVERRIDE and AIRBAG_OVERRIDE now store (the filed value the
 //    review read, the value to store), as LOCATION_OVERRIDE, PASSENGER_OVERRIDE
 //    and OPERATOR_TYPE_OVERRIDE do. Until then, a Zoox re-filing of

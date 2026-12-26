@@ -53,12 +53,12 @@ Resultata: ${dragged.lines} lines; tips copied ${JSON.stringify(dragged.tipsCopi
   const copied = await page.evaluate(() => {
     const read = el => { getSelection().selectAllChildren(el); const t = getSelection().toString(); getSelection().removeAllRanges(); return t; };
     const out = [];
-    for (const el of document.querySelectorAll("#sanity-checks .stress-badge.prior-only, .mpi-card .mpi-card-vmt[data-tip], .mpi-card-mult.prior-only, .mpi-card-src")) {
+    for (const el of document.querySelectorAll("#sanity-checks .stress-badge.prior-only, .mpi-card .mpi-card-vmt[data-tip], .mpi-card-mult.prior-only, .mpi-card-src, .if-empty-hint")) {
       const holder = el.closest("tr, .mpi-card-metric, .mpi-card-vmt");
       const text = read(holder);
       if (text.includes(el.getAttribute("data-tip").trim().slice(0, 40))) out.push(`${el.getAttribute("class")}: ${JSON.stringify(text.slice(0, 120))}`);
     }
-    return { checked: document.querySelectorAll("#sanity-checks .stress-badge.prior-only, .mpi-card .mpi-card-vmt[data-tip], .mpi-card-mult.prior-only, .mpi-card-src").length, out };
+    return { checked: document.querySelectorAll("#sanity-checks .stress-badge.prior-only, .mpi-card .mpi-card-vmt[data-tip], .mpi-card-mult.prior-only, .mpi-card-src, .if-empty-hint").length, out };
   });
   assert.ok(copied.checked >= 40 && copied.out.length === 0,
     `[${engine}] Replicata: select and read, whole, each Sensitivity-analysis row with a prior-only verdict and each summary-card

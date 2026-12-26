@@ -133,6 +133,7 @@ const stress = vm.runInContext(`
         flipped: flip === null ? null : flip.flipped};
     }),
     cohortLabel: helmerLabel("HumansAV"),
+    atfaultSrc: METRIC_BY_KEY.atfault.humanMPI.HumansAV.src,
   };
 })()
 `, ctx);
@@ -275,7 +276,8 @@ const wantBadge = (verdict, priorOnly) => ({
 // helmerHumanStress computes: the company and metric (their labels), the
 // incident count k, the AV's posterior median and 95% CI, the AV-cities human
 // band, the AV/human ratio range, and the verdict's badge (marked prior-only
-// at k = 0). Until 2026-10-29 this checked the heading's, the ratio column's
+// at k = 0; a mark after it on a verdict that would change if human cars were
+// empty as often, since 2026-12-25, is if-empty.qual's). Until 2026-10-29 this checked the heading's, the ratio column's
 // and the safer verdict's words; until 2026-10-31 only the ratio cell and the
 // badge's first class (audit 2026-10-30, QTV-M1 and QT-02: the median shown
 // as the CI's upper edge, the human band's low edge halved, and every badge's
@@ -447,6 +449,24 @@ Resultata: flip was ${JSON.stringify(zeroMassFlip)}.`,
     `Replicata: render the sanity-checks sensitivity subsection (default window) and read every cell of the faultfrac sensitivity table.
 Expectata: the table renders in the stress table's section, a row of five cells for each of the ${plain.flipCells.length} helmers with an at-fault estimate: company, judged fault, current verdict (prior-only at k = 0), flip multiplier and verdict after the flip, as faultFlipMultiplier computes them.
 Resultata: ${at < 0 ? "no table with id sanity-fault-flip" : `same section ${sameSection}; ${rows.length} rows; ${wrong.length} differ, e.g. ${JSON.stringify(wrong.slice(0, 3))}`}.`,
+  );
+}
+
+// The paragraph above that table tells the reader how each side's fault is
+// taken, and the table's verdicts rest on the Humans (AV cities) at-fault
+// range. So a percentage the paragraph states is one that range's derivation
+// states too. Read where a percentage appears, required nowhere. Until
+// 2026-12-24 nothing compared the two: the range's high edge stopped assuming
+// humans 50% at fault that day, and the paragraph went on saying it did.
+{
+  const above = plain.sanityHtml.slice(0, Math.max(0, plain.sanityHtml.indexOf('id="sanity-fault-flip"')));
+  const paragraph = [...above.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<p[\s>][\s\S]*?<\/p>/g)].map(m => cellText(m[0])).at(-1);
+  const percents = text => text.match(/\d+(?:\.\d+)?%/g) || [];
+  assert.ok(
+    paragraph !== undefined && percents(paragraph).every(p => percents(plain.atfaultSrc).includes(p)),
+    `Replicata: read the percentages the paragraph above the fault-flip table states, and those the derivation of the ${plain.cohortLabel} at-fault range states (crashla.js METRIC_DEFS).
+Expectata: a paragraph, and each percentage in it one of the derivation's: ${JSON.stringify(percents(plain.atfaultSrc))}.
+Resultata: ${paragraph === undefined ? "no paragraph above the table" : `${JSON.stringify(percents(paragraph))}, in ${JSON.stringify(paragraph.trim())}`}.`,
   );
 }
 

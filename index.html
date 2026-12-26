@@ -32,6 +32,23 @@
 <noscript><style>.predmarket-loading { display: none; }</style></noscript>
 </head>
 <body>
+<!-- Going back to this page, or reloading it, returns readers to where they
+     were. The browser does that itself, but WebKit does it while the page is
+     loading and, going back, not again: with data/incidents.js still on its
+     way the page was short, and a reader who had been far down it landed near
+     the top. So the page notes its height as it is left, for this tab and
+     under its address, and holds that much room when it loads there again,
+     until every view is drawn. Scroll anchoring is off for as long: with a
+     heading in view WebKit kept that in place as the sections above it
+     filled, and took the reader along. An address with nothing noted holds
+     nothing, and where the browser blocks storage the first line throws and
+     the page does without (scroll-restore.qual, init-robustness.qual). -->
+<script>
+document.body.style.cssText += sessionStorage.getItem(location.href) ?? "";
+addEventListener("load", () => { document.body.style.minHeight = document.body.style.overflowAnchor = ""; });
+addEventListener("pagehide", () => sessionStorage.setItem(location.href,
+  `min-height: ${document.documentElement.scrollHeight}px; overflow-anchor: none`));
+</script>
 
 <h1>Teslapologetics AKA Robotaxi Reality Check</h1>
 

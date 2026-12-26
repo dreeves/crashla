@@ -20,6 +20,9 @@
 // through the history from a fresh load, and asserted that it existed, so
 // there it drew nothing (until later that day, when init went back to building
 // every view at load on every load; load-order.qual).
+// And it draws, with no error shown, in a browser that blocks storage, where
+// it cannot note its height for a reader's return (since 2026-12-25;
+// index.html's script, scroll-restore.qual).
 import assert from "node:assert/strict";
 import { ENGINES, serveRepo, drawnAll } from "./browser.mjs";
 
@@ -49,6 +52,22 @@ const TOGGLES = async () => {
   return after !== before;
 };
 
+// The frame of the page's one iframe, waited for up to 5 s and then required
+// (until 2026-11-04 a frame that never appeared failed as a TypeError, "Cannot
+// read properties of null", naming no frame).
+async function pageFrame(page, where) {
+  let frame;
+  for (let i = 0; i < 100 && !frame; i++) {
+    frame = page.frames().find(f => f.url().startsWith(server.url));
+    if (!frame) await page.waitForTimeout(50);
+  }
+  assert.ok(frame !== undefined,
+    `Replicata: ${where}, and wait up to 5 s for its frame.
+Expectata: a frame whose URL is under ${server.url}.
+Resultata: the page's frames ${JSON.stringify(page.frames().map(f => f.url()))}.`);
+  return frame;
+}
+
 const server = await serveRepo();
 const problems = [];
 try {
@@ -63,18 +82,7 @@ try {
         const errors = [];
         page.on("pageerror", err => errors.push(err.message));
         await page.setContent(`<iframe id="f" style="${style}" src="${server.url}"></iframe>`);
-        // The iframe's frame, waited for up to 5 s and then required (until
-        // 2026-11-04 a frame that never appeared failed below as a TypeError,
-        // "Cannot read properties of null", naming no frame).
-        let frame;
-        for (let i = 0; i < 100 && !frame; i++) {
-          frame = page.frames().find(f => f.url().startsWith(server.url));
-          if (!frame) await page.waitForTimeout(50);
-        }
-        assert.ok(frame !== undefined,
-          `Replicata: in ${engineName}, load the page in an iframe styled ${style} and wait up to 5 s for its frame.
-Expectata: a frame whose URL is under ${server.url}.
-Resultata: the page's frames ${JSON.stringify(page.frames().map(f => f.url()))}.`);
+        const frame = await pageFrame(page, `in ${engineName}, load the page in an iframe styled ${style}`);
         await frame.waitForFunction(() => document.readyState === "complete");
         await frame.waitForFunction(() => document.querySelector(".pm-refresh") !== null &&
           document.querySelector(".pm-refresh").getAttribute("aria-disabled") !== "true", null, { timeout: 30000 }).catch(() => {});
@@ -125,11 +133,37 @@ Resultata: the page's frames ${JSON.stringify(page.frames().map(f => f.url()))}.
         if (!errors.some(e => /the charts' column has no width/.test(e))) problems.push(`${engineName}, a 1200 px page whose column CSS forces to zero width: page errors ${JSON.stringify(errors)}; want "the charts' column has no width"`);
         await context.close();
       }
+      // 4. A browser that blocks storage: a sandboxed iframe, whose every use
+      // of sessionStorage throws. The page draws, and shows no error then or
+      // as it is left (the pagehide event, sent to it here).
+      {
+        const context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+        await context.route(/^https?:\/\/(?!127\.0\.0\.1[:/])/, route => route.abort("internetdisconnected"));
+        const page = await context.newPage();
+        await page.setContent(`<iframe sandbox="allow-scripts" style="width:900px;height:700px;border:0" src="${server.url}"></iframe>`);
+        const frame = await pageFrame(page, `in ${engineName}, load the page in a sandboxed iframe`);
+        await frame.waitForFunction(() => document.readyState === "complete");
+        await frame.waitForFunction(() => document.querySelector(".pm-refresh") !== null &&
+          document.querySelector(".pm-refresh").getAttribute("aria-disabled") !== "true", null, { timeout: 30000 }).catch(() => {});
+        await frame.waitForFunction(drawnAll, null, { timeout: 10000 }).catch(() => {});
+        const blocked = await frame.evaluate(() => { try { return sessionStorage === null; } catch { return true; } });
+        const drawn = await frame.evaluate(SUMMARY);
+        const toggles = await frame.evaluate(TOGGLES);
+        const banner = await frame.evaluate(() => {
+          window.dispatchEvent(new PageTransitionEvent("pagehide"));
+          const b = document.getElementById("url-banner");
+          return b.hidden ? null : b.textContent.replace(/\s+/g, " ").trim();
+        });
+        if (!blocked) problems.push(`${engineName}, a sandboxed iframe: sessionStorage works there, so this case tests nothing`);
+        if (!drewAll(drawn) || !toggles) problems.push(`${engineName}, storage blocked: ${JSON.stringify({ drawn, toggles })}; want every chart, card, row, market, the sanity section and the assumptions list's rows drawn, and the toggles working`);
+        if (banner !== null) problems.push(`${engineName}, storage blocked: the banner shows ${JSON.stringify(banner)}; want no banner`);
+        await context.close();
+      }
     } finally {
       await browser.close();
     }
   }
-  // 4. Firefox with Navigation Timing off: no navigation entry.
+  // 5. Firefox with Navigation Timing off: no navigation entry.
   {
     const browser = await ENGINES.firefox.launch({ firefoxUserPrefs: { "dom.enable_performance_navigation_timing": false } });
     try {
@@ -157,8 +191,8 @@ Resultata: the page's frames ${JSON.stringify(page.frames().map(f => f.url()))}.
 }
 for (const p of problems) console.error(p);
 assert.ok(problems.length === 0,
-  `Replicata: in Chromium, Firefox and WebKit, load the page in an iframe styled display:none (then width:0), show it 900 px wide; load it in a 130 CSS px window, then widen it to 1200; and load it at 1200 px with style.css forcing #month-panel to zero width. Then load it at 1200 px in a Firefox launched with dom.enable_performance_navigation_timing false.
-Expectata: no page error; every chart, summary card, incident row, market card, the sanity section and a row for each entry of the assumptions list drawn; the charts at the shown width (900 units once the column allows); the section toggles working. And a 1200 px page whose stylesheet collapses the charts' column still fails loudly ("the charts' column has no width"). The Firefox without Navigation Timing (no navigation entry) draws everything too, with no page error.
+  `Replicata: in Chromium, Firefox and WebKit, load the page in an iframe styled display:none (then width:0), show it 900 px wide; load it in a 130 CSS px window, then widen it to 1200; and load it at 1200 px with style.css forcing #month-panel to zero width. Load it in a sandboxed iframe, where storage is blocked, and send it the pagehide event. Then load it at 1200 px in a Firefox launched with dom.enable_performance_navigation_timing false.
+Expectata: no page error; every chart, summary card, incident row, market card, the sanity section and a row for each entry of the assumptions list drawn; the charts at the shown width (900 units once the column allows); the section toggles working. And a 1200 px page whose stylesheet collapses the charts' column still fails loudly ("the charts' column has no width"). With storage blocked it draws everything too and shows no banner. The Firefox without Navigation Timing (no navigation entry) draws everything too, with no page error.
 Resultata: ${problems.length} problems:
 ${problems.join("\n")}`);
-console.log("qual pass: the page draws in a hidden or zero-width iframe and in a 130 px window, and redraws its charts once it has width, in Chromium, Firefox and WebKit, and draws in a Firefox that lists no navigation entry");
+console.log("qual pass: the page draws in a hidden or zero-width iframe and in a 130 px window, and redraws its charts once it has width, in Chromium, Firefox and WebKit, draws with no error shown where storage is blocked, and draws in a Firefox that lists no navigation entry");

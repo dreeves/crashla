@@ -2,7 +2,7 @@
 // ai-derivation-text.qual and ai-derivation-colors.qual check): the
 // incident browser's fault reasoning, an agent's English in every row of
 // data/faultfrac.csv (judged under the faultfrac criterion), and the AI srcs
-// (srcAiText; six since 2026-11-21) the human cards' [?] hints show. The human's answers of
+// (srcAiText; ten since 2026-12-24) the human cards' [?] hints show. The human's answers of
 // 2026-11-03: the reasoning under the opened narrative renders as AI text,
 // green with a dotted underline ("yes to narratives at least"), and a
 // tooltip, plain text on a dark box, opens its AI part with the label

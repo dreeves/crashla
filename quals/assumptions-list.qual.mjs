@@ -125,7 +125,7 @@ vm.runInContext(dataScript, ctx, { filename: "data.js" });
 vm.runInContext(appScript, ctx, { filename: "crashla.js" });
 const app = src => vm.runInContext(src, ctx);
 const appJson = src => JSON.parse(app(`JSON.stringify(${src})`));
-app("incidents = INCIDENT_DATA; vmtRows = parseVmtCsv(VMT_CSV_TEXT); ghostVmtRows = parseGhostVmtCsv(GHOST_VMT_CSV_TEXT);");
+app("incidents = INCIDENT_DATA; vmtRows = parseVmtCsv(VMT_CSV_TEXT); ghostVmtRows = parseGhostVmtCsv(GHOST_VMT_CSV_TEXT); fullMonthSeries = monthSeriesData();");
 assert.ok(app(`typeof ASSUMPTIONS !== "undefined" && typeof ASSUMPTION_GROUPS !== "undefined" && typeof ASSUMPTION_COLUMNS !== "undefined" &&
   typeof renderAssumptions === "function"`),
   `Replicata: load crashla.js and read ASSUMPTIONS, ASSUMPTION_GROUPS, ASSUMPTION_COLUMNS and renderAssumptions.
@@ -384,6 +384,7 @@ const PY_EXPRS = {
   remoteKept: "len(slurp.REMOTE_LANGUAGE_ADS_DRIVEN)",
   manualKept: "len(slurp.SAFETY_DRIVER_LANGUAGE_ADS_DRIVEN)",
   misfiled: "len(slurp.MISFILED_ADS_REPORTS)",
+  hubThrough: 'slurp.WAYMO_HUB["through"]',
   splits: "len(slurp.SPLIT_SAME_INCIDENT_REPORTS)",
   superseded: "len(slurp.SUPERSEDED_REPORTS)",
   contactAgreement: "slurp.CONTACT_AREA_MIN_AGREEMENT",
@@ -393,6 +394,20 @@ const PY_EXPRS = {
   // (its narrative's count), and each Roadway Type's class.
   fatalCrashVehicles: 'slurp.VEHICLES_INVOLVED["30270-9724"][0]',
   roadwayClass: "slurp.ROADWAY_CLASS",
+  // Whether a filed belt field means a passenger was aboard.
+  paxClass: "slurp.PAX_CLASS",
+  // Tesla's own-fleet reports in NHTSA's driver-assistance file, the
+  // fatality alleged in Austin in July 2026 in its OTHER file (own_fleet(),
+  // other_fatal() below); the reports whose stored severity a review made a
+  // serious one; the reports whose severity police gave (their words and
+  // where they were read), how many were searched for such words, and the
+  // severities stored for all those filed Unknown.
+  ownFleet: "own_fleet()",
+  otherFatal: "other_fatal()",
+  madeSerious: 'sorted(r for r, (_, stored) in slurp.SEVERITY_OVERRIDE.items() if stored.startswith("Serious"))',
+  policeSaid: "slurp.POLICE_SEVERITY",
+  policeSearched: "len(slurp.POLICE_SEVERITY) + len(slurp.POLICE_SILENT)",
+  unknownStored: '[stored for filed, stored in slurp.SEVERITY_OVERRIDE.values() if filed == "Unknown"]',
 };
 const PY = String.raw`
 import ast, csv, importlib.util, json, math, re, sys
@@ -419,6 +434,25 @@ def monthly_first_airbags():
     ids = [r["Report ID"] for r in slurp.public_service_incidents(filed).values()]
     return sorted(rid for rid in ids if rid in records and records[rid]["airbagAny"]
                   and slurp.REPORT_TRACK.get(first.get(replaced.get(rid, rid))) == "monthly")
+def tesla_filings(prefix):
+    # The latest filing of each Tesla report in the newest saved copy of one
+    # of NHTSA's other files.
+    with open(slurp.latest_snapshot_path(prefix), newline="", encoding="utf-8-sig") as f:
+        rows = [r for r in csv.DictReader(f) if r["Report ID"].strip()]
+    return [r for r in slurp.latest_filings(rows).values() if r["Reporting Entity"].strip() == "Tesla, Inc."]
+def own_fleet():
+    # Reports with a commercial or test driver aboard, in the ADAS file.
+    return [{"id": r["Report ID"], "month": slurp.nhtsa_month_to_iso(r["Incident Date"].strip()),
+             "city": f'{r["City"].strip()}, {r["State"].strip()}',
+             "severity": r["Highest Injury Severity Alleged"].strip(),
+             "airbag": "Yes" in r["Any Air Bags Deployed?"]}
+            for r in tesla_filings("nhtsa-adas") if r["Driver / Operator Type"].strip() == "In-Vehicle (Commercial / Test)"]
+def other_fatal():
+    # Reports alleging a death in Austin in July 2026, in the OTHER file, and
+    # their operator types.
+    return [[r["Report ID"], r["Driver / Operator Type"].strip()] for r in tesla_filings("nhtsa-other")
+            if r["City"].strip() == "Austin" and r["Incident Date"].strip() == "JUL-2026"
+            and r["Highest Injury Severity Alleged"].strip().startswith("Fatal")]
 def late_five_day():
     # For each incident month whose second release data/snapshots holds (the
     # last saved copy of NHTSA's current ADS file whose newest incident month
@@ -455,7 +489,7 @@ def list_counts():
     return [len(slurp.list_rows(slurp.latest_list_path())), len(slurp.preprint_rows(slurp.newest_snapshot_rows()))]
 request = json.load(sys.stdin)
 env = {"slurp": slurp, "faultrate": faultrate, "waymo_vmt": waymo_vmt, "math": math, "monthly_first_airbags": monthly_first_airbags,
-       "list_counts": list_counts, "late_five_day": late_five_day}
+       "list_counts": list_counts, "late_five_day": late_five_day, "own_fleet": own_fleet, "other_fatal": other_fatal}
 upper = {}
 for path in MODULES:
     names = []
@@ -486,14 +520,102 @@ const pyv = (key, f = x => x) => ({ kind: "py", expected: v => f(pv(key), v) });
 const qual = (f) => ({ kind: "qual", expected: f });
 const rel = check => ({ kind: "rel", check });
 const doc = () => ({ kind: "doc" });
+// The month the release of Waymo's hub the rows rest on runs through
+// (data/slurp.py, WAYMO_HUB). An entry whose figures are read from that
+// release's files gives it, so the next release turns the entry red until
+// its figures are read again.
+const atHub = rel(v => { const hub = pv("hubThrough"); return `${hub.slice(0, 4)}-${hub.slice(4)}` === v ? [] : [`data/slurp.py WAYMO_HUB is through ${hub}: read this entry's figures again from that release (data/README.md, Each NHTSA release, step 9)`]; });
 const within = (got, want, tolerance) => Math.abs(got - want) <= tolerance * Math.abs(want);
 const NO_MONITOR = () => constOf(FLOOR, "NO_MONITOR");
 // A model qual's [low, high] multipliers that run pct% either way.
 const evenBand = ([lo, hi], pct, name) => round(100 * (1 - lo), 9) === pct && round(100 * (hi - 1), 9) === pct ? [] : [`${WAYMO} ${name} is [${lo}, ${hi}], not ${pct}% either way`];
-// The sum of a model qual's named parts (its PAUSES' or OPENINGS' month).
+// Each paused place's share of Waymo's U.S. miles (quals/waymo-vmt-model
+// .qual.mjs, TIMED_PAUSES), from the rows: the hub's Q3 miles there over its
+// California counties', times California's filed Q3 miles at q2Ratio over the
+// Q3 rows; and Denver's, its share of the newer metros' September reports
+// times those metros' miles, the September row less California's and the
+// three mature metros', over that row before its pauses.
+const waymoPlaceShares = () => {
+  const q2 = constOf(WAYMO, "q2Ratio"), places = constOf(WAYMO, "HUB_Q3_PLACES"), newer = constOf(WAYMO, "SEPTEMBER_NEWER"), sep = row("waymo", "2026-09").vmt;
+  const usQ3 = span("waymo", "2026-07", "2026-09").reduce((s, r) => s + r.vmt, 0), tot = caCsv[0].indexOf("total");
+  const mature = Object.entries(constOf(WAYMO, "HUB_Q3")).reduce((s, [k, q]) => { const shape = constOf(WAYMO, "SHAPE")[k]; return s + q * shape[2] / shape.reduce((a, b) => a + b, 0); }, 0);
+  return { ...Object.fromEntries(Object.entries(places).map(([k, miles]) => [k, miles / constOf(WAYMO, "CA_HUB_Q3") * filedQ3() * q2 / usQ3])),
+    denver: (sep - +caCsv.find(r => r[0] === "2026-09")[tot] * q2 - mature) * newer.denver / newer.reports / (sep + total(constOf(WAYMO, "PAUSES")["2026-09"])) };
+};
+// The line of miles a day that Waymo's year-end figures set from September
+// 2026's pace (quals/waymo-vmt-model.qual.mjs, STATED), in closed form, apart
+// from that qual's sum over the days: with n days from October 1 through the
+// stated day, their middle lies 15 + n / 2 days after mid-September, and the
+// last week's 15 + n - 3.5. A timed pause takes out its place's share of the
+// days it lasted, at its middle.
+const waymoRule = () => {
+  const stated = constOf(WAYMO, "STATED"), pauses = constOf(WAYMO, "PAUSES"), anchors = valuesOf("waymo-hub-anchors");
+  const start = (row("waymo", "2026-09").vmt + total(pauses["2026-09"])) / 30;
+  const n = (Date.parse(stated.through) - Date.parse("2026-09-30")) / DAY;
+  const judged = ["2026-10", "2026-11", "2026-12"].reduce((s, m) => s + total(pauses[m]), 0);
+  const sep = constOf(WAYMO, "HUB").sep + anchors.sepE, at = { middle: 15 + n / 2, week: 15 + n - 3.5, last: 15 + n - 0.5 };
+  const toWeek = weekly => (weekly / 7 - start) / at.week;
+  const shares = waymoPlaceShares();
+  const timed = constOf(WAYMO, "TIMED_PAUSES").map(p => ({ ...p, lost: shares[p.place] * p.hours / 24, at: (Date.parse(p.from) - Date.parse("2026-09-16")) / DAY + p.hours / 48 }));
+  const days = n - timed.reduce((s, p) => s + p.lost, 0), elapsed = n * at.middle - timed.reduce((s, p) => s + p.lost * p.at, 0);
+  const slope = Math.max((stated.lifetime[0] - sep + judged - days * start) / elapsed, toWeek(stated.weekly[0]));
+  const pausedAt = place => timed.filter(p => p.place === place).reduce((s, p) => s + p.lost * (start + slope * p.at), 0);
+  return { n, start, pausedAt, end: start + slope * at.last, week: 7 * (start + slope * at.week), since: days * start + slope * elapsed - judged,
+    lo: stated.lifetime[0] - constOf(WAYMO, "HUB").sep - anchors.sepHi, hi: days * start + toWeek(stated.weekly[1]) * elapsed - judged };
+};
+// California's measured months rebuilt the same way, three at a time from
+// their total and the pace of the month before them: ln(measured / rebuilt).
+const caRebuilt = from => {
+  const tot = caCsv[0].indexOf("total"), ca = caCsv.slice(1).map(r => ({ days: daysIn(r[0]), month: r[0], miles: +r[tot] }));
+  return ca.flatMap((s, i) => {
+    const next = ca.slice(i + 1, i + 4);
+    if (s.month < from || next.length < 3) return [];
+    let t = s.days / 2;
+    const mids = next.map(m => { const mid = t + m.days / 2; t += m.days; return mid; });
+    const pace = s.miles / s.days, sum = f => next.reduce((acc, m, j) => acc + f(m, j), 0);
+    const rise = (sum(m => m.miles) - pace * sum(m => m.days)) / sum((m, j) => m.days * mids[j]);
+    return next.map((m, j) => Math.log(m.miles / (m.days * (pace + rise * mids[j]))));
+  });
+};
+// CPUC's filed California miles, deployment and pilot, of July to September
+// 2026.
+const filedQ3 = () => ["2026-07", "2026-08", "2026-09"].reduce((s, m) => s + +caCsv.find(r => r[0] === m)[caCsv[0].indexOf("total")], 0);
+// The sum of a model qual's named parts (its PAUSES' month).
 const total = parts => Object.values(parts).reduce((a, b) => a + b, 0);
+// The month Tesla's robotaxis started in each city, by data/vmt.csv's
+// rationales (tesla 2026-04, 2026-07 and 2026-11) and @robotaxi's posts.
+const TESLA_CITY_START = { "Austin, TX": "2025-06", "Dallas, TX": "2026-04", "Houston, TX": "2026-04", "Miami, FL": "2026-07", "Orlando, FL": "2026-07",
+  "Tampa, FL": "2026-07", "Fort Worth, TX": "2026-11", "San Antonio, TX": "2026-11" };
+// Tesla's own-fleet reports in the driver-assistance file from a city after
+// its robotaxis started there: the ones no filing rules out as a robotaxi
+// trip.
+const maybeRobotaxi = rows => rows.filter(r => r.month >= (TESLA_CITY_START[r.city] ?? "9999-12"));
+// The flat Las Vegas rate, in miles a driving day from January 1 to August 5,
+// 2026, that Zoox's three statements allow whatever the total on Dec 31,
+// 2025 inside its own (quals/zoox-vmt-model.qual.mjs, S0, S1 and S2):
+// California's miles and the January outage as that qual has them.
+const zooxFlatRates = () => {
+  const cpuc = constOf(ZOOX, "CPUC"), f = constOf(ZOOX, "DMV_FACTOR"), pause = constOf(ZOOX, "LV_PAUSE");
+  const [s0, s1, s2] = ["S0", "S1", "S2"].map(n => constOf(ZOOX, n));
+  const to = (last, day) => Object.keys(cpuc).filter(m => m <= last).sort().reduce((acc, m) => {
+    const part = m === last ? day / daysIn(m) : 1;
+    return { ca: acc.ca + f * cpuc[m] * part, days: acc.days + (daysIn(m) - (pause[m] ?? 0)) * part };
+  }, { ca: 0, days: 0 });
+  const mar = to("2026-03", 24), aug = to("2026-08", 5);
+  const rate = (statement, start, span) => (statement - start - span.ca) / span.days;
+  return [Math.max(rate(s1[0], s0[1], mar), rate(s2[0], s0[1], aug)), Math.min(rate(s1[1], s0[0], mar), rate(s2[1], s0[0], aug))];
+};
 const INVENTORY = {
-  "tesla-deck-reading": {},
+  // Tesla's one spoken total of the Austin fleet's miles, on its Q3-2025
+  // call, against the chart's rows interpolated to that day, to the
+  // thousand.
+  "tesla-deck-reading": {
+    callDay: doc(), spoken: doc(),
+    chart: rel((v, all) => {
+      const month = all.callDay.slice(0, 7), r = row("tesla", month), got = before(r).cume + r.vmt * +all.callDay.slice(8) / daysIn(month);
+      return thousand(got) === v ? [] : [`the rows interpolated to the end of ${all.callDay} give ${got}`];
+    }),
+  },
   "tesla-deck-ranges": {
     cumLo: rel(v => span("tesla", "2025-09", "2026-06").filter(r => r.kmin !== Math.round(v * r.cume)).map(r => `tesla ${r.month}: kyoom_min ${r.kmin}, not round(${v} x ${r.cume})`)),
     cumHi: rel(v => span("tesla", "2025-09", "2026-06").filter(r => r.kmax !== Math.round(v * r.cume)).map(r => `tesla ${r.month}: kyoom_max ${r.kmax}, not round(${v} x ${r.cume})`)),
@@ -696,33 +818,48 @@ const INVENTORY = {
   "waymo-california-ratio": {
     q2: qual(() => round(constOf(WAYMO, "q2Ratio"), 4)), q1: doc(), ca: rel(v => evenBand(constOf(WAYMO, "CA_BAND"), v, "CA_BAND")),
     // The hub's four California counties' Q3 2026 miles over CPUC's filed Q3.
+    filed: rel(v => Math.round(filedQ3()) === v ? [] : [`CPUC's filed Q3 2026 miles are ${filedQ3()}`]),
+    rows: rel(v => Math.round(filedQ3() * constOf(WAYMO, "q2Ratio")) === v ? [] : [`CPUC's filed Q3 2026 miles times q2Ratio are ${filedQ3() * constOf(WAYMO, "q2Ratio")}`]),
+    hub: rel(v => Math.round(constOf(WAYMO, "CA_HUB_Q3")) === v ? [] : [`CA_HUB_Q3 is ${constOf(WAYMO, "CA_HUB_Q3")}`]),
     q3: rel(v => { const tot = caCsv[0].indexOf("total"); const filed = ["2026-07", "2026-08", "2026-09"].reduce((s, m) => s + +caCsv.find(r => r[0] === m)[tot], 0); const r = constOf(WAYMO, "CA_HUB_Q3") / filed; return round(r, 4) === v ? [] : [`CA_HUB_Q3 over CPUC's filed Q3 is ${r}`]; }),
   },
   "waymo-county-extrapolation": { pct: rel(v => evenBand(constOf(WAYMO, "MEASURED_SPLIT"), v, "MEASURED_SPLIT")) },
   "waymo-weather": {
     sep: qual(() => total(constOf(WAYMO, "PAUSES")["2026-09"])), oct: qual(() => total(constOf(WAYMO, "PAUSES")["2026-10"])),
-    nov: qual(() => constOf(WAYMO, "PAUSES")["2026-11"].bayArea), denver: qual(() => constOf(WAYMO, "PAUSES")["2026-12"].denver),
-    losAngeles: qual(() => constOf(WAYMO, "PAUSES")["2026-12"].losAngeles),
+    nov: qual(() => thousand(waymoRule().pausedAt("bayArea"))), denver: qual(() => thousand(waymoRule().pausedAt("denver"))),
+    losAngeles: qual(() => thousand(waymoRule().pausedAt("losAngeles"))),
+    bayShare: qual(() => round(100 * waymoPlaceShares().bayArea, 1)), laShare: qual(() => round(100 * waymoPlaceShares().losAngeles, 1)),
   },
+  // Since 2026-12-24 October to December follow the line Waymo's year-end
+  // figures set (the model qual's STATED), recomputed here in closed form
+  // (waymoRule, below).
   "waymo-projection": {
-    octAdd: qual(() => total(constOf(WAYMO, "OPENINGS")["2026-10"])), novAdd: qual(() => total(constOf(WAYMO, "OPENINGS")["2026-11"])),
-    decAdd: qual(() => total(constOf(WAYMO, "OPENINGS")["2026-12"])),
-    // CPUC's California driverless miles a day (deployment plus pilot, the
-    // basis the rows use; data/waymo-ca.csv) in May, June and July 2026, the
-    // months of the freeway suspension, to the thousand; "did not fall": none
-    // under the month before it, April included.
-    caDay: rel(v => {
+    post: qual(() => iso(Date.parse(constOf(WAYMO, "STATED").through) + DAY)),
+    through: qual(() => constOf(WAYMO, "STATED").through),
+    lifetime: qual(() => constOf(WAYMO, "STATED").lifetime[0]),
+    weekly: qual(() => constOf(WAYMO, "STATED").weekly[0]),
+    start: qual(() => Math.round(waymoRule().start)),
+    end: qual(() => Math.round(waymoRule().end)),
+    week: qual(() => round(waymoRule().week / 1e6, 2)),
+    // Had the lifetime figure left out California's CPUC-basis miles beyond
+    // the hub's four counties (Q3's measured, the days since at Q3's rate).
+    higher: qual(() => {
       const tot = caCsv[0].indexOf("total");
-      const perDay = month => { const r = caCsv.find(x => x[0] === month); return r === undefined ? NaN : +r[tot] / daysIn(month); };
-      const months = ["2026-05", "2026-06", "2026-07"], run = ["2026-04", ...months].map(perDay);
-      return [...months.filter((m, i) => Math.round(perDay(m) / 1000) * 1000 !== v[i]).map((m, i) => `data/waymo-ca.csv's ${m} total over its days is ${perDay(m).toFixed(1)} a day, not about ${v[months.indexOf(m)]}`),
-        ...(v.length === months.length ? [] : [`${v.length} figures for ${months.length} months`]),
-        ...(run.every((x, i) => i === 0 || x >= run[i - 1]) ? [] : [`California's miles a day fell within April to July 2026: ${run.map(x => x.toFixed(0))}`])];
+      const beyond = ["2026-07", "2026-08", "2026-09"].reduce((s, m) => s + +caCsv.find(r => r[0] === m)[tot], 0) * constOf(WAYMO, "q2Ratio") - constOf(WAYMO, "CA_HUB_Q3");
+      return Math.round(100 * beyond * (1 + waymoRule().n / 92) / waymoRule().since);
     }),
   },
-  "waymo-ghost-range": { caTo: rel(v => caCsv.at(-1)[0] === v ? [] : [`data/waymo-ca.csv's last month is ${caCsv.at(-1)[0]}`]) },
+  "waymo-ghost-range": {
+    shape: qual(() => constOf(WAYMO, "MONTH_SHAPE")),
+    caFrom: qual(() => "2024-01"),
+    inside: qual(() => caRebuilt("2024-01").filter(e => Math.abs(e) <= constOf(WAYMO, "MONTH_SHAPE")).length),
+    tested: qual(() => caRebuilt("2024-01").length),
+    sinceLo: qual(() => Math.round(waymoRule().lo)),
+    sinceHi: qual(() => Math.round(waymoRule().hi)),
+    top: qual(() => constOf(WAYMO, "STATED").weekly[1]),
+  },
   "zoox-statements": { s0: qual(() => constOf(ZOOX, "S0")), s1: qual(() => constOf(ZOOX, "S1")), s2: qual(() => constOf(ZOOX, "S2")) },
-  "zoox-path": {},
+  "zoox-path": { rateLo: qual(() => Math.ceil(zooxFlatRates()[0])), rateHi: qual(() => Math.floor(zooxFlatRates()[1])) },
   "zoox-flat-rate": {
     rate: qual(() => round(zooxRate(), 2)),
     pause: qual(() => constOf(ZOOX, "LV_PAUSE")["2026-01"]),
@@ -789,11 +926,19 @@ const INVENTORY = {
     of: pyv("arrivals", (a, v) => a.Waymo[v.month][0] + a.Waymo[v.month][1]),
   },
   "reporting-sgo-exemption": {},
-  "reporting-unfiled": {},
+  "reporting-unfiled": { audit: doc(), opened: doc() },
   "incidents-operator-scope": { n: pyv("operatorOverrides", o => o.length) },
   "incidents-remote-driving": { n: pyv("teleop", t => t.length), remote: pyv("remoteKept"), manual: pyv("manualKept") },
   "incidents-no-monitor-list": { teleop: pyv("teleopOnList"), additions: pyv("additions") },
-  "incidents-other-files": { n: pyv("misfiled") },
+  "incidents-other-files": {
+    n: pyv("misfiled"),
+    own: pyv("ownFleet", rows => maybeRobotaxi(rows).length),
+    from: pyv("ownFleet", rows => maybeRobotaxi(rows).map(r => r.month).sort()[0]),
+    to: pyv("ownFleet", rows => maybeRobotaxi(rows).map(r => r.month).sort().at(-1)),
+    cities: pyv("ownFleet", rows => [...new Set(maybeRobotaxi(rows).map(r => r.city.split(",")[0]))].sort()),
+    transports: pyv("ownFleet", rows => maybeRobotaxi(rows).filter(r => r.severity.endsWith("W/ Hospitalization")).length),
+    airbags: pyv("ownFleet", rows => maybeRobotaxi(rows).filter(r => r.airbag).length),
+  },
   "incidents-preprints": {
     through: pyv("preprintList", p => p.through),
     operator: pyv("preprintOperator"),
@@ -809,7 +954,16 @@ const INVENTORY = {
   "incidents-stationary": {},
   "incidents-contact-areas": { agree: pyv("contactAgreement", a => round(100 * a, 6)) },
   "incidents-severity": {},
-  "incidents-airbag": {},
+  // The reports searched for what police said of the injuries (filed Unknown,
+  // a transport stated), the others filed Unknown, and how many of those
+  // allege an injury.
+  "incidents-police-severity": {
+    searched: pyv("policeSearched"),
+    others: pyv("unknownStored", all => all.filter(s => !s.endsWith(" W/ Hospitalization")).length),
+    hurt: pyv("unknownStored", all => all.filter(s => s === "Minor W/O Hospitalization").length),
+  },
+  "incidents-police-tempe": {},
+  "incidents-airbag": { through: atHub, differ: doc(), shows: doc(), pctLo: doc(), pctHi: doc() },
   "incidents-fatal-fraction": { narrative: pyv("fatalCrashVehicles"), outside: doc() },
   "incidents-passengers": {},
   "fault-criterion": {},
@@ -821,22 +975,48 @@ const INVENTORY = {
   "model-fault-mixture": {},
   "model-benchmark-readings": {},
   "model-dispersion": {},
-  "humans-all-incidents": {},
+  // Crashed vehicles per million miles in AV cities: raised for crashes
+  // without a police report, reported to police on roads, and those with the
+  // parking lots' (the band's own two edges and the rate between them).
+  "humans-all-incidents": {
+    adjusted: qual(() => constOf(HUMANS, "KUSANO_ADJUSTED")),
+    police: qual(() => round(roadRate("HumansAV", () => 1), 2)),
+    withLots: qual(() => round(roadRate("HumansAV", kind => 1 + lotsPerRoad(kind)), 2)),
+  },
   "humans-stopped": {
     av: rel(v => stoppedBands("HumansAV", v, constOf(HUMANS, "CRSS2024").stoppedAV)),
     us: rel(v => stoppedBands("HumansUS", v, constOf(HUMANS, "CRSS2024").stoppedUS)),
   },
+  // NHTSA's telephone survey: its shares of crashes in parking lots, each with
+  // its 95% range, and the parking-lot crashes reported to police as a percent
+  // of those on roads.
+  "humans-parking-lots": {
+    damage: qual(() => constOf(HUMANS, "LOT_SURVEY").damageOnly.share), damageCi: qual(() => constOf(HUMANS, "LOT_SURVEY").damageOnly.ci),
+    injury: qual(() => constOf(HUMANS, "LOT_SURVEY").injury.share), injuryCi: qual(() => constOf(HUMANS, "LOT_SURVEY").injury.ci),
+    addDamage: qual(() => Math.round(100 * lotsPerRoad("damageOnly"))), addInjury: qual(() => Math.round(100 * lotsPerRoad("injury"))),
+  },
+  // Waymo's own mark, report by report, of the crashes the human rates' unit
+  // leaves out.
+  "humans-in-transport": { through: atHub, shared: doc(), out: doc(), otherLo: doc(), otherHi: doc() },
+  // The claims rates of the high edges and what they are worked out from.
   "humans-at-fault": {
-    share: rel(v => ["HumansAV", "HumansUS"].flatMap(cohort => {
-      const all = band("all", cohort), fault = band("atfault", cohort);
-      return fault.lo === all.lo && within(fault.hi, all.hi / v, 0.01) ? [] : [`${cohort}: at-fault ${fault.lo}-${fault.hi}, all incidents ${all.lo}-${all.hi} / ${v}`];
-    })),
+    claims: qual(() => round(claimsRate("HumansAV"), 3)), usClaims: qual(() => round(claimsRate("HumansUS"), 3)),
+    waymoClaims: qual(() => round(constOf(HUMANS, "SWISS_RE").waymoClaims / constOf(HUMANS, "SWISS_RE").waymoMilesM, 3)),
+    below: qual(() => constOf(HUMANS, "SWISS_RE").pctBelow2024),
+    per100: qual(() => constOf(HUMANS, "US_CLAIMS").per100CarYears), milesPerCar: qual(() => constOf(HUMANS, "US_CLAIMS").milesPerCar),
+    withDoors: qual(() => constOf(HUMANS, "SWISS_RE").withDoors),
   },
   "humans-at-fault-injury": {
     p: rel(v => ["HumansAV", "HumansUS"].flatMap(cohort => within(band("atfaultInjury", cohort).lo, band("injury", cohort).lo / (v / 100), 0.01) ? [] : [`${cohort}: at-fault injury lo ${band("atfaultInjury", cohort).lo}, injury lo / ${v}%`])),
     half: rel(v => ["HumansAV", "HumansUS"].flatMap(cohort => within(band("atfaultInjury", cohort).hi, band("injury", cohort).hi / (v / 100), 0.01) ? [] : [`${cohort}: at-fault injury hi ${band("atfaultInjury", cohort).hi}, injury hi / ${v}%`])),
   },
-  "humans-hub-areas": {},
+  // Waymo's own list of serious crashes, coded from police reports: its
+  // published rate over the hub's miles through the release's month.
+  "humans-hub-areas": {
+    through: atHub,
+    open: doc(),
+    police: rel(v => { const n = app("WAYMO_PUBLISHED_IPMM.ssi") * constOf(WAYMO, "HUB").sep / 1e6; return Math.abs(n - v) < 0.05 ? [] : [`Waymo's published serious-injury+ rate over the hub's miles is ${n} crashes`]; }),
+  },
   "humans-hospitalization": {
     rInj: qual(() => round(constOf(HUMANS, "CRSS2024").hospPerInjury, 3)),
     rAb: qual(() => round(constOf(HUMANS, "CRSS2024").hospPerAirbag, 3)),
@@ -859,10 +1039,11 @@ const INVENTORY = {
     pct: rel(v => { const us = band("fatality", "HumansUS"), fewer = 100 * (1 - us.lo / us.hi); return Math.round(fewer) === v ? [] : [`Humans (US average) fatality ${us.lo}-${us.hi}: fatal crashes ${fewer}% fewer than deaths`]; }),
   },
   "humans-fatality-other": {},
-  "humans-rideshare-fatal-basis": {},
+  "humans-rideshare-fatal-basis": { uberLater: doc() },
   "humans-rideshare-lean": {},
   "humans-constant": { fall: rel(v => { const f = valuesOf("humans-fatality"); return Math.round(100 * (f.peak - f.r24) / f.peak) === v ? [] : [`humans-fatality's ${f.peak} and ${f.r24} give a fall of ${100 * (f.peak - f.r24) / f.peak}%`]; }) },
   "humans-comparator": { austinSep: doc() },
+  "humans-occupancy": { from: doc(), to: doc(), emptyMiles: doc(), overAll: doc(), overNewer: doc() },
   "humans-surface-streets": {},
   "growth-date": {},
   "growth-band-reading": {},
@@ -881,16 +1062,42 @@ const INVENTORY = {
   "growth-waymo-fleet": { plan: doc() },
   "growth-waymo-miles-rides": {},
   "growth-zoox": { limit: rel(v => { const hi = appJson(`FLEET_FORECAST.find(f => f.helmer === "Zoox").components.map(c => c.parts[0].hi)`); return same(hi, [v]) ? [] : [`Zoox's fleet forecast tops ${hi}`]; }) },
-  "growth-history": { ridersLo: doc(), ridersHi: doc() },
+  // Waymo's December 2026 fleet point: its stated count, and the cars its
+  // stated weekly miles take at September's miles per car (that month's row
+  // over FLEET_HISTORY's count), to the hundred, the point's low edge.
+  "growth-history": {
+    ridersLo: doc(), ridersHi: doc(),
+    stated: rel(v => { const p = appJson("FLEET_HISTORY.Waymo").find(x => x.month === "2026-12"); return p.best === v ? [] : [`FLEET_HISTORY Waymo 2026-12 is ${JSON.stringify(p)}`]; }),
+    driving: rel(v => {
+      const at = month => appJson("FLEET_HISTORY.Waymo").find(x => x.month === month);
+      const cars = Math.round(constOf(WAYMO, "STATED").weekly[0] / 7 / (row("waymo", "2026-09").vmt / 30 / at("2026-09").best) / 100) * 100;
+      return [...(cars === v ? [] : [`Waymo's stated weekly miles take ${cars} cars at September's miles per car`]),
+        ...(at("2026-12").lo === v ? [] : [`FLEET_HISTORY Waymo 2026-12's low edge is ${at("2026-12").lo}`])];
+    }),
+  },
   "growth-floor": {},
   "growth-trajectory": {},
 };
 // The human bands, from the app.
 function band(metric, cohort) { return appJson(`METRIC_BY_KEY[${JSON.stringify(metric)}].humanMPI[${JSON.stringify(cohort)}]`); }
+// The nonstationary band is the all-incidents one over one minus the share
+// stopped in the roadway (the non-parking-lot band too until 2026-12-24, when
+// its edges took different parking-lot steps; the provenance qual derives it).
 function stoppedBands(cohort, value, share) {
   return [...(round(100 * share, 1) === value ? [] : [`${HUMANS} CRSS2024's stopped share for ${cohort} is ${share}`]),
-    ...["nonstationary", "roadwayNonstationary"].flatMap(metric => ["lo", "hi"].filter(e => !within(band(metric, cohort)[e], band("all", cohort)[e] / (1 - share), 0.01))
-      .map(e => `${cohort} ${metric} ${e} ${band(metric, cohort)[e]}, not all incidents' ${band("all", cohort)[e]} / (1 - ${share})`))];
+    ...["lo", "hi"].filter(e => !within(band("nonstationary", cohort)[e], band("all", cohort)[e] / (1 - share), 0.01))
+      .map(e => `${cohort} nonstationary ${e} ${band("nonstationary", cohort)[e]}, not all incidents' ${band("all", cohort)[e]} / (1 - ${share})`)];
+}
+// The provenance qual's rates behind the all-incidents and at-fault bands: a
+// cohort's crashed vehicles per million miles reported to police on roads,
+// damage-only and injury crashes each times factor(kind); the survey's crashes
+// in parking lots per crash on a road, among those reported to police; and
+// at-fault property damage claims per million miles.
+function roadRate(cohort, factor) { return Object.entries(constOf(HUMANS, "ROAD_CRASHES")[cohort]).reduce((n, [kind, rate]) => n + rate * factor(kind), 0); }
+function lotsPerRoad(kind) { const s = constOf(HUMANS, "LOT_SURVEY")[kind]; return s.reportedLot / s.reportedRoad; }
+function claimsRate(cohort) {
+  const swiss = constOf(HUMANS, "SWISS_RE"), us = constOf(HUMANS, "US_CLAIMS");
+  return { HumansAV: swiss.waymoClaims / swiss.waymoMilesM / (1 - swiss.pctBelow2024 / 100), HumansUS: us.per100CarYears / 100 / us.milesPerCar * 1e6 }[cohort];
 }
 // Tesla's fleet points for the months from October 2026 (the camera months
 // until 2026-12-04; their miles are now the split of Tesla's counter): miles
@@ -908,26 +1115,65 @@ function carEquivalentRanges(uLo, uHi) {
 // The values with no machine source, each pinned here (a new one is added,
 // and a changed one changed, deliberately).
 // Since 2026-11-20 (review) the figures the model quals use are read from
-// their named consts (E_RATE, SAN_DIEGO, CA_BAND, MATURE_BAND, PAUSES,
-// OPENINGS, CARRY), not pinned here, and since the camera tables entered
+// their named consts (CA_BAND, MEASURED_SPLIT, PAUSES, STATED, CARRY), not
+// pinned here, and since the camera tables entered
 // data/snapshots (2026-11-20) the table's last week is read from the newest:
 // what is left is a date or a measurement no file holds (the day Tesla's
 // safety page was last read; the every-mode total the rows gave under the
 // rule Tesla's counter replaced on 2026-12-04; a figure from data/README.md's
 // tables or a source's text).
 const DOC = [
-  ["tesla-counter", "readOn", "2026-12-04"],
+  // Ashok Elluswamy on Tesla's Q3-2025 call: "we continue to operate our
+  // fleet in Austin without anyone in the driver's seat, and we have covered
+  // more than a quarter million miles with that".
+  ["tesla-deck-reading", "callDay", "2025-10-22"], ["tesla-deck-reading", "spoken", 250000],
+  ["tesla-counter", "readOn", "2026-12-21"],
   ["tesla-counter-scope", "oldTotal", 10050000],
   ["waymo-hub-anchors", "decAtlanta", 3500000], ["waymo-hub-anchors", "decE", 3700000],
   ["waymo-california-ratio", "q1", 1.04],
   ["zoox-flat-rate", "cap", 100], ["zoox-flat-rate", "nhtsaCars", 600],
+  // NHTSA's opening resume of its audit of Tesla's crash reporting
+  // (https://static.nhtsa.gov/odi/inv/2025/INOA-AQ25002-18184.pdf).
+  ["reporting-unfiled", "audit", "AQ25002"], ["reporting-unfiled", "opened", "2025-08-19"],
+  // Waymo's own crash list (its Safety Impact hub's CSV2, the release of Dec
+  // 16, 2026, read 2026-12-24) against the page's records, over the reports
+  // both hold (one record a report; data/README.md, pipeline step 9): the
+  // stored airbag values it differs from, and what using it would do to
+  // Waymo's miles per airbag crash, in the default window and in full, with
+  // and without the two it leaves out as not in transport (7 and 5 of 1,970
+  // on the release of September, the 2026-11-20 audit's A8). Then the
+  // reports it marks as not in transport or not struck (its column "Is NHTSA
+  // Reportable In-Transport"), and their share of the page's injury (2.7%),
+  // hospitalization+ (2.9%), airbag (2.1%) and at-fault (1.3%) counts.
+  ["incidents-airbag", "differ", 9], ["incidents-airbag", "shows", 7], ["incidents-airbag", "pctLo", 4], ["incidents-airbag", "pctHi", 7],
+  ["humans-in-transport", "shared", 2262], ["humans-in-transport", "out", 119], ["humans-in-transport", "otherLo", 1], ["humans-in-transport", "otherHi", 3],
   // The vehicles outside reports count in Waymo's January 2025 San Francisco
   // fatal crash (firefighters, by CBS San Francisco, KTVU and ABC7; Koopman's
   // own count), which the page does not use (the human, 2026-11-21).
   ["incidents-fatal-fraction", "outside", 7],
   ["humans-hospitalization", "unknown", 3.5],
+  // Waymo's release notes of Dec 16, 2026: with the three crashes it holds
+  // open until a police crash report comes (30270-13817, two cars, -16028 and
+  // -16670) counted as serious, "the total crash count would be 8", not 4.
+  ["humans-hub-areas", "open", 8],
   ["humans-fatality", "r24", 1.01],
   ["humans-comparator", "austinSep", 72.5],
+  // Uber's US Safety Report for 2021 and 2022, its table of motor vehicle
+  // deaths per 100M miles on its platform: 0.58 (2017-18), 0.62 (2019-20)
+  // and 0.87 (2021-22); read 2026-12-24.
+  ["humans-rideshare-fatal-basis", "uberLater", 0.87],
+  // Waymo's California driverless miles by period, deployment and pilot, in
+  // CPUC's quarterly files (data/waymo-ca-sources.json has their addresses):
+  // of 135.5 million from June 2025 to September 2026, 55.35% in Period 3, a
+  // rider aboard; read 2026-12-24. (Until 2026-12-25 the text gave Philip
+  // Koopman's "up to a factor of 3" for the effect, a bound for people inside
+  // the car alone.)
+  ["humans-occupancy", "from", "2025-06"], ["humans-occupancy", "to", "2026-09"], ["humans-occupancy", "emptyMiles", 44.6],
+  // Swiss Re's study of liability claims over 220.7 million of Waymo's miles
+  // (Waymo, Dec 10, 2026, https://waymo.com/blog/2026/12/swissre220milestudy/):
+  // bodily-injury claims 20.8 times fewer than all insured cars', 18.4 times
+  // fewer than those of model year 2020 or later.
+  ["humans-occupancy", "overAll", 20.8], ["humans-occupancy", "overNewer", 18.4],
   ["growth-waymo-fleet", "plan", 20000],
   // Manifold's "Will Tesla have more autonomous vehicles providing ridehailing
   // than Waymo on Dec 31 2027?" (will-tesla-have-more-autonomous-veh-qLuQQPP6Cy):
@@ -1009,6 +1255,8 @@ const counts = { py: 0, qual: 0, rel: 0, doc: 0 };
 
 // The words and live figures of a text that no value holds, checked where
 // they are set.
+// A text's figures, its links' addresses aside.
+const textFigures = text => text.replace(/\]\([^)]*\)/g, "]").match(/\d+(?:\.\d+)?/g).map(Number);
 const CLAIMS = {
   "tesla-deck-reading": () => {
     const last = constOf(PROVENANCE, "PINS").at(-1);
@@ -1120,7 +1368,7 @@ const CLAIMS = {
   "waymo-pre-series": () => app("PRE_SERIES_OFFSET.Waymo.range") === pv("offset")[2] - pv("offset")[1] ? [] : ["PRE_SERIES_OFFSET.Waymo.range is not OFFSET's range"],
   // November deducts only the Bay Area storm pauses. There is no separate
   // mileage adjustment for the nationwide freeway restriction of Nov 11.
-  "waymo-projection": () => total(constOf(WAYMO, "PAUSES")["2026-11"]) === valuesOf("waymo-weather").nov ? [] : [`${WAYMO} November's PAUSES differ from the disclosed Bay Area weather deduction`],
+  "waymo-projection": () => ["2026-11", "2026-12"].every(m => total(constOf(WAYMO, "PAUSES")[m]) === 0) ? [] : [`${WAYMO} judges a pause of November or December in miles, which the weather entry does not describe`],
   "waymo-allocation": () => pv("longWidth") === pv("ln2") && pv("calibratedMonths") === 6 ? [] : [`LONG_INTERVAL_WIDTH ${pv("longWidth")} (half to twice is ln 2), CALIBRATED_MONTHS ${pv("calibratedMonths")}`],
   "zoox-statements": () => constOf(ZOOX, "CROSS") === 1000000 ? [] : [`the crossing statement is ${constOf(ZOOX, "CROSS")}, not the millionth mile`],
   "zoox-path": () => same([...constOf(ZOOX, "BINDING")].sort(), ["1M not crossed before Dec 1, 2025", "Dec 31, 2025 at least 1.25M"]) && constOf(ZOOX, "S0")[0] === 1250000 ? [] : [`the binding statements are ${JSON.stringify(constOf(ZOOX, "BINDING"))}`],
@@ -1176,9 +1424,68 @@ const CLAIMS = {
     const yearFrom = `${+k.before.slice(0, 4) - 1}${k.before.slice(4)}`;
     const year = waymo.filter(r => r.month >= yearFrom && r.month < k.before);
     const fault = 100 * mass(before) / before.length, share = 100 * mass(year.filter(kind)) / mass(year);
-    return [...unlisted.map(p => `Waymo's crash partner ${JSON.stringify(p)} is listed neither as a motor vehicle nor as another kind`),
+    // The kind's and the other reports' counts per million of Waymo's miles
+    // in the twelve months before the exemption and in the months of
+    // k.after, to a decimal, and the words that rest on them: beyond the
+    // others' fall the kind fell by more than a third and under a half, and
+    // had it fallen only as they did there would be about a quarter (a fifth
+    // to three tenths) more reports, so that much fewer miles per incident.
+    const perMillion = (from, to, f) => waymo.filter(r => r.month >= from && r.month <= to && f(r)).length / span("waymo", from, to).reduce((a, r) => a + r.vmt / 1e6, 0);
+    const others = r => !kind(r), lastBefore = iso(Date.parse(`${k.before}-01`) - DAY).slice(0, 7);
+    const [k0, k1] = [[yearFrom, lastBefore], k.after ?? ["", ""]].map(([a, b]) => perMillion(a, b, kind)), [o0, o1] = [[yearFrom, lastBefore], k.after ?? ["", ""]].map(([a, b]) => perMillion(a, b, others));
+    const beyond = 1 - k1 / k0 / (o1 / o0), lower = 1 - (k1 + o1) / (k0 * o1 / o0 + o1);
+    return [...(same(k.perMillion, [k0, k1].map(x => round(x, 1))) && same(k.othersPerMillion, [o0, o1].map(x => round(x, 1))) ? [] :
+        [`per million miles Waymo's reports of that kind go ${k0} -> ${k1} and its others ${o0} -> ${o1} from the year before ${k.before} to ${JSON.stringify(k.after)}; SGO_EXEMPT_KIND says ${JSON.stringify([k.perMillion, k.othersPerMillion])}`]),
+      ...(beyond > 1 / 3 && beyond < 1 / 2 && lower > 0.2 && lower < 0.3 ? [] : [`that kind fell ${100 * beyond}% beyond the others' fall, and with it falling only as they did Waymo's miles per incident would be ${100 * lower}% lower: not "more than a third" and "about a quarter"`]),
+      ...unlisted.map(p => `Waymo's crash partner ${JSON.stringify(p)} is listed neither as a motor vehicle nor as another kind`),
       ...(Math.round(fault) === k.faultPct ? [] : [`Waymo's ${before.length} crashes of the exempted kind before ${k.before} average ${fault.toFixed(2)}% fault, SGO_EXEMPT_KIND.faultPct says ${k.faultPct}`]),
       ...(Math.round(share) === k.massPct ? [] : [`they carried ${mass(year.filter(kind))} of Waymo's ${mass(year)} at-fault mass from ${yearFrom} to the month before ${k.before}, ${share.toFixed(2)}%; SGO_EXEMPT_KIND.massPct says ${k.massPct}`])];
+  },
+  // Each company's incidents in parking facilities, their share of its
+  // at-fault count, and the injury crashes among them: the text carries them
+  // all.
+  "humans-parking-lots": () => {
+    const text = texts.get("humans-parking-lots") ?? "", figures = text.replace(/,(?=\d{3})/g, "").match(/\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+    const rows = appJson(`INCIDENT_DATA.map(r => ({ helmer: r.helmer, road: r.road, fault: Math.round(r.fault.faultfrac * FAULT_GRID), injured: INJURY_SEVERITIES.has(r.severity) }))`);
+    const inLot = r => pv("roadwayClass")[r.road] === "parking", mass = rs => rs.reduce((a, r) => a + r.fault, 0);
+    const want = appJson("ADS_HELMERS").flatMap(h => {
+      const own = rows.filter(r => r.helmer === h), lot = own.filter(inLot);
+      return [lot.length, own.length, Math.round(100 * mass(lot) / mass(own))];
+    });
+    const hurt = [rows.filter(r => r.injured && inLot(r)).length, rows.filter(r => r.injured).length];
+    return [...want, ...hurt].every(n => figures.includes(n)) ? [] : [`the text does not carry each of ${JSON.stringify([...want, ...hurt])} (per company: incidents in parking facilities, incidents, those facilities' percent of the at-fault count; then injury crashes in them and in all)`];
+  },
+  // The bands the text describes: the low edge is the all-incidents one (every
+  // crash the driver's fault) and the high edge a million miles over the
+  // claims rate. And Waymo's at-fault crashes per million miles by the page's
+  // fault values, over every counted month, which the text sets against its
+  // claims rate: carried to two decimals, and larger.
+  "humans-at-fault": () => {
+    const v = valuesOf("humans-at-fault"), figures = texts.get("humans-at-fault").replace(/,(?=\d{3})/g, "").match(/\d+(?:\.\d+)?/g).map(Number);
+    const fault = appJson(`INCIDENT_DATA.filter(r => r.helmer === "Waymo").map(r => Math.round(r.fault.faultfrac * FAULT_GRID))`).reduce((a, x) => a + x, 0) / app("FAULT_GRID");
+    const counted = appJson(`vmtRows.filter(r => r.helmer === "Waymo").map(r => r.month)`);
+    const rate = fault / lineRows("waymo").filter(r => counted.includes(r.month)).reduce((a, r) => a + r.vmt / 1e6, 0);
+    return [...["HumansAV", "HumansUS"].flatMap(cohort => {
+      const all = band("all", cohort), b = band("atfault", cohort);
+      return b.lo === all.lo && within(b.hi, 1e6 / claimsRate(cohort), 0.005) ? [] : [`${cohort}: at-fault ${b.lo}-${b.hi}, all incidents from ${all.lo}, one claim every ${1e6 / claimsRate(cohort)} miles`];
+    }), ...(figures.includes(round(rate, 2)) && rate > v.waymoClaims ? [] : [`Waymo's fault values give ${rate} at-fault crashes per million miles, which the text does not carry or which is not above its ${v.waymoClaims} claims`])];
+  },
+  // The crash the text calls an alleged fatality is in the OTHER file, coded
+  // Consumer; and the counts the text gives for Tesla are the page's own and
+  // the page's own plus those reports'.
+  "incidents-other-files": () => {
+    const v = valuesOf("incidents-other-files"), text = texts.get("incidents-other-files"), fatal = pv("otherFatal");
+    const own = appJson(`INCIDENT_DATA.filter(r => r.helmer === "Tesla").map(r => ({ hosp: HOSPITALIZATION_SEVERITIES.has(r.severity), airbag: r.airbagAny }))`);
+    const [hosp, airbag] = [own.filter(r => r.hosp).length, own.filter(r => r.airbag).length];
+    const figures = text.match(/\d+/g).map(Number);
+    return [...(fatal.length === 1 && fatal[0][1] === "Consumer" ? [] : [`NHTSA's OTHER file's alleged fatalities in Austin in July 2026 are ${JSON.stringify(fatal)}`]),
+      ...[hosp, hosp + v.transports, airbag, airbag + v.airbags].filter(n => !figures.includes(n)).map(n => `the text does not carry ${n}, of Tesla's hospitalization+ ${hosp} and airbag ${airbag} counts and the same with those reports`)];
+  },
+  // Waymo's crashes the page counts as serious or worse through the hub
+  // release's month.
+  "humans-hub-areas": () => {
+    const n = appJson(`INCIDENT_DATA.filter(r => r.helmer === "Waymo" && SERIOUS_INJURY_SEVERITIES.has(r.severity) && monthKeyFromIncidentLabel(r.date) <= ${JSON.stringify(valuesOf("humans-hub-areas").through ?? "")}).length`);
+    return texts.get("humans-hub-areas").match(/\d+/g).map(Number).includes(n) ? [] : [`the text does not carry the page's ${n}`];
   },
   "incidents-operator-scope": () => [
     ...(same(pv("operatorScope"), { "Tesla, Inc.": ["In-Vehicle (Commercial / Test)", "None", "Remote (Commercial / Test)"], "Waymo LLC": ["None", "Remote (Commercial / Test)"], "Zoox, Inc.": ["None", "Remote (Commercial / Test)"] }) ? [] : [`the counted modes are ${JSON.stringify(pv("operatorScope"))}`]),
@@ -1213,9 +1520,71 @@ const CLAIMS = {
     return s.Serious.hosp === true && s["Minor W/ Hospitalization"].hosp === true && s["Moderate W/ Hospitalization"].hosp === true &&
       s.Minor.injury === true && s.Moderate.injury === true && s.Minor.hosp === undefined && s.Moderate.hosp === undefined ? [] : ["SEVERITY_INFO does not read 'W/ Hospitalization' and a bare 'Serious' as a transport and a bare 'Minor' and 'Moderate' as an injury without one"];
   },
+  // The crashes whose severity police gave are the two the rule's text and
+  // Tempe's tell, each with a link to the page its words were read at; and the
+  // text gives how many of the searched reports are left at the guess.
+  "incidents-police-severity": () => {
+    const said = pv("policeSaid"), text = texts.get("incidents-police-severity"), both = text + texts.get("incidents-police-tempe");
+    const left = pv("policeSearched") - Object.keys(said).length;
+    const told = appJson(`INCIDENT_DATA.filter(r => r.policeSeverity === true).map(r => [r.secondOf ?? r.reportId, r.helmer, r.date, r.city, r.severity])`).sort();
+    const tempe = ["30270-13817", "Waymo", "JAN-2026", "Tempe", "Serious W/ Hospitalization"], vegas = ["30610-16953", "Zoox", "SEP-2026", "Las Vegas", "Minor W/ Hospitalization"];
+    return [...(same(told, [tempe, tempe, vegas]) && same(Object.keys(said).sort(), ["30270-13817", "30610-16953"]) && same(pv("madeSerious"), ["30270-13817"]) ? [] :
+        [`police gave the severity of ${JSON.stringify(Object.keys(said))}, stored as ${JSON.stringify(told)}, and reviews made ${JSON.stringify(pv("madeSerious"))} serious, where the texts tell of Waymo's Tempe crash, for two cars, and Zoox's in Las Vegas`]),
+      ...Object.entries(said).filter(([, [, page]]) => !both.includes(`](${page})`)).map(([rid, [, page]]) => `the texts do not link ${page}, where police's words on ${rid} were read`),
+      ...(textFigures(text).includes(left) ? [] : [`the text does not carry ${left}, the searched reports that police words did not settle`])];
+  },
+  // Tempe's text links the news report that points the other way too (its
+  // three people "in stable condition"), which the panel's reviewers asked
+  // for, and carries Waymo's serious injury+ multiple in the default window,
+  // its median, and the same with the crash's cars out of their month's count,
+  // with its 95% interval (reworked here from the month series, where the page
+  // takes them off the window's count).
+  "incidents-police-tempe": () => {
+    const text = texts.get("incidents-police-tempe"), figures = textFigures(text);
+    const multiples = appJson(`(() => {
+      const from = fullMonthSeries.months.indexOf(DEFAULT_START_MONTH), human = METRIC_BY_KEY.seriousInjury.humanMPI.HumansAV;
+      const multiple = taken => {
+        const series = sliceSeries(fullMonthSeries, from, fullMonthSeries.months.length - 1);
+        for (const r of taken) series.points.find(p => p.month === monthKeyFromIncidentLabel(r.date)).helmers.Waymo.incidents.seriousInjury -= 1;
+        return multiplierInterval(monthlySummaryRows(series).find(r => r.helmer === "Waymo").mpiEstimates.seriousInjury, human);
+      };
+      const {median, lo, hi} = multiple(INCIDENT_DATA.filter(r => r.helmer === "Waymo" && r.policeSeverity === true && r.severity.startsWith("Serious")));
+      return [multiple([]).median, median, lo, hi].map(ratioShown);
+    })()`);
+    return [...["https://www.abc15.com/news/region-southeast-valley/tempe/multi-vehicle-crash-involving-waymo-cars-shuts-down-baseline-road-in-tempe"].filter(page => !text.includes(`](${page})`))
+        .map(page => `the text does not link ${page}, the report on Tempe that points the other way`),
+      ...multiples.filter(x => !figures.includes(x)).map(x => `the text does not carry ${x}, of Waymo's serious injury+ multiple since ${app("DEFAULT_START_MONTH")} and the one without Tempe, its median and interval: ${JSON.stringify(multiples)}`)];
+  },
   // The band's inputs in crashla.js are the source figures the provenance
   // qual pins, and the band is Uber's and Lyft's rates over FARS 2024's
   // vehicles per fatal crash (to its three significant figures).
+  // Waymo's counted crashes with a passenger aboard and with none, by
+  // data/slurp.py's class of the filed belt field, and the share of each in
+  // which someone alleged an injury: the text carries all four figures, and
+  // the gap between the two shares is wider than INSIDE_ONLY's largest share
+  // for injury crashes would give, as it says. Then the share of its California
+  // crashes with none over the months of the filed miles beside it, within two
+  // points of theirs, since the text says that they agree; the span of
+  // INSIDE_ONLY over the metrics it is above 0 for; and Waymo's injury multiple
+  // over only the miles and crashes with a passenger aboard, from the default
+  // window's start, to a tenth (since 2026-12-25).
+  "humans-occupancy": () => {
+    const cls = pv("paxClass"), v = valuesOf("humans-occupancy"), inside = appJson("INSIDE_ONLY"), start = app("DEFAULT_START_MONTH");
+    const rows = appJson(`INCIDENT_DATA.filter(r => r.helmer === "Waymo").map(r => ({ belted: r.belted, state: r.state, month: monthKeyFromIncidentLabel(r.date), injured: INJURY_SEVERITIES.has(r.severity) }))`);
+    const split = crashes => ["present", "none"].map(kind => crashes.filter(r => cls[r.belted] === kind));
+    const [aboard, empty] = split(rows).map(crashes => ({ n: crashes.length, pct: round(100 * crashes.filter(r => r.injured).length / crashes.length, 1) }));
+    const [caRider, caEmpty] = split(rows.filter(r => r.state === "CA" && r.month >= v.from && r.month <= v.to)).map(c => c.length);
+    const caPct = round(100 * caEmpty / (caRider + caEmpty), 1);
+    const shares = Object.values(inside).filter(s => s.hi > 0), span = [Math.min(...shares.map(s => s.lo)), Math.max(...shares.map(s => s.hi))].map(x => Math.round(100 * x));
+    const [rider, none] = split(rows.filter(r => r.month >= start)), counted = appJson(`vmtRows.filter(r => r.helmer === "Waymo").map(r => r.month)`);
+    const miles = lineRows("waymo").filter(r => r.month >= start && counted.includes(r.month)).reduce((a, r) => a + r.vmt, 0), b = band("injury", "HumansAV");
+    const occupied = round(miles * rider.length / (rider.length + none.length) / rider.filter(r => r.injured).length / Math.sqrt(b.lo * b.hi), 1);
+    const want = [aboard.n, aboard.pct, empty.n, empty.pct, caPct, ...span, occupied];
+    const figures = texts.get("humans-occupancy").replace(/,(?=\d{3})/g, "").match(/\d+(?:\.\d+)?/g).map(Number);
+    return [...(empty.pct < aboard.pct * (1 - inside.injury.hi) ? [] : [`an injury is alleged in ${aboard.pct}% of Waymo's crashes with a passenger aboard and ${empty.pct}% of those with none, no wider a gap than INSIDE_ONLY's ${inside.injury.hi}`]),
+      ...(Math.abs(caPct - v.emptyMiles) <= 2 ? [] : [`${caPct}% of Waymo's California crash reports over ${v.from} to ${v.to} had no passenger, against ${v.emptyMiles}% of its miles there`]),
+      ...want.filter(x => !figures.includes(x)).map(x => `the text does not carry ${x}, of ${JSON.stringify({ aboard, empty, caPct, span, occupied })}`)];
+  },
   "humans-rideshare-fatal-basis": () => {
     const rates = appJson("RIDESHARE_FATALITY_RATES"), fars = appJson("FARS_2024_FATAL_CRASHES");
     const reports = constOf(HUMANS, "RIDESHARE_REPORTS"), source = constOf(HUMANS, "FARS2024_FATAL");
@@ -1306,7 +1675,7 @@ for (const [id, check] of Object.entries(CLAIMS)) {
   const TEXT_CONSTANTS = ["TESLA_MILES_PER_CAR_DAY", "TESLA_MILES_PER_RIDE", "TESLA_RIDE_BASIS", "TESLA_ROBOTAXI_SCENARIOS", "TESLA_EYES_OFF",
     "TESLA_PATH_START", "GROWTH_FORECAST_DATE", "FLEET_HISTORY", "RIDES_HISTORY", "RIDESHARE_WORST", "RIDESHARE_BEST", "PRE_SERIES_OFFSET",
     "DISPERSION_LIMITS", "FAULT_GRID", "SEVERITY_INFO", "CI_MASS_DEFAULT_PCT", "RIDESHARE_FATALITY_RATES", "FARS_2024_FATAL_CRASHES", "ROADWAY_CLASS",
-    "SGO_EXEMPT_KIND"];
+    "SGO_EXEMPT_KIND", "INSIDE_ONLY"];
   const sources = [...entries].map(e => e.text.toString());
   problems.push(...TEXT_CONSTANTS.filter(c => !sources.some(s => new RegExp(`\\b${c}\\b`).test(s))).map(c => `6 registries: no entry's text reads ${c}`));
 }
@@ -1327,7 +1696,8 @@ for (const [id, check] of Object.entries(CLAIMS)) {
 const REASONS = { path: "a file or folder", url: "an address fetched", format: "the form of a file or record", measured: "a measured figure or date",
   guard: "a check that stops a run", tripwire: "a pattern that stops a run for review", regex: "a pattern", reviewed: "a reviewed list behind a check",
   scope: "which companies or files the page reads", correction: "a reviewed data fix that moves no figure", derived: "computed from other constants",
-  check: "a qual's own copy or check", unit: "a unit", internal: "a run setting" };
+  check: "a qual's own copy or check", unit: "a unit", internal: "a run setting",
+  future: "a rule for months no row holds yet (such a row needs an entry to cover it: check 7)" };
 const NOT_ASSUMPTIONS = {
   "data/slurp.py": {
     DATA_DIR: "path", ROOT_DIR: "path", SNAPSHOT_DIR: "path", LEGACY_SNAPSHOT_PATHS: "path", NHTSA_ADS_CSV_URL: "url", NHTSA_ADS_ARCHIVE_URL: "url",
@@ -1355,13 +1725,13 @@ const NOT_ASSUMPTIONS = {
   },
   "data/waymo_vmt.py": { ROOT: "path", ALLOCATION_NOTE: "format", EARLY_NOTE: "format" },
   [CAMERA]: { MONTHS: "scope", DAY: "unit", CST: "unit", K: "derived", CAMERA: "derived", SPAN: "derived", D: "derived", COUNTED: "derived",
-    READ: "derived", LAST: "derived", AUSTIN: "derived" },
+    READ: "derived", LAST: "derived", AUSTIN: "derived", PACE_WEEK_GAP: "check" },
   [ZOOX]: {
     CA_DMV: "measured", CPUC_NOV_2025: "measured", CPUC_DEC_2025: "measured", CPUC: "measured", LAST_CPUC_MONTH: "derived", M: "derived",
     N: "derived", CA: "derived", LV_DAYS: "derived", U_MAY: "derived", B: "derived", T: "derived", M25: "derived", LV: "derived",
     SHAPES: "check", M26: "derived", FIRST: "derived", AHEAD: "derived", SERIES: "check",
   },
-  [WAYMO]: { OFFSET: "check", Q3_MONTHS: "scope", GROUPS: "reviewed", Z: "unit" },
+  [WAYMO]: { OFFSET: "check", Q3_MONTHS: "scope", GROUPS: "reviewed", Z: "unit", DAY: "unit", GHOST_BAND: "future" },
 };
 {
   const whereNames = {};

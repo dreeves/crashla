@@ -20,7 +20,6 @@
 //                                        month sit at or above the figure
 //   quals/growth-ghost-month.qual.mjs    the first stretch of the month that
 //                                        TESLA_PATH_START's rate leaves out
-//   quals/tesla-forecast-floor.qual.mjs  the cumulative through Oct 18, 2026
 //   quals/assumptions-list.qual.mjs      the tesla-counter entry's
 //                                        pageThrough, and the measured part
 //                                        of a month in its own split of the

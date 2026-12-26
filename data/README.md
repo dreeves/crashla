@@ -28,7 +28,7 @@ in a terminal it also saves, in `data/snapshots`, Robotaxi Tracker's camera
 table, which a person copies from the page in a browser once they answer the
 step's first question (the camera step, after `main()`). Slurp writes nothing
 from it: the Tesla rows of `data/vmt.csv` whose Austin days rest on it
-(October and November 2026, where it splits the miles of Tesla's counter by
+(October 2026 to Dec 2, where it splits the miles of Tesla's counter by
 day; until 2026-12-04 it set those rows' whole estimate) are redone from it
 ("Ghost months" below, the Tesla bullet), and the quals read the saved tables
 as one series, each day from the newest table that holds it (since
@@ -95,7 +95,7 @@ line's month at or before the data-through month enters the rates only when
   date.
 
 Every other line-month at or before the data-through month is **pending** (a
-provisional name): today Waymo's and Zoox's October 2026; in general the
+provisional name): today November 2026 on all four lines; in general the
 data-through month for a company with no list, and a company's lag months.
 A pending line-month's `data/vmt.csv` row goes with the ghost months in
 `data/vmt.js`'s second segment ("Ghost months" below): the VMT charts draw it
@@ -113,8 +113,9 @@ NHTSA's file. A month's five-day-track reports are all in by its second
 release: in the saved releases a month's in-scope five-day-track count has
 not grown after its second release (Dec 2025 13 at its first release, 55
 from its second on; Jan 2026 21, 63; Feb 19, 38; Apr 3, 58; May 16, 58; Jun
-17, 61; Jul 12, 58; Aug 10, 48; Sep 7, 61 so far), except March 2026 (25,
-53, then 72), whose second release, May 15, was truncated.
+17, 61; Jul 12, 58; Aug 10, 48; Sep 7, 61; Oct 18, 66 at its second),
+except March 2026 (25, 53, then 72), whose second release, May 15, was
+truncated.
 `quals/assumptions-list.qual.mjs` recounts this from `data/snapshots` at
 every release (the assumptions entry `reporting-five-day`; "Each NHTSA
 release", step 2). And its Monthly-track reports arrive by that same release
@@ -169,9 +170,13 @@ release, and no sooner)
 `quals/monthly-arrival-lag.qual.mjs` re-measures the table from
 `data/snapshots` (its embedded script is the measurement recipe).
 
-It also reads two local input files:
+It also reads three local input files:
 
 - `data/vmt.csv` — the in-repo VMT master (see "VMT master" below)
+- `data/waymo-ca.csv` — CPUC's California mileage, for its newest month alone:
+  a run by hand stops when it, or the newest camera table, runs past the
+  master's newest month (`check_projection_month()`; "Each NHTSA release",
+  step 4)
 - `data/faultfrac.csv` — the fault values, which `data/faultrate.py` writes from the
   blind raters' ratings in `data/fault-ratings.csv` ("Each NHTSA release", step 5)
 
@@ -207,7 +212,9 @@ The slurp pipeline is:
    does, once every row is validated, a narrative that reports of two
    different crashes by Waymo, Tesla or Zoox carry and no reviewed entry
    covers (`check_narrative_copies`, `NARRATIVE_COPIES`: a report filed with
-   another report's narrative; "Each NHTSA release", step 6). The
+   another report's narrative; "Each NHTSA release", step 6), and a report
+   that needed a search for what police said and has no entry for one
+   (`check_police_severity`; step 9). The
    rows that file no crash are skipped by their Report Type
    (`NEGATIVE_FILING_TYPES`: "No New or Updated Incident Reports", in older
    files "Monthly - No Incident"); a Waymo, Tesla or Zoox crash report with a
@@ -228,8 +235,8 @@ The slurp pipeline is:
    the file's six mirrored columns are synced from the NHTSA rows only in the
    last step
 8. Verify the reviewed data-through cutoff against the CSV contents (the
-   newest incident month and newest submission month must both equal it:
-   `check_data_through_month()`), check the Monthly-report arrival table
+   newest incident month, in `check_data_through_month()`, and the newest
+   submission month, in `main()`, must both equal it), check the Monthly-report arrival table
    against the release (`check_monthly_arrivals()`; see above), and decide
    which line-months count (`month_sources()`, above): complete, covered by
    the company list, or pending. The run stops on a list dated in a month
@@ -264,23 +271,55 @@ The slurp pipeline is:
    reads the city; the sanity section's Geography table does.
    NHTSA's field plus the report's own narrative is the one rule for every
    company's airbag and severity values (the human, 2026-11-21: "agreed.
-   consistently respect the NHTSA data"): Waymo's own crash list (its Safety
+   consistently respect the NHTSA data"); what police said fills a severity
+   both leave unknown (below in this step). Waymo's own crash list (its Safety
    Impact hub's CSV2, column "Is Any Vehicle Airbag Deployment") is not a
-   source for them. Of 1,970 shared reports the list differs from the stored
-   airbag value on 7 (the 2026-11-20 audit, A8): list yes, field no on
-   30270-10833, -13303, -13955, -14496 and -14977, none of whose narratives
-   mentions an airbag; list no on 30270-11450, whose field and narrative both
-   report one, and on 30270-6542, an `AIRBAG_OVERRIDE` entry. Tesla and Zoox
-   publish no such list, and Waymo's contradicts its own filings in both
-   directions; adopting it would have lowered Waymo's default-window airbag
-   median 4-7%, the verdict safer either way.
+   source for them, and Tesla and Zoox publish no such list. On the release
+   of Dec 16, 2026 (read Dec 24) the list and `data/incidents.js` share 2,262
+   reports, one record a report, and differ on the airbag value of 9: list
+   yes, field no on 30270-10833, -13303, -13955, -14496, -14977, -15785 and
+   -16452, none of whose narratives mentions an airbag; list no on
+   30270-11450, whose field and narrative both report one, and on 30270-6542,
+   an `AIRBAG_OVERRIDE` entry. The last two are no contradiction: Waymo's car
+   was parked at a curb in the one and touched nothing in the other, and the
+   list gives an outcome only to crashes with its car in transport and struck
+   or striking (its column "Is NHTSA Reportable In-Transport", false for 119
+   of the 2,262; Kusano et al. 2024, https://arxiv.org/abs/2312.12675).
+   Adopting it would lower Waymo's miles per airbag crash by 4-7%, the
+   verdict safer either way. (On the release through June 2026 it differed
+   on 7 of 1,970: the 2026-11-20 audit, A8.) The page's list of assumptions
+   states both (`incidents-airbag`, `humans-in-transport`).
    A hospital transport the narrative states counts whatever its cause
    (since 2026-11-21, the human's choice on audit finding A38): 30270-8940,
    filed "No Injuries Reported", whose other driver "was experiencing a
    medical emergency and was transported from the scene in an ambulance", is
    stored as "Minor W/ Hospitalization", as the human benchmark counts anyone
    transported; counting it applies that one rule again, where leaving it out
-   would add a second, about why a person was taken. Then
+   would add a second, about why a person was taken.
+
+   What police said decides a severity NHTSA's record leaves unknown (since
+   2026-12-25, the human's "ok" to a rule that a panel of five had agreed on).
+   It covers a report filed "Unknown" whose narrative says that someone was
+   taken to a hospital, or away by ambulance, but not how badly they were
+   hurt, for every company,
+   and police words passed on by the press or by the company itself. It never
+   replaces a severity the filing gives. `POLICE_SEVERITY` holds each report
+   that police words settled, with the words and the page they were read at.
+   `POLICE_SILENT` holds each one that a search did not settle, which stays
+   "Minor W/ Hospitalization". `check_police_severity()` stops the run on a
+   report in neither table or in both, on an entry for any other report, and
+   on a silent one stored as anything else (`quals/police-severity.qual.mjs`).
+   The records of a crash in `POLICE_SEVERITY`, a second AV's too, carry
+   `policeSeverity: true`, which the incident browser marks. The first 17 such
+   reports were searched that day and two were settled: 30270-13817 (Tempe,
+   serious, as stored since 2026-09-25; it counts for two Waymos) and Zoox's
+   30610-16953 (Las Vegas, minor, as the convention had it), so no stored
+   value changed. How to search and which words count are in "Each NHTSA
+   release", step 6; the page states the rule, the sources and what the Tempe
+   crash does to Waymo's multiple (assumptions entries
+   `incidents-police-severity` and `incidents-police-tempe`).
+
+   Then
    strip the narratives' fact-free filing boilerplate
    (`quals/narrative-boilerplate.qual.mjs`), join in the fault fractions,
    and list the lines each incident counts toward (`series`: its company, and
@@ -407,7 +446,7 @@ fetched file with no rows); the code's own bookkeeping; and the camera
 step's, which step 8 describes. A run that stops writes only the release's snapshots (pipeline step
 1; a stop in the camera step, which runs after `main()`, comes after step 12's
 writes and leaves only the camera table unsaved), so re-run it after each
-step. The first four are the constants every release needs:
+step. The first four are what every release needs:
 
 1. `NHTSA_DATA_THROUGH_DATE`: the new release's cutoff.
 2. No constant since 2026-11-21 (the number stays, so that the steps below
@@ -462,6 +501,24 @@ step. The first four are the constants every release needs:
    incident month newer than the master's newest month, and on an incident
    on a line with no row for its month (a new month with no `teslanomonitor`
    row).
+
+   Two of Tesla's decisions wait for January 2027, and the quals stop on
+   both (AGENTS.md, open question 44). The first is January's own row, due
+   before the release, as soon as a saved camera table holds a January day:
+   `quals/tesla-camera-miles.qual.mjs` stops on a counter reading in a month
+   after December until a rule divides the readings' miles between months.
+   Proposed: the counter's miles at midnight on Dec 31, Austin time, by a
+   straight line between the two daily readings around it, close December,
+   and January takes the miles read since and then the newest reading's pace
+   to its end at half to twice, as December does. (Waymo's January row holds
+   the pace of Dec 21, less its entry in `PAUSES`, and Zoox's its two daily
+   rates: "Ghost months" below.) The second is November's: the release of
+   mid-January makes November 2026 a month the rates count, where
+   `slurp.py` does not stop but that qual goes red by design, since the
+   rows' floors still reach the counter's other reading (its rule 6). Before
+   publishing, redo the rows on the reading Tesla's page or a deck has shown,
+   or put the choice to the human: this floor, a narrower one, or a prior
+   with two readings.
 
    Between releases, add full-month estimates and ranges as soon as there
    is evidence of driving or service in a new month. The camera-table and
@@ -545,7 +602,7 @@ Then what the release brings:
    outside `ROADWAY_CLASS` (read the reports that file it and give it its
    class there: `"parking"` for a parking facility, as "Parking Lot" and
    "Parking Garage" have, whose moving crashes stay out of the nonstationary
-   non-parking-lot metric, since its human bands cover roadway crashes only;
+   non-parking-lot metric, since its human bands leave parking lots out;
    `"road"` otherwise, which "Unknown" has too, the cautious reading; since
    2026-11-21, when NHTSA's new "Parking Garage" had entered that metric as
    a road without a word) or an unclassified
@@ -582,7 +639,9 @@ Then what the release brings:
    "Minor W/ Hospitalization", an injury without one "Minor W/O
    Hospitalization", none mentioned "Property Damage. No Injured Reported";
    Tesla's 13781-17203, on Tesla's list as Unknown with the other driver
-   taken to a hospital, has its entry since 2026-11-18, as a preprint); an
+   taken to a hospital, has its entry since 2026-11-18, as a preprint; one
+   whose narrative states a transport also needs the search described at the
+   end of this step); an
    in-scope incident with a blank severity (a `SEVERITY_OVERRIDE` entry from
    its narrative, as for an Unknown one) or a blank narrative (no rule: ask
    the human), or with a speed that is neither blank nor a whole number of
@@ -596,7 +655,9 @@ Then what the release brings:
    city or state (`LOCATION_OVERRIDE`); a new in-scope Tesla report
    (`PASSENGER_OVERRIDE`, from its narrative, "Unknown" when the narrative
    says nothing about who was aboard; and, from the same reading, whether a
-   safety monitor was aboard, step 7); an occupancy disagreement
+   safety monitor was aboard, step 7: since 2026-12-25 both also set how often
+   Tesla's cars are taken to be empty in the cards' estimates of a multiple if
+   human cars were empty as often); an occupancy disagreement
    (`PASSENGER_OVERRIDE` / `OCCUPANCY_LANGUAGE_REVIEWED`: a narrative that
    calls the AV occupied or unoccupied, or a rider not belted, against the
    filed passenger code); a narrative that mentions an airbag while the
@@ -612,6 +673,42 @@ Then what the release brings:
    unknown for both vehicles." have); and the
    contact-area label check
    (`CURRENT_FILE_CONTACT_LABEL`).
+
+   What police said (since 2026-12-25; pipeline step 9 has the rule). Each
+   report filed severity "Unknown" whose narrative says that someone was taken
+   to a hospital, or away by ambulance, but not how badly they were hurt is
+   searched for on the web, for every company alike, and gets one entry, in
+   `POLICE_SEVERITY` or `POLICE_SILENT`; `slurp.py` stops on one that has none.
+   - Search by the place, month, time and vehicles, twice unless the first
+     search settles it, the second time deeper. The day and street of a
+     Waymo crash are in its hub's crash list (CSV2, "Incident Date" and
+     "Location Address / Description"), once a hub release covers the month.
+     Read each news report at its own page, and use it only if the place, the
+     day and the vehicles match the crash.
+   - It is police who have to say it: named as the source, or quoted from a
+     police document, which the company may be the one to describe. A
+     company's crash list is no such statement.
+   - Serious: police call an injury of someone in the crash serious, severe,
+     critical or life-threatening, or describe one that the police code for a
+     suspected serious injury covers (a broken arm or leg, a crush injury, a
+     deep cut with heavy bleeding, a suspected skull, chest or abdominal
+     injury, serious burns, paralysis, a person unconscious when taken away).
+     Store "Serious W/ Hospitalization" in `SEVERITY_OVERRIDE` and the words
+     and the address in `POLICE_SEVERITY`.
+   - Minor: police call every injury minor. Store "Minor W/ Hospitalization",
+     and the words and the address in `POLICE_SEVERITY`.
+   - Neither: "non-life-threatening", "in stable condition", "injured", "as a
+     precaution", or nothing found. Store "Minor W/ Hospitalization", and the
+     words and the address, or `("", "")`, in `POLICE_SILENT`.
+   - If police report a death, there is no rule yet: ask the human.
+   - The page tells each crash in `POLICE_SEVERITY` with its sources, those
+     that point the other way too (assumptions entries
+     `incidents-police-severity` and `incidents-police-tempe`);
+     `quals/assumptions-list.qual.mjs` is red until it does.
+   - Expected in the release of mid-January 2027: the crash of Nov 16, 2026 on
+     Van Buren St in Phoenix, two Waymos stopped at a light. Police said the
+     SUV's driver was "in extremely critical condition"
+     (https://azfamily.com/2026/11/16/police-suspect-speeding-phoenix-crash-involving-2-waymo-vehicles/).
 
 7. Tesla's list (`PREPRINT_LIST` in `slurp.py`; "Preprints" below). Open
    https://www.tesla.com/robotaxi/safety in a browser (it answers 403 to a
@@ -633,9 +730,16 @@ Then what the release brings:
      them all: in the audit's example, a list through Nov 15 kept at
      October's miles, that month's coverage came out about a fifth low), the
      month's Tesla rows are recomputed from the entry (`quals/tesla-camera-miles.qual.mjs`;
-     "Ghost months", the Tesla bullet), and `quals/assumptions-list.qual.mjs`
-     goes red until the page's entry `reporting-tesla-list` states the same
-     date and miles.
+     "Ghost months", the Tesla bullet; a page figure past Oct 18, 2026 stops
+     that qual until its split of the counter's miles is restated with the
+     human), and `quals/assumptions-list.qual.mjs`
+     goes red on the entry `tesla-counter`, which says every Tesla month the
+     rates count is complete: restate that sentence, and bring back the four
+     entries on a list row that the Dec 15, 2026 release removed
+     (`reporting-tesla-list`, `reporting-tesla-list-complete`,
+     `reporting-thinning` and `reporting-range-product`, with their part of
+     the qual's inventory; the commit before d3b5f22 holds them), with the
+     new list's date and miles.
      `slurp.py` stops until the three agree, and on a list it cannot read as
      before (a new column, weather value or contact area), or whose newest
      crash, or whose own date, is after NHTSA's data-through month (ask the
@@ -749,7 +853,9 @@ Then what the release brings:
    copy saved more than 30 days after the last one leaves the days between
    in no table, their weeks no whole weeks (the human, 2026-12-16, "yes", to
    reading the tables as one series). The portion after the counter's reset has
-   its own extrapolation, documented in "Ghost months", the Tesla bullet. A run whose stdin or stdout is not
+   its own extrapolation, documented in "Ghost months", the Tesla bullet. After the
+   step a run by hand checks that the master reaches the newest observed month
+   (step 4) and reads Waymo's hub (step 9). A run whose stdin or stdout is not
    a terminal (an agent's) only prints how a person saves the table: no
    agent opens the site.
 9. Waymo's hub (pipeline step 14; since 2026-12-04, the human's "do we have a
@@ -762,11 +868,23 @@ Then what the release brings:
    one whose links it cannot find, stops too). It first fired on Dec 15,
    2026, for the release through September 2026, and the rows were
    re-anchored on it on 2026-12-17 ("Waymo anchors"). On a newer month: read
-   its crash list (CSV2) and county totals (CSV1, CSV4) first; then
+   its crash list (CSV2) and county totals (CSV1, CSV4) first, and its release
+   notes for a police crash report on 30270-13817, which would decide that
+   crash's severity again (`POLICE_SEVERITY`, step 6); then
    re-anchor Waymo's rows on it ("Waymo anchors" below), add its knot to
    `quals/waymo-vmt-provenance.qual.mjs` and set `through`, which that qual
-   holds to the newest knot. Until all three are
-   done the stop returns at each run, which is the point. Files can sit on
+   holds to the newest knot. Its CSV3 also moves the human ranges:
+   `quals/human-benchmark-provenance.qual.mjs` first, each area's rates
+   (`HUB_AREAS`) and, for the areas that then set an edge, their mix of crash
+   types (`CRASH_MIX`, since 2026-12-25), then the ranges and `INSIDE_ONLY` in
+   `crashla.js`. Until the first three are
+   done the stop returns at each run, which is the point. A new `through`
+   turns `quals/assumptions-list.qual.mjs` red on the entries whose figures
+   are read from the release's files, until they are read again from the new
+   one: `incidents-airbag` and `humans-in-transport` from its crash list,
+   joined by Report ID to `data/incidents.js` (step 9 of the pipeline, above,
+   has the counts and columns), and `humans-hub-areas` from Waymo's published
+   rates. Files can sit on
    Waymo's server before the page links them (the September 2026 CSV1 did,
    from Nov 18): the watch is for the link, the release itself.
 
@@ -779,9 +897,10 @@ which the rate leaves out: Tesla's page figure where the page has measured
 part of the month, as through Oct 18, 2026 (read from
 `quals/tesla-page-part.mjs`, step 7), and otherwise the estimate of the
 month's days before its last stretch, as November 2026's 5,190,000 through
-Nov 29, from the split of Tesla's counter miles; until 2026-12-04 the camera
-estimate through its last whole week, 2,289,000 through Nov 22 with the table
-saved that day), and
+Nov 29, from the split of Tesla's counter miles; in a month with readings of
+the counter, as December 2026, the miles through the newest reading, whose
+stated pace is then the rate. The last two are entries of the qual's
+`cameraEstimated`), and
 `quals/fleet-forecast.qual.mjs` then checks each Jan-1 fleet forecast against
 them, and Waymo's and Zoox's miles low edges (`MILES_FORECAST`) against
 their newest `data/vmt.csv` month held flat through the day before the
@@ -826,10 +945,11 @@ line-month of `data/vmt.csv`: at each release extend the `covers` span of
 the entry whose method the new ghost month follows (or add an entry for a
 new method), and update the entries whose months or rules the release
 changed (the list's month and counts, the arrival counts, a moved
-knot). Tesla's months after Oct 18, 2026 are covered by `tesla-counter`,
-the first of the entries on Tesla's live counter and its split by day
+knot). Tesla's months after Oct 18, 2026 are covered by `tesla-counter`
+(October and November) and `tesla-counter-projection` (December, the month
+of the counter's readings: the one to extend for January); `tesla-counter` is the first of the entries on Tesla's live counter and its split by day
 (`tesla-counter-scope`, the one entry on what the counter counts,
-`tesla-counter-split`, the four `tesla-camera-` entries and
+`tesla-counter-split`, the three `tesla-camera-` entries and
 `tesla-oct-nov-ranges`; since 2026-12-04): the qual recomputes their figures
 from `quals/tesla-camera-miles.qual.mjs`'s constants, the camera series of
 the saved tables and `data/vmt.csv`, so a new counter base, a new week of Tesla's page,
@@ -1013,13 +1133,14 @@ cumulative miles over the miles-per-ride corridor (`TESLA_MILES_PER_RIDE`),
 so re-derive both whenever that row changes. Tesla's growth forecast starts
 from its newest month too (since 2026-10-30): `TESLA_PATH_START` is the day
 after that month, the month's cumulative, and its late-month rate. For
-December 2026 it starts Jan 1, 2027 at 23,391,000 all-mode miles. The
-December projection holds the 383,447 no-monitor miles per day that
-Tesla's newest counter reading (11 am Austin time on Dec 15) states, from
+December 2026 it starts Jan 1, 2027 at 23,154,000 all-mode miles. The
+December projection holds the 371,176 no-monitor miles per day that
+Tesla's newest counter reading (11 am Austin time on Dec 23) states, from
 that reading on, and adds 33,000 monitor-aboard miles over 31 days. The
-forecast starts at that same 384,511 miles per day, rounded here only for
-display. (Until 2026-12-15 the projection held the Dec 2 pace of 232,122
-from the reset on, and the forecast started at 233,187 a day on
+forecast starts at that same 372,240 miles per day, rounded here only for
+display. (Until 2026-12-24 it started at 384,511 a day on 23,391,000, on
+the reading of Dec 15; until 2026-12-15 the projection held the Dec 2 pace
+of 232,122 from the reset on, and the forecast started at 233,187 a day on
 19,403,000.) Before December the late-month rate was the
 no-monitor row's miles over the month's last stretch, the days after the
 last one Tesla's page measured or, in a month the page measured none of,
@@ -1029,8 +1150,9 @@ November 2026 the page had nothing, so the stretch is Nov 30, the one day of
 the month after the camera's last whole week (Nov 23-29): the row's
 5,426,000 less the 5,190,000 of Nov 1-29 under the split of Tesla's counter
 miles ("Ghost months" below, the Tesla bullet), 236,000 for the day (Austin
-held at that week's rate, 99,711, and the other cities on their straight
-line, 136,577), plus 1,100, 237,100 a day in all, against the 232,122
+99,507 at the camera rate of the week of Nov 30, which the table of Dec 10
+completed, and the other cities 136,599 on their straight line), plus 1,100,
+237,100 a day in all, against the 232,122
 no-monitor miles a day Tesla's counter runs at from Dec 2. (Until
 2026-12-04, when Tesla's counter replaced the camera estimate of every
 city's miles, the stretch was Nov 23-30 at the week of Nov 23's camera
@@ -1049,28 +1171,45 @@ both edges with each new month's rows and whenever the newest month's row
 changes; `quals/fleet-forecast.qual.mjs`'s flat-hold check re-derives them
 from `data/vmt.csv` and goes red until they match (since 2026-11-03).
 
-The December 2026 Tesla fleet point is 2,012 car-equivalents on a typical
-day of the full month, with a range of 1,203–3,903 from both mileage and
+The December 2026 Tesla fleet point is 1,970 car-equivalents on a typical
+day of the full month, with a range of 1,318–3,422 from both mileage and
 utilization uncertainty. Its capped whisker uses the pace of Tesla's newest
-counter reading. At 383,447 no-monitor miles a day, 180 miles per active
-car-day gives about 2,130 cars. At 120–250 miles per car-day, 1,534–3,195
+counter reading. At 371,176 no-monitor miles a day, 180 miles per active
+car-day gives about 2,062 cars. At 120–250 miles per car-day, 1,485–3,093
 whole cars are consistent with that pace. This calculation holds the pace
-fixed. (Until 2026-12-15 the point was 1,297 [601, 2,938] and the whisker
-used the Dec 2 pace, 232,122 a day: 929–1,934 cars.) The [Texas AV
+fixed. (Until 2026-12-24, on the Dec 15 reading's 383,447 a day, the point
+was 2,012 [1,203, 3,903] and the whisker 1,534–3,195 cars; until 2026-12-15
+the point was 1,297 [601, 2,938] and the whisker used the Dec 2 pace,
+232,122 a day: 929–1,934 cars.) The [Texas AV
 list](https://txmccs.txdmv.gov/truckstop/companies/81edcff1-8a6e-4ed0-be1f-60668515e223/automated-motor-vehicles)
-showed 1,958 distinct Tesla VINs on Dec 10. The [Robotaxi Log graphic shared
+showed 1,958 distinct Tesla VINs on Dec 10, 2,295 on Dec 16 and 2,862 on Dec
+24 (2,128 Cybercab, 734 Model Y). The [Robotaxi Log graphic shared
 by Abhimanyu Yadav](https://x.com/WorldlyReviewer/status/2131058057215926534)
-reports 589 Florida titles. Its cited [public registry](https://robotaxilog.com/registry)
-did not independently establish the Florida figure. These counts cover
+puts 589 of Tesla's robotaxis in Florida, and [Robotaxi Log's
+registry](https://robotaxilog.com/registry), which he keeps, lists the same 589
+VINs from his public-records requests; no state source was found to check them
+against. These counts cover
 different administrative records and give no daily active count.
 
-For the December fleet points, [Axios's Dec 3 interview with Zoox, as
-corrected](https://www.axios.com/2026/12/04/zoox-robotaxi-growing-pains-waymo)
-reports about 4,500 Waymos deployed across 15 US markets and about 150 Zoox
-vehicles across six markets. Zoox supplied its own corrected count. December's
-ranges allow 5% each way for Waymo and ten vehicles each way for Zoox by
-judgment. [Waymo's Nov 19 recall](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26E086-1357.pdf)
-covered 4,488 driverless-capable systems through Nov 11. For Zoox rides, its
+Waymo's December fleet point is its own count: it "grew our fleet to over
+7,000 vehicles" this year ([its year-end post, Dec
+22](https://waymo.com/blog/2026/12/2026-year-in-review/)).
+It does not say what it counts, and the last deployed count was much lower:
+[Axios's Dec 3 interview with Zoox, as
+corrected](https://www.axios.com/2026/12/04/zoox-robotaxi-growing-pains-waymo),
+reports about 4,500 Waymos deployed across 15 US markets, and [Waymo's Nov 19
+recall](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26E086-1357.pdf) covered
+4,488 driverless-capable systems through Nov 11. So the point is 7,000 with a
+range of 5,300 to 7,350: the low edge is the cars its stated 7 million miles a
+week take at September's 189 miles a car a day (24,348,500 miles over 30 days
+and 4,300 cars), the high edge 5% over by judgment. (Until 2026-12-24 it was
+Axios's 4,500, 5% each way.) Its cumulative rides run to the post's "more
+than 925,000 rides" of the week before, from about 623,000 a week in
+mid-September (CPUC's California trips that month, scaled by the U.S. miles
+over California's).
+Axios's article gives about 150 Zoox vehicles across six markets, a corrected
+count Zoox supplied; December's range allows ten vehicles each way by
+judgment. For Zoox rides, its
 [Nov 23 announcement](https://x.com/zoox/status/2124911719915135411)
 puts cumulative riders above one million, up from half a million in June.
 At 1.5 riders per trip and the pace between those dates, the central
@@ -1222,7 +1361,7 @@ ledger, 2026-10-27 (later)):
      line to the counter's pace less Austin's (132,615 a day; the rise
      starts on Nov 25, the day Tesla's Dallas post said "More cars"),
      October is 2,192,671 and November 3,319,112; with Austin's days at
-     their low edges on the straight line, October is about 2,106,000. Each
+     their low edges on the straight line, October is about 2,102,000. Each
      lies above its month's floor. `quals/tesla-camera-miles.qual.mjs`
      holds the no-monitor reading, the other reading and its late-rise form
      inside each row's monthly and cumulative range, on both lines (the
@@ -1238,29 +1377,35 @@ ledger, 2026-10-27 (later)):
      the month before: 2,430,000 [2,086,000, 2,671,000] for October and
      5,426,000 [3,197,000, 5,812,000] for November on the no-monitor line.
 
-  **December projection, updated Dec 16.** The split assigns 369,504
+  **December projection, updated Dec 24.** The split assigns 369,504
   no-monitor miles to the first day and 13 hours. Since Dec 14-15 Tesla's
   pages read [the counter](https://www.tesla.com/robotaxi/safety) from an
   API, an hourly reading with a stated pace (`quals/tesla-camera-miles.qual.mjs`
   `READINGS`, rule 9): the script's fallback for Dec 9, 00:00 UTC
-  (12,035,702 miles at 292,779 a day), and the Wayback Machine's captures of
-  the API's responses for Dec 14 and Dec 15, 17:00 UTC (14,274,526 at
-  367,620 a day; 14,641,584 at 383,447 a day). A reading counts as the bases
-  do: the newest gives 4,482,489 miles from the reset to 11 am Austin time
-  on Dec 15, all of them December's. For the remaining 16 days and 13 hours
-  the central holds that reading's stated 383,447 miles a day flat, adding
-  6,342,848 miles. Between readings the online counter ticks on at the
-  newest reading's pace, the same extrapolation, which shortens nothing; a
-  newer reading does, once entered in `READINGS` with the rows redone. The
+  (12,035,702 miles at 292,779 a day), and the Wayback Machine's daily
+  captures of the API's responses, one reading a day at 17:00 UTC from Dec
+  14 (14,274,526 at 367,620 a day) to Dec 23 (17,577,352 at 371,176 a day).
+  A reading counts as the bases do: the newest gives 7,418,257 miles from
+  the reset to 11 am Austin time on Dec 23, all of them December's. For the
+  remaining 8 days and 13 hours the central holds that reading's stated
+  371,176 miles a day flat, adding 3,170,457 miles. That pace is the average
+  of the seven days before the reading: the readings of Dec 21, 22 and 23
+  each state a pace within 0.1% of the miles added since the reading a week
+  earlier, over 7 (the qual checks every such pair to 1%), so holding it
+  holds a whole week's average, weekend included. Between readings the
+  online counter ticks on at the newest reading's pace, the same
+  extrapolation, which shortens nothing; a newer reading does, once entered
+  in `READINGS` with the rows redone. The
   Austin cameras cover one city and are only used in the split through the
   reset. Any days in that split beyond the table’s last whole week take the
   last complete week’s camera rate, with its half-to-double range.
 
   The average pace over the remaining days can range from half to twice
   the newest reading's pace. Between readings the counter has averaged
-  302,272 miles a day from the reset to Dec 9 and 392,203 from Dec 9 to
-  Dec 14, above the paces stated at either end, and 367,058 over the day to
-  Dec 15, under them. For comparison, take the latest complete week in
+  302,272 miles a day from the reset to Dec 9, 392,203 from Dec 9 to Dec 14
+  and 366,981 from Dec 14 to Dec 23, its days between 290,791 (to Dec 17,
+  the day after Tesla blocked service in Round Rock) and 484,440 (to Sunday,
+  Dec 20). For comparison, take the latest complete week in
   [Tesla's mileage series](https://www.tesla.com/robotaxi/safety) as of
   1 pm on the 2nd of each month and spread each week's miles evenly over
   its days. From May through September 2026, the rest of the month
@@ -1273,9 +1418,11 @@ ledger, 2026-10-27 (later)):
   reset keeps its split and scope uncertainty. Under the all-modes reading,
   the read and extrapolated no-monitor miles also deduct the assumed 33,000
   monitor-aboard miles per month at their daily rate. December then gives
-  11,195,000 [7,541,000, 17,869,000] no-monitor miles and 11,228,000
-  [7,563,000, 18,958,000] all-mode miles. Both rows are full-month
-  projections. (Until 2026-12-15 the central held the Dec 2 pace of 232,122
+  10,958,000 [8,699,000, 14,660,000] no-monitor miles and 10,991,000
+  [8,725,000, 15,988,000] all-mode miles. Both rows are full-month
+  projections. (Until 2026-12-24, on the reading of Dec 15 and its 383,447 a
+  day for the other 16 days and 13 hours, they were 11,195,000 [7,541,000,
+  17,869,000] and 11,228,000 [7,563,000, 18,958,000]. Until 2026-12-15 the central held the Dec 2 pace of 232,122
   a day for the 29 days and 11 hours after the reset: 7,207,000 [3,598,000,
   14,079,000] and 7,240,000 [3,614,000, 14,718,000].)
 
@@ -1289,10 +1436,9 @@ ledger, 2026-10-27 (later)):
   or the other traffic those cameras see, moved far from the calibration
   weeks'); and the straight line of 3, which no range varies. An error in
   Austin's days moves miles between Austin and the other cities, and so
-  between months, never the counter's total. Until NHTSA's file completes
-  October, that month counts only the miles Tesla's page measured
-  ("Preprints" below), so the counter reaches its rates only through its
-  range.
+  between months, never the counter's total. Since the release of Dec 15,
+  2026 completed October, that month counts in full, counter miles included
+  (until then only the miles Tesla's page measured: "Preprints" below).
 
   The qual holds Tesla's weeks and its counter as entered by hand, the
   page's figure for a month's measured part (`quals/tesla-page-part.mjs`),
@@ -1356,7 +1502,7 @@ ledger, 2026-10-27 (later)):
   continuing its growth, and of continuing the three-week growth,
   ×e^(±0.30 √(h/7)), with a human-set central past five weeks): for Oct
   19-31, 2026 that gave 1,382,000 miles where the camera rule gave
-  1,032,000 and the split of the counter's miles gives 1,250,831.
+  1,032,000 and the split of the counter's miles gives 1,250,875.
 - Tesla, every operator mode (from July 2026, the months after Tesla's chart
   of miles from every mode ended; `quals/tesla-every-mode.mjs`, which the
   July-September rows, `quals/tesla-unsupervised-floor.qual.mjs`, and the
@@ -1382,89 +1528,139 @@ ledger, 2026-10-27 (later)):
   bullet's 6), and under that reading the counter's Dec 2 base, 10,159,095,
   is this line's own total on that date, where the rows' central comes to
   about 12.5M.
-- Waymo: each term of the latest row at its per-day rate for the month's
-  days, plus documented openings and pauses (for October 2026, among them
-  Waymo's Oct 27 expansion, https://waymo.com/blog/shorts/more-places/);
-  band ×e^-(0.17 + 0.028k) to ×e^(0.15 + 0.02k), k being the months from
-  the end of the latest quarter both CPUC and the hub have measured to the
-  end of the month (since 2026-12-17 counted from September 2026: k = 1, 2
-  and 3 for October to December, ×0.82-1.19, ×0.80-1.21 and ×0.78-1.23;
-  until then from June 2026, October's k = 4, ×0.75-1.26), from k-month-ahead
-  backtests on CPUC's monthly California
-  miles and the hub's quarterly county miles. Alphabet's Q3 remarks of Oct
-  28, 2026, "more than 300 million fully autonomous miles"
-  (https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q3-2026/),
-  gave only a floor, which the series clears.
+- Waymo: no source splits its miles after September 2026 by month (CPUC's
+  and the hub's measured months end there), so since 2026-12-24 October to
+  December rest on the two figures of
+  [Waymo's year-end post of Dec 22, 2026](https://waymo.com/blog/2026/12/2026-year-in-review/):
+  "Today the Waymo Driver travels more than 7 million miles every week", and
+  expansions that "brought our lifetime mileage to over 420 million fully
+  autonomous miles, with more than half of those miles driven this year".
   `quals/waymo-vmt-model.qual.mjs` holds every month after September 2026 to
-  this rule (since 2026-11-21 it reads those months from `data/vmt.csv`;
-  until then it named October and November, and a later month's row was
-  checked by its cumulative chain alone): September's estimate before its
-  weather deduction at its per-day rate for the month's days, plus the
-  month's entry in the qual's `OPENINGS` and less its entry in `PAUSES`, in
-  the band above with k counted from September 2026 (from June 2026 until
-  2026-12-17). A month with no entry in both
-  stops the qual, so each new month's row comes with its two entries (an
-  empty one where nothing is put on or taken off).
-  November 2026 takes nothing off for Waymo's halt of freeway driving (its
-  `PAUSES` entry is empty). The California DMV barred Waymo from operating or
-  testing driverless cars on freeways on Nov 11, 2026, after three Waymo
-  vehicles entered a construction closure on U.S. 101 near Burlingame on Nov
-  5; the order became public on Nov 17, by when Waymo was "preventing its
-  robotaxis from accessing freeways in any of the markets it operates in,
-  including those outside of California" (TechCrunch, Nov 17, 2026,
-  https://techcrunch.com/2026/11/17/waymo-suspends-freeway-rides-nationwide-after-california-dmv-order/;
-  Fortune, Nov 18, 2026,
-  https://fortune.com/2026/11/18/waymo-driverless-freeway-ban-california-nationwide/).
-  Neither gives a date for the other markets or the freeway share of Waymo's
-  miles, and the one measured precedent shows growth stalling, not miles
-  lost: through the freeway suspension of May 21 to late July 2026, CPUC's
-  California driverless miles a day, deployment plus pilot (the basis the
-  rows use; `data/waymo-ca.csv`), ran about 316k in May, 323k in June and
-  324k in July, then 367k in August (+13%) and 440k in September (+20%).
-  Deployment alone fell 3.9% from May to June, and pilot miles rose by more.
-  The November row already holds September's daily rate with no growth, so
-  it deducts nothing for the freeway restriction, and its rationale says so.
-  The [San Francisco Chronicle](https://www.sfchronicle.com/sf/article/waymo-resumes-service-22539972.php)
+  this rule and reads those months from `data/vmt.csv`:
+
+  1. Both figures are floors, each read as at least its figure and under the
+     next one at the same rounding (430 million; 8 million), as of Dec 21, the
+     last whole day before the post (the qual's `STATED`).
+  2. The least steady growth that meets both: miles a day rise in a straight
+     line from September's pace before its weather deduction, 814,950 a day
+     at the middle of the month ((24,348,500 + 100,000) / 30), to Dec 21. The
+     slope is the larger of two: the one that puts the lifetime total, from
+     September's knot and less the pauses, at 420 million at the end of Dec
+     21, and the one that puts the last seven days at 7 million. It is the
+     first, about 2,099 miles a day each day, which ends at 1,017,523 a day
+     with the last week at 7.08 million: the two figures agree with each
+     other and with September's total.
+  3. After Dec 21 the line's last pace holds flat to the month's end, with no
+     growth or fall assumed.
+  4. A month's miles are its days on the line less its pauses, those judged
+     in miles (the qual's `PAUSES`) and those timed (`TIMED_PAUSES`: a
+     place's share of Waymo's U.S. miles at the line's pace over the pause's
+     hours; the slope of 2 allows for them), to the thousand: 27,078,000 for
+     October, 27,325,000 for November and 30,944,000 for December.
+  5. Range, two parts combined as independent errors, in quadrature on a log
+     scale. One is how far a month can lie from the line given the total:
+     0.20 either way (`MONTH_SHAPE`), `data/waymo_vmt.py`'s allowance for a
+     month of a three-month interval, checked on this very method: from each
+     month of `data/waymo-ca.csv` from January 2024 on, the next three
+     measured months rebuilt from their total on the line from that month's
+     pace come within 0.20 in 86 of 90 cases, the misses all around June
+     2025's shutdown. The other is the miles from Oct 1 through Dec 21,
+     75.17 million on the line: at least 72.01 million (420 million less
+     September's knot at its high edge), at most 81.52 million (the line
+     raised until its last week runs at 8 million). Together ×0.815 to
+     ×1.241.
+  6. December is a knot of the cumulative bands: 420 to 430 million at the
+     end of Dec 21, plus the ten held days with 0.20 either way, less the
+     pre-series offset's range.
+  7. A month after December holds the last pace flat, in the band
+     ×e^-(0.17 + 0.028k) to ×e^(0.15 + 0.02k), k being the months after
+     December 2026 (`GHOST_BAND`, from k-month-ahead backtests of 2026-10-27
+     on CPUC's monthly California miles and the hub's quarterly county
+     miles). It needs its entry in `PAUSES`, an empty one where nothing is
+     taken off (a month with no entry stops the qual), and an entry of the
+     assumptions list to cover it. January 2027's row is due before NHTSA's
+     mid-January release. A newer figure of Waymo's (it gives a keynote at
+     CES on Jan 5, 2027) replaces `STATED` instead.
+
+  What the rule assumes: that the lifetime figure counts the same miles as
+  this page's total, California's CPUC-basis miles beyond the hub's counties
+  included ("Waymo anchors" below); if it leaves those out, as the hub's
+  total does, these months' miles ran about 11% higher, inside their ranges.
+  Growth may have come in steps instead of steadily (Waymo added about 250
+  square miles on [Oct 27](https://waymo.com/blog/shorts/more-places/) and
+  over 230 on [Dec 8](https://waymo.com/blog/shorts/holidays-expansion-26/)),
+  and since both figures are floors the miles are likelier above the
+  estimate than below it. Two other statements fit the line without setting
+  it: Alphabet's "more than 300 million fully autonomous miles" of
+  [Oct 28](https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q3-2026/)
+  and Gizmodo's paraphrase of Nov 24, "six million driverless miles per
+  week" (the line runs at 6.65 million in the week to Nov 22). CPUC's fourth-quarter filing (due Feb 1, 2027; the last two
+  quarters' were posted about two weeks after they were due) and the hub's
+  release after it (its data through December 2025 came in March 2026)
+  measure these months: redo the rows and score them then.
+
+  The pauses taken off. October: Phoenix on Oct 30, about 50,000 miles; the
+  Oct 1-3 storm pauses in Dallas, Houston and Nashville, 50,000; rain days in
+  Miami, Orlando and San Antonio, 70,000 (the row's rationale has the dates;
+  the source is [Robotaxi Tracker](https://robotaxitracker.com)'s
+  availability data, https://robotaxitracker.com/wait-times).
+  November and December: the pauses whose place and length are known cost
+  that place's share of Waymo's U.S. miles, as these rows count them, at the
+  line's pace over the pause's hours (since 2026-12-24; until then the hub's
+  own Q3 miles an hour there, which gave 627,000, 83,000 and 23,000: the
+  rows count California above the hub's counties, and these months ran faster
+  than Q3).
+  November: the [San Francisco Chronicle](https://www.sfchronicle.com/sf/article/waymo-resumes-service-22539972.php)
   puts the first Bay Area ride-hailing pause at about 11 a.m. Nov 18 to
   9 a.m. Nov 19. [Waymo](https://waymo.com/blog/shorts/sfbasevereweather/)
   paused again at 4 a.m. Nov 23 and began restoring service at 5 p.m.
   Nov 25. The [Waymo Safety Impact files](https://waymo.com/safety/impact/)
   give 82.421 million Bay Area rider-only miles through June and 99.105
-  million through September, a gain of 16.684 million over 92 days (until
-  2026-12-17 Q2's 15.343 million over 91 days, from 67.078 million through
-  March, which gave 583,000). The 22 and 61 hours at this hourly rate give
-  627,000 miles, rounded to the thousand.
-  The assumption uses average service mileage in every hour. [A Waymo
-  spokesperson](https://www.sfgate.com/news/bayarea/article/thursday-afternoon-news-roundup-22540671.php)
+  million through September, a gain of 16.684 million of its four California
+  counties' 32.047 million. California's Q3 miles in these rows are 36.58 of
+  the U.S.'s 65.36 million, so the Bay Area's share is 29.1%, and the 22 and
+  61 hours cost about 965,000 miles. The assumption uses average service
+  mileage in every hour. [A
+  Waymo spokesperson](https://www.sfgate.com/news/bayarea/article/thursday-afternoon-news-roundup-22540671.php)
   said empty cars moved to charge during the first pause, and the second
   restart was gradual. Miles during each pause and restart are unknown.
-  November's two-month band gives 24,201,000 [19,306,000, 29,266,000]
-  (23,935,000 [17,555,000, 30,733,000] on the five-month band until
-  2026-12-17). December starts from the unpaused September rate, (24,348,500
-  + 100,000) × 31 / 30 (24,037,656 until 2026-12-17). The earlier openings add 250,000 × 31 / 30, rounded to 260,000.
-  The existing service-area additions contribute 130,000 × 31 / 30. On Dec 8
-  [Waymo added over 230 square miles in Texas and Florida](https://waymo.com/blog/shorts/holidays-expansion-26/).
-  Allow another 130,000 × 230 / 250 × 24 / 30 for those 24 days, assuming
-  the same added miles per square mile as for October's roughly 250-square-mile
-  expansion. The two service-area terms together round to 230,000 miles.
-  The [Denver Gazette](https://www.denvergazette.com/2026/12/08/waymo-service-paused-denver-snow/)
+  December: the
+  [Denver Gazette](https://www.denvergazette.com/2026/12/08/waymo-service-paused-denver-snow/)
   observed Denver service paused Dec 4–7 and running Dec 8. Denver had one of
   the 22 September SGO reports in newer metros outside San Diego. At equal
-  crashes per mile the four days cost 3,800,025 / 22 × 4 / 30, rounded to
-  23,000 (the newer metros' September miles since the re-anchor of
-  2026-12-17; 2,508,000 and 15,000 until then). In its 11:50 a.m. PT Dec 1 report the [Los Angeles Times](https://www.latimes.com/california/live/southern-california-flash-flooding-2026)
+  crashes per mile it had 1/22 of their 3,800,025 September miles, 0.71% of
+  the U.S. total, and the four days cost about 28,000 miles. In its 11:50 a.m. PT Dec 1 report the
+  [Los Angeles Times](https://www.latimes.com/california/live/southern-california-flash-flooding-2026)
   found Waymo's app paused. Its 2:06 p.m. Dec 2 update said it had found
   the app working at 12:30 p.m. that day. Neither check timed the start
   or restart. Assume 12 hours, about half the interval between the checks.
   In Q3 Waymo's Los Angeles rider-only miles rose from 67.098 million to
-  82.461 million. Across 92 days this averages 166,989 a day, giving a
-  deduction of 83,000 for half a day (Q2's 167,934 a day gave 84,000 until
-  2026-12-17). A full day would deduct 167,000.
+  82.461 million, which by the Bay Area's reckoning is 26.8% of the U.S.
+  miles: a deduction of about 131,000 for half a day, 262,000 for a full one.
   [KPBS](https://www.kpbs.org/news/public-safety/2026/12/01/flood-watch-in-effect-as-strong-storm-rolls-through-san-diego)
   reported the Southern California pause in San Diego. No separate duration
   there is known. Only Los Angeles and Denver have estimated deductions.
-  The three-month band gives 25,647,000 [19,895,000, 31,641,000] (the
-  six-month band gave 25,333,000 [18,068,000, 33,186,000] until 2026-12-17).
+  Nothing separate is taken off for Waymo's halt of freeway driving, since
+  both of its figures came after it: the California DMV barred Waymo from
+  operating or testing driverless cars on freeways on Nov 11, 2026, after
+  three Waymo vehicles entered a construction closure on U.S. 101 near
+  Burlingame on Nov 5; the order became public on Nov 17, by when Waymo was
+  "preventing its robotaxis from accessing freeways in any of the markets it
+  operates in, including those outside of California" (TechCrunch, Nov 17,
+  2026,
+  https://techcrunch.com/2026/11/17/waymo-suspends-freeway-rides-nationwide-after-california-dmv-order/;
+  Fortune, Nov 18, 2026,
+  https://fortune.com/2026/11/18/waymo-driverless-freeway-ban-california-nationwide/).
+
+  Until 2026-12-24 the months after September held September's daily rate
+  flat, plus judged allowances for openings and added service area (170,000
+  miles in October, 380,000 in November, 490,000 in December) and less the
+  pauses, in the band of 7 with k counted from September 2026 (from June
+  2026 until 2026-12-17, when the rows were re-anchored on the hub's Q3):
+  25,263,000 [20,725,000, 29,945,000], 24,201,000 [19,306,000, 29,266,000]
+  and 25,647,000 [19,895,000, 31,641,000]. They put the lifetime total at
+  411.7 million on Dec 21, under Waymo's floor. Against the rows above they
+  ran 7%, 11% and 17% low, each new estimate inside the old range.
 - Zoox: California (CPUC driverless miles × 1.19 for the DMV-reported miles
   CPUC misses) grown e^0.05 (about 5.1%) a calendar month from its last CPUC
   month, and the rest at the smooth path's Las Vegas rate (since 2026-11-03
@@ -1485,9 +1681,9 @@ ledger, 2026-10-27 (later)):
   rounded U.S. estimate, the rule adopted on 2026-11-17. Until that date
   the formula ran on, with 0.10 added in quadrature on the upside from
   October for fleet growth announced but unquantified.
-  For the current one- and two-month forecast horizons the California
-  rule gives 28 comparisons with later observations in CPUC's and the DMV's
-  series. The forecast divided by actual ranged from 0.69 to 1.51. All
+  At one- and two-month forecast horizons, October's and November's, the
+  California rule gives 28 comparisons with later observations in CPUC's and
+  the DMV's series. The forecast divided by actual ranged from 0.69 to 1.51. All
   were inside half to twice and five were outside the earlier formula's
   range. When June was the last filing, the three- to five-month check
   had 18 comparisons, six outside the formula's range and none outside
@@ -1588,9 +1784,9 @@ times 1.0576) exceeds the hub's four counties' 32.047M by 4.535M, which the
 September 2026 knot carries in E within the rows' ±3%; the hub's own figure
 lies outside that range on purpose. Until 2026-11-19 the months after June, built
 from a projected CPUC-basis California estimate, multiplied it by 1.058
-[1.040, 1.076]; no row uses that bracketed band now. October and November
-2026 still carry the ratio itself (September's filed daily rate times
-1.0576), inside their whole-row band ("Ghost months").
+[1.040, 1.076]; no row uses that bracketed band now. October to December 2026
+start from September's pace, this conversion included, and from Waymo's
+year-end lifetime figure less September's knot ("Ghost months").
 The July–September 2026 rows use the Q3 filing's statewide deployment and
 pilot miles. Their California component uses the same Q2 conversion as before
 (30,625,484 / 28,957,564, both in whole miles), with the ±3% range used for
@@ -1831,7 +2027,7 @@ apart from "our retrofitted testing fleet". And the California DMV's 2025
 mileage reports (Dec 2024-Nov 2025) hold 1,213,646 Zoox test miles with
 safety drivers (permit AVT012), besides 312,648 driverless (permit AVDT004,
 a separate file), so a count that included safety-driver miles would have
-passed 2.5M by Dec 31, 2025 on that one California year alone. The March
+stood near 2.5M on Dec 31, 2025 on that one California year alone. The March
 post's "in less than a year since our first launch" could instead mean
 miles since the Sep 10, 2025 launch, but then Jan 1-Mar 23 would need
 about 14,000-16,000 miles a day, twice Q4 2025's rate, against Zoox's "To
@@ -1848,7 +2044,7 @@ rounded outward: end-March 1,861,485-2,123,912 (1,859,918-2,127,109 until
 the Mar 25-Aug 5 rate; its upper edge was 2,121,276 until 2026-11-02).
 "More than" sets only a floor: Zoox's own "more than one
 million autonomous miles" (Mar 11, 2026) came when the series stood near
-1.84M, so the August statement gives end-July a floor of 2,880,077 (3.00M
+1.74M, so the August statement gives end-July a floor of 2,880,077 (3.00M
 less the pre-series high edge and up to 1.3x the model's miles for Aug 1-5;
 2,878,404 before the Q3 filing, 2,880,483 until 2026-11-03) and no ceiling; the upper edge chains on from
 March. Months between knots chain forward and narrow back
@@ -1893,7 +2089,7 @@ of Dec 1) and stands at 1.25M at Dec 31. The others hold with room:
 path holds December's rate from then on, so "held flat after Aug 5", the
 earlier rule, now follows from the criterion. The share runs 784, 1,246,
 1,934, 2,898, 4,123, 5,435 and 6,501 miles a day June-December, then
-6,500.65 a day through November 2026: June-December 2025 46,024 / 65,241 /
+6,500.65 a day through December 2026: June-December 2025 46,024 / 65,241 /
 96,029 / 121,954 / 170,087 / 219,315 / 250,001 miles, December absorbing
 the rounding residue. `quals/zoox-vmt-model.qual.mjs` checks that the path
 is the smoothest near it (every other statement holds strictly, both
@@ -1966,6 +2162,23 @@ through August) to the month's mean day (Jan 16, Feb 14.5, ...).
 `quals/zoox-vmt-model.qual.mjs` recomputes every row, band and cumulative
 band from June 2025 from these inputs.
 
+What the path does not see (checked Dec 24, 2026). August's is still Zoox's
+newest mileage statement, and since it Zoox has begun driving its robotaxi in
+more places and growing service, each time with no mileage figure: rides
+through Uber in Las Vegas from Nov 16 ("beginning with a small fleet with the
+potential to expand",
+https://zoox.com/journal/zoox-uber-partnership); Atlanta from Nov 13 and
+Santa Monica from Nov 19, for employees, their families and friends
+(https://zoox.com/journal/atlanta-expansion-robotaxi,
+https://zoox.com/journal/zoox-robotaxi-in-los-angeles); and most of San
+Francisco from Dec 1 (https://zoox.com/journal/zoox-robotaxi-in-san-francisco).
+Texas's registry lists 173 Zoox vehicles on Dec 24 (127 purpose-built, 46
+Highlander), against 85 on Dec 4; a registration is not a deployment. The
+path holds the miles outside California flat at December 2025's rate, so this
+growth reaches the rows only through their ranges, half to twice the estimate
+from October on. Zoox's next mileage statement or CPUC's fourth-quarter
+filing (its California part) is what would move them.
+
 ### Tesla's no-monitor line
 
 Tesla's own publications since October 2026 (the robotaxi safety page,
@@ -1981,13 +2194,14 @@ that subset as a line of its own, `TeslaNoMonitor` in the app.
   the second reading. Central: the page; band: the two readings widened 3%
   each way, the lower edge at least half the page's figure. That is the rule
   of the months Tesla's page has measured whole, January to September 2026.
-  October and November 2026, which the page measures through Oct 18 and not
-  at all, follow "Ghost months" above (the Tesla bullet): the page's miles
+  The months after, of which the page measures October 2026 through Oct 18,
+  follow "Ghost months" above (the Tesla bullet): the page's miles
   where it has them, then the miles Tesla's own live counter added between
   Oct 18 and Dec 2, 2026 (since 2026-12-04), split by day with Robotaxi
   Tracker's Austin camera counts
   ([Robotaxi Tracker](https://robotaxitracker.com), https://robotaxitracker.com),
-  which until then set the whole estimate. Whether the counter's Dec 2 base
+  which until then set the whole estimate, and from Dec 2 the counter's own
+  readings. Whether the counter's Dec 2 base
   counts no-monitor miles, as the rows' centrals take it, or every mode's is
   not settled, and the rows' floors reach down to the second reading (that
   bullet's 6).

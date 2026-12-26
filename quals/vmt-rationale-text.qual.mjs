@@ -48,7 +48,7 @@ import { LINK, DRAWN_LINK, OPEN_TARGET, rationaleLinks, rationaleText, headingAn
 //       2026-11-04);
 //   (2) no repo-internal column name or shorthand (kyoom, vmt_min/vmt_max,
 //       TotalVMTZEV, "hub + E", "+ E <digit>", "E lo/hi/best", "D/H"), none
-//       of which the page defines (rule 13);
+//       of which the page defines (nominology);
 //   (3) every figure a rationale states in a form (3a) reads passes that
 //       form's test: a value is the rows' to its stated precision (a
 //       cumulative, a cumulative band or its floor, a calendar year's miles,

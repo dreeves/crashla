@@ -29,6 +29,8 @@
 // Effective VMT's range is a line of its own under it (it sat in parentheses
 // beside it); and the section names, before the cards, the human line the
 // multipliers divide by.
+// Since 2026-12-25 a metric that counts people hurt has a third line, its
+// multiplier if human cars were empty as often: if-empty.qual's.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";

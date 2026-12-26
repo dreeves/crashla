@@ -673,9 +673,11 @@ globalThis.fetch = async url => ({ ok: true, status: 200, json: async () =>
         // carries data-focus-key like the refresh button (rerenderKeepingFocus):
         // focused while a refresh is in flight, it keeps focus when the panel
         // redraws (until the reviewer's fix, 2026-10-03, focus fell to <body>).
-        const held = await openPage(browser, server.url, { viewport: { width: 1200, height: 900 } }, 1000);
+        const held = await openPage(browser, server.url, { viewport: { width: 1200, height: 900 } });
+        const answer = await held.holdMarkets();
         await held.click(".pm-refresh");
         await held.focus(".pm-status");
+        answer();
         await held.waitForFunction(() => document.querySelector(".pm-refresh").getAttribute("aria-disabled") !== "true");
         const focused = await held.evaluate(() => document.activeElement.className || document.activeElement.tagName);
         if (focused !== "pm-status") problems.push(`${engineName}: the market status, focused during a refresh, lost focus to ${JSON.stringify(focused)} when the panel redrew`);

@@ -38,9 +38,7 @@ const active = page => page.evaluate(() => {
 
 for (const [engine, launcher] of Object.entries(ENGINES)) {
   const browser = await launcher.launch();
-  // Refused market requests answer after 150 ms, so a refresh lasts long
-  // enough to be observed in flight.
-  const page = await openPage(browser, server.url + DEFAULT_QUERY, { viewport: { width: 1200, height: 900 } }, 150);
+  const page = await openPage(browser, server.url + DEFAULT_QUERY, { viewport: { width: 1200, height: 900 } });
 
   // --- #29: the operated control keeps focus -------------------------------
 
@@ -158,6 +156,7 @@ Resultata: focus is on ${JSON.stringify(a)}; url ${page.url()}.`);
     `[${engine}] Replicata: read the prediction-market refresh button's accessible name (#93).
 Expectata: aria-label is its title text, and the glyph is hidden from assistive technology.
 Resultata: ${JSON.stringify(refreshName)}.`);
+  const answer = await page.holdMarkets();
   await page.focus(".pm-refresh");
   await page.keyboard.press("Enter");
   a = await active(page);
@@ -165,6 +164,7 @@ Resultata: ${JSON.stringify(refreshName)}.`);
     `[${engine}] Replicata: focus the prediction-market refresh button and press Enter.
 Expectata: while the refresh runs the button keeps focus and reads aria-disabled="true" (disabling it would drop focus).
 Resultata: focus is on ${JSON.stringify(a)}.`);
+  answer();
   await page.waitForFunction(() => document.querySelector(".pm-refresh").getAttribute("aria-disabled") !== "true");
   a = await active(page);
   assert.ok(a.cls === "pm-refresh" && a.ariaDisabled === null && a.ring,

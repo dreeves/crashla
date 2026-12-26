@@ -153,10 +153,16 @@
 //      their days. Past the newest reading its stated pace (milesPerMs) is
 //      held flat to the month's end, its days ranging from x1/PACE_FACTOR to
 //      xPACE_FACTOR that pace, and under rule 6's other reading the tail
-//      loses the monitor-aboard miles of its days too. The paces of the
-//      readings are not otherwise read: the average between two readings
-//      has run above both their paces (Dec 2-9, 302,272 a day against
-//      232,122 and 292,779; Dec 9-14, 392,203 against 292,779 and 367,620).
+//      loses the monitor-aboard miles of its days too. A reading's stated
+//      pace is the average of the seven days before it (since 2026-12-24,
+//      when readings a week apart could be compared: checked below, each
+//      within PACE_WEEK_GAP of the miles the counter added over that week),
+//      so holding the newest one flat holds the last whole week's average,
+//      weekdays and weekend alike. (Until then the header noted only that
+//      the average between two readings had run above both their paces, as a
+//      trailing average does while the fleet grows: Dec 2-9, 302,272 a day
+//      against 232,122 and 292,779; Dec 9-14, 392,203 against 292,779 and
+//      367,620.)
 //
 // Replicata/Expectata/Resultata are in each assertion's message.
 import assert from "node:assert/strict";
@@ -176,13 +182,25 @@ const COUNTER = { from: { day: "2026-10-18", miles: 3112541 }, to: { day: "2026-
 // and milesPerMs, the pace from then. The first is the script's fallback,
 // "the API response for 2026-12-09T00:00:00Z" (the Wayback capture of the
 // script of Dec 15, 08:10 UTC); the others are the API's responses in the
-// Wayback Machine's captures of Dec 15, 08:10 and Dec 16, 07:01 UTC. Entered
-// by hand, as the bases are.
+// Wayback Machine's daily captures of Dec 15 to Dec 23 (that day's second, of
+// 20:10 UTC), each giving the reading of 17:00 UTC of the day before or, in
+// the last, of the day. Entered by hand, as the bases are.
 const READINGS = [
   { hour: "2026-12-09T00:00:00Z", miles: 12035701.515, perMs: 0.003388646264880953 },
   { hour: "2026-12-14T17:00:00Z", miles: 14274525.821, perMs: 0.004254858559854498 },
   { hour: "2026-12-15T17:00:00Z", miles: 14641584.229, perMs: 0.004438040954034392 },
+  { hour: "2026-12-16T17:00:00Z", miles: 14977080.486, perMs: 0.0045384670254629625 },
+  { hour: "2026-12-17T17:00:00Z", miles: 15267871.567, perMs: 0.004455050960648149 },
+  { hour: "2026-12-18T17:00:00Z", miles: 15628163.079, perMs: 0.004407537786044974 },
+  { hour: "2026-12-19T17:00:00Z", miles: 16053254.373, perMs: 0.004345083396164021 },
+  { hour: "2026-12-20T17:00:00Z", miles: 16537694.769, perMs: 0.0043186886607142864 },
+  { hour: "2026-12-21T17:00:00Z", miles: 16874810.508, perMs: 0.004302072460317461 },
+  { hour: "2026-12-22T17:00:00Z", miles: 17220018.714, perMs: 0.00426545309027778 },
+  { hour: "2026-12-23T17:00:00Z", miles: 17577351.847, perMs: 0.004296012771164023 },
 ];
+// How far a reading's stated pace may lie from the average of the seven days
+// before it (rule 9): Dec 21-23's three lie within 0.1%.
+const PACE_WEEK_GAP = 0.01;
 // Austin's clock in winter: Central Standard Time, UTC-6, from Nov 1, 2026
 // to Mar 14, 2027.
 const CST = { offsetMs: 6 * 3600000, from: "2026-11-01T07:00:00Z", to: "2027-03-14T08:00:00Z" };
@@ -206,7 +224,8 @@ const MONTHS = ["2026-10", "2026-11", "2026-12"];
 const PAGE_DECK_GAP = 0.066, NO_DATA = [0.5, 2];
 // The unmeasured pace can fall or rise by a factor of two. The first observed
 // rebase changed it from 79,669 to 232,122 miles per day (2.91x); the
-// readings since have stated 292,779, 367,620 and 383,447 (rule 9).
+// readings since have stated 292,779 on Dec 9 and 367,620 to 392,124 from
+// Dec 14 to Dec 23 (rule 9).
 const PACE_FACTOR = 2;
 // The drift term (rule 5): ln per square root of a month, at 1.96 for 95%,
 // over months of 30.44 days, as Zoox's band formula has them.
@@ -277,6 +296,17 @@ Expectata: each after the one before it, with more miles and a pace above 0, in 
 Resultata:\n  ${readProblems.join("\n  ")}`);
 }
 const LAST = READ.at(-1);
+// A stated pace is the average of the seven days before its reading (rule 9),
+// wherever READINGS holds the reading a week earlier. It also catches a
+// mistyped entry.
+{
+  const weeks = READ.flatMap(r => READ.filter(q => r.at - q.at === 7 * DAY).map(q => ({ hour: r.hour, stated: r.pace, week: (r.miles - q.miles) / 7 })));
+  const off = weeks.filter(w => !(Math.abs(w.stated / w.week - 1) <= PACE_WEEK_GAP));
+  assert.deepEqual(off, [],
+    `Replicata: take each of READINGS whose reading of seven days earlier is there too, and set the pace it states (milesPerMs, here a day) against a seventh of the miles between the two.
+Expectata: within ${100 * PACE_WEEK_GAP}%: the pace Tesla states is the last seven days' average, which is what the days after the newest reading are held at. If Tesla has changed what it states, restate rule 9.
+Resultata: ${JSON.stringify(off)}.`);
+}
 // Austin's miles on each day of the span (rule 2): [miles, low factor, high factor].
 const austinDay = (d, share) => {
   const w = weekOf(iso(d)), covered = w in CAMERA_WEEKS;
@@ -441,7 +471,7 @@ for (const [line, est, aboard] of [["teslanomonitor", band => band, 0], ["tesla"
     }
   });
 }
-const summary = `K = ${whole(K)} Austin miles per unit of camera rate over ${n} weeks; Austin ${whole(sum(SPLITS[0].days.map(d => d.austin)))} of the counter's ${whole(COUNTED)} miles, the other cities' pace ${whole(OTHERS_START)} to ${whole(SPLITS[0].othersEnd)} a day; camera-covered days ${factorsAt(spanStart)} to ${factorsAt(lastCovered)}, the calibration term alone x${CAMERA[0].toFixed(3)} to x${CAMERA[1].toFixed(3)}; x${NO_DATA[0]} to x${NO_DATA[1]} past the camera week; after the second base, Tesla's ${READ.length} later readings through ${LAST.hour} (${whole(LAST.miles - COUNTER.to.miles)} miles), then their newest pace, ${whole(LAST.pace)} a day, with a factor-of-${PACE_FACTOR} range; the counter's other reading leaves ${whole(COUNTED - ABOARD)} miles`;
+const summary = `K = ${whole(K)} Austin miles per unit of camera rate over ${n} weeks; Austin ${whole(sum(SPLITS[0].days.map(d => d.austin)))} of the counter's ${whole(COUNTED)} miles, the other cities' pace ${whole(OTHERS_START)} to ${whole(SPLITS[0].othersEnd)} a day; camera-covered days ${factorsAt(spanStart)} to ${factorsAt(lastCovered)}, the calibration term alone x${CAMERA[0].toFixed(3)} to x${CAMERA[1].toFixed(3)}; x${NO_DATA[0]} to x${NO_DATA[1]} past the camera week; after the second base, Tesla's ${READ.length} later readings through ${LAST.hour} (${whole(LAST.miles - COUNTER.to.miles)} miles), then their newest pace, the last week's average, ${whole(LAST.pace)} a day, with a factor-of-${PACE_FACTOR} range; the counter's other reading leaves ${whole(COUNTED - ABOARD)} miles`;
 assert.deepEqual(problems, [],
   `Replicata: recompute Tesla's rows of ${MONTHS.join(" and ")} (both lines) from Tesla's counter, its four measured weeks, the weekly camera rates of Robotaxi Tracker's camera series (the saved tables through ${CAMERA_SERIES.newest}: ${Object.keys(CAMERA_WEEKS).length} whole weeks, through ${iso(Date.parse(lastCameraWeek) + 6 * DAY)}) and the rule in this qual's header, and compare with data/vmt.csv (miles, cumulative, cumulative low, cumulative high, miles low, miles high).
 Expectata: the rows equal the recomputation (${summary}).

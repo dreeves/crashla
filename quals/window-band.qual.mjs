@@ -263,7 +263,7 @@ console.log(`qual pass: every one of ${oneMonth.compared} per-month chart poster
 // --- The app checks the offset's months at load (2026-11-03) ----------------
 // windowVmtBand adds a line's range back only from its PRE_SERIES_OFFSET
 // month (`from`) on, which is right only while that month is the line's first
-// fully knotted month, so the app asserts it at load (rule 12):
+// fully knotted month, so the app asserts it at load (anti-robustness):
 // checkPreSeriesOffsets, which init runs right after checkGhostVmtRows. Here
 // it must be silent on the data, which also shows that a line with no range
 // goes unchecked against the knots (its month is "", which no derived month

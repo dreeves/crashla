@@ -887,7 +887,7 @@ tbody tr.pending:has(:focus-visible) {
    2026-11-17 it followed the MPI at --fs-xs with a 0.3em margin). */
 .mpi-card-mult.safer { color: var(--safer); }
 .mpi-card-mult.worse { color: var(--worse); }
-.mpi-card-ci {
+.mpi-card-ci, .mpi-card-if-empty {
   font-size: var(--fs-xs);
   color: var(--ink-soft);
 }
@@ -896,7 +896,7 @@ tbody tr.pending:has(:focus-visible) {
    between them, not inside one (2026-11-17). */
 .mpi-card-whole { white-space: nowrap; }
 /* A finger-sized hit area on the [?] hint without moving the line. */
-.mpi-card-src {
+.mpi-card-src, .if-empty-hint {
   padding: 0.4rem;
   margin: -0.4rem;
 }
@@ -924,6 +924,9 @@ tbody tr.pending:has(:focus-visible) {
 .stress-badge.ambiguous {
   color: var(--iffy);
 }
+/* Under a verdict that would change if human cars were empty as often: what
+   it would be (2026-12-25). */
+.stress-if-empty { font-size: var(--fs-xs); }
 /* k = 0 verdicts and multipliers rest on the prior alone: faded + italic,
    mirroring the charts' hollow-dot convention for zero observed incidents. */
 .stress-badge.prior-only, .mpi-card-mult.prior-only {
